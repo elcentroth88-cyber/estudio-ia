@@ -29189,9 +29189,19 @@ async function applyWatermark(url,fmt){if(!wm.on||!wm.img)return url;const base=
 /* ---------- quitar fondo gratis (en tu PC) ---------- */
 const BGR_PATH='https://staticimgly.com/@imgly/background-removal-data/1.4.5/dist/';let bgrMod=null;
 async function loadBgr(){if(bgrMod)return bgrMod;const url=URL.createObjectURL(new Blob([$('#bgrLib').textContent],{type:'text/javascript'}));bgrMod=await import(url);return bgrMod;}
+/* afina el recorte gratis: bordes nítidos, sin restos semitransparentes (fantasmas) ni manchas sueltas */
+function refineCutoutData(d,w,h){const n=w*h,lo=90,hi=170,m=new Uint8Array(n);for(let i=0;i<n;i++){let t=(d[i*4+3]-lo)/(hi-lo);t=t<0?0:t>1?1:t;t=t*t*(3-2*t);d[i*4+3]=Math.round(t*255);m[i]=t>=0.5?1:0;}
+  const lab=new Int32Array(n),st=new Int32Array(n),sizes=[0];let L=0,max=0;
+  for(let i=0;i<n;i++){if(!m[i]||lab[i])continue;L++;let sp=0,cnt=0;st[sp++]=i;lab[i]=L;while(sp){const p=st[--sp];cnt++;const px=p%w;
+    if(px>0&&m[p-1]&&!lab[p-1]){lab[p-1]=L;st[sp++]=p-1;}if(px<w-1&&m[p+1]&&!lab[p+1]){lab[p+1]=L;st[sp++]=p+1;}if(p>=w&&m[p-w]&&!lab[p-w]){lab[p-w]=L;st[sp++]=p-w;}if(p<n-w&&m[p+w]&&!lab[p+w]){lab[p+w]=L;st[sp++]=p+w;}}
+    sizes.push(cnt);if(cnt>max)max=cnt;}
+  const minSize=Math.max(max*0.03,n*0.0005),keep=new Uint8Array(n);for(let i=0;i<n;i++)if(lab[i]&&sizes[lab[i]]>=minSize)keep[i]=1;
+  const R=2;for(let i=0;i<n;i++){if(keep[i]||!d[i*4+3])continue;const px=i%w,py=(i-px)/w;let near=false;
+    if(!m[i])for(let yy=Math.max(0,py-R);yy<=Math.min(h-1,py+R)&&!near;yy++)for(let xx=Math.max(0,px-R);xx<=Math.min(w-1,px+R);xx++)if(keep[yy*w+xx]){near=true;break;}
+    if(!near)d[i*4+3]=0;}}
 async function freeRemoveBg(){const img=selImage();if(!img)return;if(location.protocol==='file:'){alert('Quitar fondo gratis funciona en la app instalada (la del ícono Diseño Centro), no en el archivo del Escritorio.\n\nÁbrela desde elcentroth88-cyber.github.io/estudio-ia');return;}busy('Quitando el fondo gratis en tu PC… (la primera vez descarga el modelo, 1 a 2 minutos)');
   try{const el=img._originalElement||img.getElement();const [iw,ih]=[el.naturalWidth||el.width,el.naturalHeight||el.height];const src=elToCanvas(el,iw,ih);const d=await autoMatte(src);
-    const x=src.getContext('2d');const id=x.getImageData(0,0,iw,ih);for(let i=0;i<iw*ih;i++)id.data[i*4+3]=Math.min(id.data[i*4+3],d[i*4+3]);x.putImageData(id,0,0);
+    const x=src.getContext('2d');const id=x.getImageData(0,0,iw,ih);for(let i=0;i<iw*ih;i++)id.data[i*4+3]=Math.min(id.data[i*4+3],d[i*4+3]);pcProg('Afinando bordes…');refineCutoutData(id.data,iw,ih);x.putImageData(id,0,0);
     await replaceImageSrc(img,src.toDataURL('image/png'),'keep');histLabel='Quitar fondo';pushHistory();renderLayers();busy();toast('Fondo quitado gratis ✅ (transparencia real). Si faltó o sobró algo, usa ✂ Recortar persona → pinceles.',7000);
   }catch(e){busy();console.error(e);alert('⚠ No se pudo quitar el fondo gratis: '+(e.message||e)+'\n\nRevisa tu internet (la primera vez descarga el modelo).');}}
 
