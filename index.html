@@ -24877,11 +24877,14 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
   <div class="row" style="margin-top:14px"><button id="exGo" class="ai" style="flex:1">Detectar y separar</button></div>
   <p class="muted" style="font-size:11.5px">La limpieza automática con IA usa hasta dos ediciones de imagen.</p>
 </div></dialog>
-<dialog id="dlgExPreview" style="width:min(900px,95vw)"><div class="dh"><h2>Revisar separación en capas</h2><button data-close>✕</button></div>
-<div class="db"><p id="exPreviewNote" class="muted"></p>
-<label>Mostrar <select id="exView"><option value="result">Resultado con capas</option><option value="original">Original</option><option value="background">Fondo</option></select></label>
-<img id="exPreviewImage" alt="Vista previa de la separación" style="display:block;max-width:100%;max-height:58vh;margin:10px auto 0">
-</div><div class="df"><button data-close>Cancelar</button><button class="ai" id="exApply">Aplicar capas</button></div></dialog>
+<dialog id="dlgExPreview" style="width:min(980px,96vw)"><div class="dh"><h2>Revisar separación en capas</h2><button data-close>✕</button></div>
+<div class="db"><p id="exPreviewNote" class="muted" style="margin-top:0"></p>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;align-items:start">
+<div><label>Mostrar <select id="exView"><option value="result">Resultado con capas</option><option value="original">Original</option><option value="background">Fondo limpio</option></select></label>
+<img id="exPreviewImage" alt="Vista previa de la separación" style="display:block;max-width:100%;max-height:58vh;margin:10px auto 0;border-radius:6px;background:repeating-conic-gradient(#23262f 0% 25%,#181b22 0% 50%) 50%/16px 16px"></div>
+<div><div style="display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap"><button type="button" id="exSelAll" style="flex:1;padding:4px 6px;font-size:11.5px">Todas</button><button type="button" id="exSelTxt" style="flex:1;padding:4px 6px;font-size:11.5px">Textos</button><button type="button" id="exSelEl" style="flex:1;padding:4px 6px;font-size:11.5px">Objetos</button></div>
+<div id="exLayerList" style="max-height:54vh;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:12px"></div></div>
+</div></div><div class="df"><button data-close>Cancelar</button><button class="ai" id="exApply">Aplicar capas</button></div></dialog>
 <dialog id="dlgEditable" style="width:min(760px,95vw)"><div class="dh"><h2>🔓 Hacer editables los textos</h2><button data-close>✕</button></div><div class="db">
   <p class="muted" style="margin-top:0">La IA leyó estos textos de tu diseño. Corrige lo que haga falta y desmarca los que no quieras editar.</p>
   <div id="edList"></div>
@@ -29908,25 +29911,34 @@ function exKeepInk(source,clean,regions,layers){
     const pixels=orig.getImageData(x,y,width,height);
     const under=base.getImageData(x,y,width,height).data;
     const data=pixels.data;
-    let count=0;
+    let count=0,minX=width,minY=height,maxX=-1,maxY=-1;
     for(let n=0;n<width*height;n++){
-      const k=n*4,pos=(y+Math.floor(n/width))*w+x+n%width;
+      const k=n*4,lx=n%width,ly=Math.floor(n/width),pos=(y+ly)*w+x+lx;
       const delta=Math.max(Math.abs(data[k]-under[k]),Math.abs(data[k+1]-under[k+1]),Math.abs(data[k+2]-under[k+2]),Math.abs(data[k+3]-under[k+3]));
-      if(delta<6||claimed[pos]){data[k+3]=0;continue;}
-      claimed[pos]=1;
-      count++;
+      if(delta<18||claimed[pos]){data[k+3]=0;continue;}
+      const a=delta>=42?255:Math.round((delta-18)/24*255);
+      data[k+3]=Math.min(data[k+3],a);
+      if(data[k+3]<16){data[k+3]=0;continue;}
+      claimed[pos]=1;count++;
+      if(lx<minX)minX=lx;if(ly<minY)minY=ly;if(lx>maxX)maxX=lx;if(ly>maxY)maxY=ly;
     }
-    if(!count)return;
+    if(!count||maxX<minX)return;
+    const tx=Math.max(0,minX-1),ty=Math.max(0,minY-1);
+    const tw=Math.min(width,maxX+2)-tx,th=Math.min(height,maxY+2)-ty;
+    const full=document.createElement('canvas');
+    full.width=width;full.height=height;
+    full.getContext('2d').putImageData(pixels,0,0);
     const patch=document.createElement('canvas');
-    patch.width=width;patch.height=height;
-    patch.getContext('2d').putImageData(pixels,0,0);
-    t.originalInk={src:patch.toDataURL('image/png'),dx:x-t.left,dy:y-t.top};
+    patch.width=tw;patch.height=th;
+    patch.getContext('2d').drawImage(full,tx,ty,tw,th,0,0,tw,th);
+    t.originalInk={src:patch.toDataURL('image/png'),dx:x+tx-t.left,dy:y+ty-t.top};
     t.inkBitmap=patch;t.inkStyle=exInkStyle(t);
   });
 }
-const exTextPrompt='Borra todas las letras indicadas por la máscara, incluidos bordes y sombras. Conserva las formas, franjas, comida, logotipos y demás elementos detrás o junto a las letras. Respeta exactamente el encuadre. No añadas texto.';
-const exBackgroundPrompt='Elimina de la máscara las letras, logotipos, objetos y decoraciones. Reconstruye el fondo con la misma perspectiva e iluminación. Respeta exactamente el encuadre. No añadas letras ni objetos.';
-const exMargin=r=>Math.max(4,r.kind?Math.min(r.w,r.h)*0.05:r.h*0.10);
+const exTextPrompt='Borra todas las letras indicadas por la máscara, incluidos bordes, contornos 3D y sombras. Conserva intactos los platos, comida, productos, logotipos y formas detrás o junto a las letras. Respeta exactamente el encuadre. No añadas texto.';
+const exBackgroundPrompt='Elimina de la máscara las letras, logotipos, objetos y decoraciones. Reconstruye el fondo con la misma textura, perspectiva e iluminación. Respeta exactamente el encuadre. No añadas letras ni objetos.';
+const exMargin=r=>Math.max(r.kind?4:8,r.kind?Math.min(r.w,r.h)*0.05:r.h*0.16);
+const exZOrder={forma:0,foto:1,decoracion:2,producto:3,persona:4,icono:5,logo:6};
 let exState=null,exPreview=null;
 function exSourceCurrent(st){
   const {o,el,crop}=st;
@@ -29988,10 +30000,11 @@ $('#exGo').onclick=async()=>{
     const texts=exBoxes(j.texts,o,iw,ih).map(b=>({...b,text:b.text.replace(/\\n/g,'\n').trim()}));
     const rawElements=doEls&&Array.isArray(j.elements)?j.elements:[];
     const els=exBoxes(rawElements.filter(e=>e&&typeof e.name==='string').map(e=>({...e,text:e.name})),o,iw,ih)
-      .filter(e=>e.w>8&&e.h>8&&e.w*e.h<iw*ih*.85).slice(0,14).sort((a,b)=>b.w*b.h-a.w*a.h);
+      .filter(e=>e.w>8&&e.h>8&&e.w*e.h<iw*ih*.85).slice(0,14)
+      .sort((a,b)=>((exZOrder[a.kind]??2)-(exZOrder[b.kind]??2))||(b.w*b.h-a.w*a.h));
     if(!texts.length&&!els.length)return toast('No encontré capas para separar');
     const original=elToCanvas(el,iw,ih);
-    const pieces=els.map(e=>({e,rect:exCrop(e,iw,ih,.04)}));
+    const pieces=els.map(e=>({e,rect:exCrop(e,iw,ih,.10)}));
     const overlap=texts.filter(t=>pieces.some(({rect})=>exOverlap(rect,t)));
     const clean=(source,regions,prompt)=>bgMode==='ai'
       ?exCleanAI(source,regions,model,quality,prompt):exCleanFree(source,regions);
@@ -30007,46 +30020,54 @@ $('#exGo').onclick=async()=>{
     async function place(source,rect,name,cut){
       const piece=document.createElement('canvas');
       piece.width=rect.w;piece.height=rect.h;
-      piece.getContext('2d').drawImage(source,rect.x,rect.y,rect.w,rect.h,0,0,rect.w,rect.h);
-      let url=piece.toDataURL('image/png');
+      const pctx=piece.getContext('2d');
+      pctx.drawImage(source,rect.x,rect.y,rect.w,rect.h,0,0,rect.w,rect.h);
+      let url=piece.toDataURL('image/png'),outRect={...rect},silhouette=null;
       if(cut&&canCut&&!cutFail){
-        try{url=await readFileAsDataURL(await cutoutBlob(await canvasToBlob(piece)));}
-        catch(e){console.warn(e);cutFail=true;}
+        try{
+          const matteData=await cutMatteFrom(piece);
+          const pid=pctx.getImageData(0,0,rect.w,rect.h);
+          for(let i=0;i<rect.w*rect.h;i++)pid.data[i*4+3]=Math.min(pid.data[i*4+3],matteData[i*4+3]);
+          refineCutoutData(pid.data,rect.w,rect.h);
+          pctx.putImageData(pid,0,0);
+          if(txtMode==='text'||!manual){
+            let opaque=0,clear=0,border=0,coveredBorder=0,minX=rect.w,minY=rect.h,maxX=-1,maxY=-1;
+            const checkL=rect.x>0,checkT=rect.y>0,checkR=rect.x+rect.w<iw,checkB=rect.y+rect.h<ih;
+            const sil=document.createElement('canvas');sil.width=rect.w;sil.height=rect.h;
+            const sctx=sil.getContext('2d'),sid=sctx.createImageData(rect.w,rect.h);
+            for(let p=0;p<rect.w*rect.h;p++){
+              const alpha=pid.data[p*4+3],x=p%rect.w,y=Math.floor(p/rect.w);
+              if(alpha>224)opaque++;
+              if(alpha<32)clear++;
+              if(alpha>16){if(x<minX)minX=x;if(y<minY)minY=y;if(x>maxX)maxX=x;if(y>maxY)maxY=y;}
+              if((checkL&&x===0)||(checkT&&y===0)||(checkR&&x===rect.w-1)||(checkB&&y===rect.h-1)){
+                border++;if(alpha>128)coveredBorder++;
+              }
+              sid.data[p*4+3]=alpha>=240?255:0;
+            }
+            const area=rect.w*rect.h;
+            if(opaque<area*.03||clear<area*.04||(border>0&&coveredBorder>border*.55)||maxX<minX){skipped++;return false;}
+            sctx.putImageData(sid,0,0);
+            const tx=Math.max(0,minX-2),ty=Math.max(0,minY-2);
+            const tw=Math.min(rect.w,maxX+3)-tx,th=Math.min(rect.h,maxY+3)-ty;
+            const trimmed=document.createElement('canvas');trimmed.width=tw;trimmed.height=th;
+            trimmed.getContext('2d').drawImage(piece,tx,ty,tw,th,0,0,tw,th);
+            const tsil=document.createElement('canvas');tsil.width=tw;tsil.height=th;
+            tsil.getContext('2d').drawImage(sil,tx,ty,tw,th,0,0,tw,th);
+            url=trimmed.toDataURL('image/png');
+            outRect={x:rect.x+tx,y:rect.y+ty,w:tw,h:th};
+            silhouette=tsil;
+          }else{url=piece.toDataURL('image/png');}
+        }catch(e){console.warn(e);cutFail=true;}
       }
       if(cut&&(!canCut||cutFail)){
         if(txtMode==='text'||!manual){skipped++;return false;}
         rectangular=true;
       }
-      let silhouette=null;
-      if(cut&&(txtMode==='text'||!manual)){
-        const extracted=await loadImg(url);
-        const matte=elToCanvas(extracted,rect.w,rect.h);
-        const ctx=matte.getContext('2d');
-        const raster=ctx.getImageData(0,0,rect.w,rect.h);
-        let opaque=0,clear=0,border=0,coveredBorder=0;
-        for(let i=3;i<raster.data.length;i+=4){
-          const px=(i-3)/4;
-          const x=px%rect.w,y=Math.floor(px/rect.w);
-          const alpha=raster.data[i];
-          if(alpha>224)opaque++;
-          if(alpha<32)clear++;
-          if(x===0||y===0||x===rect.w-1||y===rect.h-1){
-            border++;
-            if(alpha>128)coveredBorder++;
-          }
-          // Mask only fully covered pixels, so background edits cannot
-          // show through at the edge of the extracted object.
-          raster.data[i]=alpha>=250?255:0;
-        }
-        const area=rect.w*rect.h;
-        if(opaque<area*.05||clear<area*.05||coveredBorder>border*.35){skipped++;return false;}
-        ctx.putImageData(raster,0,0);
-        silhouette=matte;
-      }
       const im=await fabricImage(url);
-      im.set({originX:'center',originY:'center',left:rect.x+rect.w/2,top:rect.y+rect.h/2,name});
+      im.set({originX:'center',originY:'center',left:outRect.x+outRect.w/2,top:outRect.y+outRect.h/2,name});
       made.push(im);
-      return {...rect,silhouette};
+      return {...outRect,silhouette};
     }
     for(const {e,rect} of pieces){
       busy('Recortando elementos… '+(made.length+1)+' de '+pieces.length);
@@ -30068,30 +30089,57 @@ $('#exGo').onclick=async()=>{
     else for(const t of texts)await place(original,exCrop(t,iw,ih,.08),'Texto (original): '+t.text.slice(0,24),true);
     if(!made.length)return toast('No se pudieron aislar elementos editables en esta imagen.');
     if(!exSourceCurrent(st))throw new Error('La imagen cambió durante la separación.');
-    const surface=new fabric.StaticCanvas(null,{width:iw,height:ih,enableRetinaScaling:false,renderOnAddRemove:false});
-    let result;
-    try{
-      surface.backgroundImage=new fabric.Image(background);
-      surface.add(...made);
-      result=surface.toDataURL({format:'png',multiplier:Math.min(1,1400/Math.max(iw,ih))});
-    }finally{surface.remove(...made);surface.dispose();}
-    const images={original:original.toDataURL('image/png'),background:background.toDataURL('image/png'),result};
-    exPreview={st,made,images,replace:bgMode!=='keep'};
+    const images={original:original.toDataURL('image/png'),background:background.toDataURL('image/png'),result:''};
+    exPreview={st,made,enabled:made.map(()=>true),images,background,iw,ih,replace:bgMode!=='keep'};
     $('#exPreviewNote').textContent=skipped
       ?'Capas listas: '+made.length+'. Elementos que siguen integrados en la imagen: '+skipped+'.'
       :rectangular?'Algunos elementos quedaron como recortes rectangulares. Revisa sus bordes antes de aplicar.':
-      bgMode==='keep'?'Elegiste dejar el fondo original. Los elementos originales siguen visibles debajo de las capas.':'Revisa los textos y los bordes de los elementos antes de aplicar.';
-    if(txtMode==='text'&&bgMode!=='keep')$('#exPreviewNote').textContent+=' Al reescribir un texto, se usará una fuente aproximada.';
+      bgMode==='keep'?'Elegiste dejar el fondo original. Los elementos originales siguen visibles debajo de las capas.':'Revisa las capas y desmarca las que no quieras aplicar.';
+    if(txtMode==='text'&&bgMode!=='keep')$('#exPreviewNote').textContent+=' Los textos conservan su diseño original al moverlos; si los reescribes, usarán una fuente aproximada.';
+    exBuildLayerList();
+    exRenderPreview();
     $('#exView').value='result';
     $('#exView').onchange();
     openDialog('dlgExPreview');
   }catch(e){alertErr(e);}finally{busy();}
 };
+function exRenderPreview(){
+  if(!exPreview)return;
+  const {made,enabled,background,iw,ih,images}=exPreview;
+  const active=made.filter((_,i)=>enabled[i]);
+  const surface=new fabric.StaticCanvas(null,{width:iw,height:ih,enableRetinaScaling:false,renderOnAddRemove:false});
+  try{
+    surface.backgroundImage=new fabric.Image(background);
+    if(active.length)surface.add(...active);
+    images.result=surface.toDataURL({format:'png',multiplier:Math.min(1,1400/Math.max(iw,ih))});
+  }finally{if(active.length)surface.remove(...active);surface.dispose();}
+  if($('#exView').value==='result')$('#exPreviewImage').src=images.result;
+  $('#exApply').textContent=`Aplicar capas (${active.length})`;
+}
+function exBuildLayerList(){
+  const list=$('#exLayerList');if(!list||!exPreview)return;
+  list.innerHTML='';
+  exPreview.made.forEach((l,i)=>{
+    const isTxt=l.type==='textbox'||l.type==='i-text'||l.type==='text';
+    const lab=document.createElement('label');
+    lab.style.cssText='display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;background:var(--bg2);cursor:pointer';
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=exPreview.enabled[i];
+    cb.onchange=()=>{exPreview.enabled[i]=cb.checked;exRenderPreview();};
+    const sp=document.createElement('span');sp.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    sp.textContent=(isTxt?'🔤 ':'🧩 ')+(l.name||('Capa '+(i+1)));
+    lab.append(cb,sp);list.append(lab);
+  });
+}
+$('#exSelAll').onclick=()=>{if(!exPreview)return;exPreview.enabled=exPreview.made.map(()=>true);exBuildLayerList();exRenderPreview();};
+$('#exSelTxt').onclick=()=>{if(!exPreview)return;exPreview.enabled=exPreview.made.map(l=>l.type==='textbox'||l.type==='i-text'||l.type==='text');exBuildLayerList();exRenderPreview();};
+$('#exSelEl').onclick=()=>{if(!exPreview)return;exPreview.enabled=exPreview.made.map(l=>!(l.type==='textbox'||l.type==='i-text'||l.type==='text'));exBuildLayerList();exRenderPreview();};
 $('#exView').onchange=()=>{if(exPreview)$('#exPreviewImage').src=exPreview.images[$('#exView').value];};
 $('#dlgExPreview').addEventListener('close',()=>{exPreview=null;$('#exPreviewImage').removeAttribute('src');});
 $('#exApply').onclick=async()=>{
   if(!exPreview)return;
-  const {st,made,images,replace}=exPreview;
+  const {st,made,enabled,images,replace}=exPreview;
+  const chosen=made.filter((_,i)=>enabled[i]);
+  if(!chosen.length)return toast('Marca al menos una capa para aplicar.');
   if(!exSourceCurrent(st))return toast('La imagen cambió. Vuelve a iniciar la separación.');
   const {o,crop}=st;
   const button=$('#exApply');
@@ -30100,7 +30148,7 @@ $('#exApply').onclick=async()=>{
   try{
     if(replace){await replaceImageSrc(o,images.background,'keep');o.set('name','Fondo');}
     const matrix=o.calcTransformMatrix(),index=canvas.getObjects().indexOf(o);
-    made.forEach((layer,i)=>{
+    chosen.forEach((layer,i)=>{
       const local=[1,0,0,1,layer.left-crop[0]-crop[2]/2,layer.top-crop[1]-crop[3]/2];
       fabric.util.applyTransformToObject(layer,fabric.util.multiplyTransformMatrices(matrix,local));
       layer.setCoords();
@@ -30110,7 +30158,7 @@ $('#exApply').onclick=async()=>{
     canvas.discardActiveObject();canvas.requestRenderAll();pushHistory();renderLayers();
     if(typeof renderContent==='function')renderContent();
     if(chat.tplAfter){chat.tplAfter=false;setTimeout(()=>$('#bSaveTpl').click(),400);}
-    toast('Se aplicaron '+made.length+' capas. Ctrl+Z para deshacer.',8000);
+    toast('Se aplicaron '+chosen.length+' capas. Ctrl+Z para deshacer.',8000);
   }catch(e){alertErr(e);}finally{busy();button.disabled=false;}
 };
 
