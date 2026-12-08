@@ -28260,11 +28260,11 @@ const canvas=new fabric.Canvas('c',{preserveObjectStacking:true,backgroundColor:
 
 /* ---------- utilidades ---------- */
 function toast(msg,ms=3800){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms);}
-let busyTimer=null,busyT0=0,activeAborts=new Set();
-function cancelBusy(){activeAborts.forEach(c=>{try{c.abort('user');}catch(e){}});activeAborts.clear();busy();}
+let busyTimer=null,busyT0=0,activeAborts=new Set(),busyCancelled=false;
+function cancelBusy(){busyCancelled=true;activeAborts.forEach(c=>{try{c.abort('user');}catch(e){}});activeAborts.clear();busy();}
 $('#busyCancel').onclick=cancelBusy;
 function busy(msg){const b=$('#busy'),s=$('#busySec'),c=$('#busyCancel');
-  if(msg){$('#busyMsg').textContent=msg;if(!b.classList.contains('show')){busyT0=Date.now();if(s)s.textContent='';if(c)c.style.display='none';clearInterval(busyTimer);busyTimer=setInterval(()=>{const sec=Math.floor((Date.now()-busyT0)/1000);if(s&&sec>=3)s.textContent=sec+' s';if(c&&sec>=5)c.style.display='';},1000);}b.classList.add('show');}
+  if(msg){$('#busyMsg').textContent=msg;if(!b.classList.contains('show')){busyCancelled=false;busyT0=Date.now();if(s)s.textContent='';if(c)c.style.display='none';clearInterval(busyTimer);busyTimer=setInterval(()=>{const sec=Math.floor((Date.now()-busyT0)/1000);if(s&&sec>=3)s.textContent=sec+' s';if(c&&sec>=5)c.style.display='';},1000);}b.classList.add('show');}
   else{clearInterval(busyTimer);busyTimer=null;if(s)s.textContent='';if(c)c.style.display='none';b.classList.remove('show');}}
 function alertErr(e){busy();if(e&&e.aborted)return toast('Operación cancelada');console.error(e);alert('⚠ '+aiErrorMsg(e));}
 function stamp(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'-'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+String(d.getSeconds()).padStart(2,'0');}
@@ -30034,7 +30034,7 @@ $('#exGo').onclick=async()=>{
       let url=piece.toDataURL('image/png'),outRect={...rect},silhouette=null;
       if(cut&&canCut&&!cutFail){
         try{
-          const matteData=await cutMatteFrom(piece);
+          const matteData=await fastMatte(piece);
           const pid=pctx.getImageData(0,0,rect.w,rect.h);
           for(let i=0;i<rect.w*rect.h;i++)pid.data[i*4+3]=Math.min(pid.data[i*4+3],matteData[i*4+3]);
           refineCutoutData(pid.data,rect.w,rect.h);
@@ -30079,10 +30079,12 @@ $('#exGo').onclick=async()=>{
       return {...outRect,silhouette};
     }
     for(const {e,rect} of pieces){
+      if(busyCancelled){const err=new Error('Operación cancelada.');err.aborted=true;throw err;}
       busy('Recortando elementos… '+(made.length+1)+' de '+pieces.length);
       const region=await place(elementSource,rect,(e.kind==='logo'?'Logo: ':e.kind==='producto'?'Producto: ':'Elemento: ')+e.name.slice(0,30),txtMode==='text'||!manual||e.kind!=='foto');
       if(region)accepted.push({...region,kind:e.kind||'elemento'});
     }
+    if(busyCancelled){const err=new Error('Operación cancelada.');err.aborted=true;throw err;}
     let background=original;
     if(bgMode!=='keep'){
       busy('Reconstruyendo el fondo…');
