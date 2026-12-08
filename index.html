@@ -29786,6 +29786,17 @@ async function exCleanAI(original,boxes,model,quality,prompt){
   const ac=alpha.getContext('2d');
   const feather=Math.max(2,Math.round(Math.min(iw,ih)*0.003));
   for(const box of boxes){
+    if(box.silhouette){
+      // Rebuild only the pixels covered by the extracted object. Areas of
+      // the source outside its silhouette remain in the background.
+      ac.drawImage(box.silhouette,box.x,box.y,box.w,box.h);
+      mc.save();
+      mc.globalCompositeOperation='destination-out';
+      mc.imageSmoothingEnabled=false;
+      mc.drawImage(box.silhouette,x+box.x*w/iw,y+box.y*h/ih,box.w*w/iw,box.h*h/ih);
+      mc.restore();
+      continue;
+    }
     const pad=exMargin(box),margin=pad+4*feather;
     const l=Math.max(0,box.x-margin),t=Math.max(0,box.y-margin);
     const r=Math.min(iw,box.x+box.w+margin),b=Math.min(ih,box.y+box.h+margin);
@@ -29938,29 +29949,46 @@ $('#exGo').onclick=async()=>{
         if(!manual){skipped++;return false;}
         rectangular=true;
       }
+      let silhouette=null;
       if(cut&&!manual){
         const extracted=await loadImg(url);
-        const sample=elToCanvas(extracted,48,48).getContext('2d').getImageData(0,0,48,48).data;
-        let opaque=0,clear=0;
-        for(let i=3;i<sample.length;i+=4){
-          if(sample[i]>224)opaque++;
-          if(sample[i]<32)clear++;
+        const matte=elToCanvas(extracted,rect.w,rect.h);
+        const ctx=matte.getContext('2d');
+        const raster=ctx.getImageData(0,0,rect.w,rect.h);
+        let opaque=0,clear=0,border=0,coveredBorder=0;
+        for(let i=3;i<raster.data.length;i+=4){
+          const px=(i-3)/4;
+          const x=px%rect.w,y=Math.floor(px/rect.w);
+          const alpha=raster.data[i];
+          if(alpha>224)opaque++;
+          if(alpha<32)clear++;
+          if(x===0||y===0||x===rect.w-1||y===rect.h-1){
+            border++;
+            if(alpha>128)coveredBorder++;
+          }
+          // Mask only fully covered pixels, so background edits cannot
+          // show through at the edge of the extracted object.
+          raster.data[i]=alpha>=250?255:0;
         }
-        if(opaque<24||clear<24){skipped++;return false;}
+        const area=rect.w*rect.h;
+        if(opaque<area*.05||clear<area*.05||coveredBorder>border*.35){skipped++;return false;}
+        ctx.putImageData(raster,0,0);
+        silhouette=matte;
       }
       const im=await fabricImage(url);
       im.set({originX:'center',originY:'center',left:rect.x+rect.w/2,top:rect.y+rect.h/2,name});
       made.push(im);
-      return true;
+      return {...rect,silhouette};
     }
     for(const {e,rect} of pieces){
       busy('Recortando elementos… '+(made.length+1)+' de '+pieces.length);
-      if(await place(elementSource,rect,(e.kind==='logo'?'Logo: ':e.kind==='producto'?'Producto: ':'Elemento: ')+e.name.slice(0,30),e.kind!=='foto'))accepted.push({...rect,kind:e.kind||'elemento'});
+      const region=await place(elementSource,rect,(e.kind==='logo'?'Logo: ':e.kind==='producto'?'Producto: ':'Elemento: ')+e.name.slice(0,30),!manual||e.kind!=='foto');
+      if(region)accepted.push({...region,kind:e.kind||'elemento'});
     }
     let background=original;
     if(bgMode!=='keep'){
       busy('Reconstruyendo el fondo…');
-      if(accepted.length)background=await clean(elementSource,[...texts,...accepted],exBackgroundPrompt);
+      if(accepted.length)background=await clean(elementSource,[...texts.filter(t=>!overlap.includes(t)),...accepted],exBackgroundPrompt);
       else if(overlap.length===texts.length)background=elementSource;
       else if(texts.length)background=await clean(original,texts,exTextPrompt);
     }
