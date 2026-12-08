@@ -24865,7 +24865,8 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
   <p class="muted" style="margin-top:0">Convierte la imagen en textos que puedes reescribir y elementos que puedes mover por separado.</p>
   <details id="exAdvanced"><summary>Opciones de separación</summary>
   <b>Textos</b>
-  <label style="display:block;margin:6px 0"><input type="radio" name="exTxt" value="text" checked> Editables (puedes reescribirlos; la letra puede variar un poco)</label>
+  <label style="display:block;margin:6px 0"><input type="radio" name="exTxt" value="text" checked> Texto editable (cambia palabras, fuente, tamaño y color)</label>
+  <label style="display:block;margin:6px 0"><input type="radio" name="exTxt" value="ink"> Conservar el acabado original hasta reescribir</label>
   <label style="display:block;margin:6px 0 12px"><input type="radio" name="exTxt" value="image"> Iguales al original (se mueven y agrandan, pero no se reescriben)</label>
   <label style="display:block;margin:6px 0 12px"><input type="checkbox" id="exEls" checked> Separar logos, producto y decoraciones como capas movibles</label>
   <b>Fondo</b>
@@ -28594,6 +28595,15 @@ ${o.size()===2&&o.getObjects().some(x=>['rect','circle','path','polygon','ellips
   el.querySelectorAll('[data-anim]').forEach(inp=>inp.addEventListener('change',()=>{const a=Object.assign({type:'none',delay:0,dur:0.8},o.anim||{});a[inp.dataset.anim]=inp.dataset.anim==='type'?inp.value:+inp.value;o.anim=a;histLabel='Animación';pushHistory();}));
   el.querySelectorAll('[data-qfxc]').forEach(r=>r.addEventListener('input',()=>{const f=getFx(o);f[r.dataset.qfxc]=r.value;if(!f.duo){f.duo=100;const s2=el.querySelector('[data-qfx=duo]');if(s2)s2.value=100;}applyFx(o,f);}));
   el.querySelectorAll('[data-qfx]').forEach(r=>r.addEventListener('input',()=>{const f=getFx(o);f[r.dataset.qfx]=+r.value;const l=el.querySelector(`[data-qv="${r.dataset.qfx}"]`);if(l)l.textContent=r.value;applyFx(o,f);}));
+  if(o.originalInk&&isText(o)&&!o.locked){
+    const button=document.createElement('button');
+    button.textContent='Convertir a texto editable';
+    button.onclick=()=>{
+      delete o.originalInk;delete o.inkBitmap;delete o.inkStyle;
+      o.dirty=true;canvas.requestRenderAll();pushHistory();renderProps();
+    };
+    el.prepend(button);
+  }
   bindActs(el);
 }
 const PROP_LABEL={outlineW:'Contorno',outlineColor:'Contorno',fxAmt:'Efecto',fxColor:'Efecto',fxDir:'Efecto',text:'Cambiar texto',fontFamily:'Tipografía',fontSize:'Tamaño de letra',fontWeight:'Grosor de letra',fill:'Color',c1:'Color',c2:'Degradado',fillMode:'Relleno',stroke:'Contorno',strokeWidth:'Contorno',outerWidth:'Borde exterior',outerColor:'Borde exterior',extrude:'Efecto 3D',extrudeColor:'Efecto 3D',glow:'Neón',glowColor:'Neón',curve:'Curva',opacity:'Opacidad',globalCompositeOperation:'Modo de fusión',textAlign:'Alineación de texto',name:'Renombrar capa',dropShadow:'Sombra',lineHeight:'Interlineado',charSpacing:'Espaciado'};
@@ -28602,6 +28612,20 @@ function setProp(o,p,inp){histLabel=PROP_LABEL[p]||'Ajuste';if(p==='outlineW'||p
   let v=inp.type==='checkbox'?inp.checked:(inp.type==='number'||inp.type==='range')?parseFloat(inp.value):inp.value;
   if((inp.type==='number'||inp.type==='range')&&isNaN(v))return;
   const panel=$('#props');
+  if(isText(o)&&o.isEditing&&o.selectionEnd>o.selectionStart){
+    const attr={fontFamily:'fontFamily',fontSize:'fontSize',fontWeight:'fontWeight',italic:'fontStyle',c1:'fill'}[p];
+    if(attr&&(p!=='c1'||panel.querySelector('[data-p=fillMode]')?.value!=='grad')){
+      const value=p==='italic'?(v?'italic':'normal'):v;
+      o.setSelectionStyles({[attr]:value},o.selectionStart,o.selectionEnd);
+      o.dirty=true;o.initDimensions();o.setCoords();canvas.requestRenderAll();pushHistory();
+      if(attr==='fontFamily'){
+        document.fonts.load('40px '+JSON.stringify(value)).then(()=>{
+          fabric.util.clearFabricFontCache(value);o.initDimensions();o.setCoords();canvas.requestRenderAll();
+        }).catch(()=>{});
+      }
+      return;
+    }
+  }
   switch(p){
     case 'fillMode':case 'c1':case 'c2':{const mode=panel.querySelector('[data-p=fillMode]').value,c1=panel.querySelector('[data-p=c1]').value,c2=panel.querySelector('[data-p=c2]').value;panel.querySelector('[data-p=c2]').style.display=mode==='grad'?'':'none';o.set('fill',mode==='grad'?makeGrad([c1,c2]):c1);break;}
     case 'text':o.set('text',v);if(o.autofit)runAutofit(o);break;
@@ -29793,11 +29817,14 @@ $('#edGo').onclick=async()=>{const st=edState;if(!st)return;const {o,iw,ih}=st;c
 
 /* ---------- 🧩 Separar en capas: todo el diseño editable y movible ---------- */
 const EX_USER=`Analiza este diseño publicitario y sepáralo en capas para un editor (como Canva). Responde SOLO JSON:
-{"texts":[{"text":"","box":[x,y,ancho,alto],"lines":1,"color":"#hex","outline":"#hex o null","style":"oro3d|blanco3d|rojo|amarillo|plata|simple","font":"","weight":"normal|bold|900","italic":false,"align":"left|center|right"}],
- "elements":[{"name":"","kind":"logo|producto|persona|foto|icono|decoracion|forma","box":[x,y,ancho,alto]}]}
+{"texts":[{"text":"","box":[x,y,ancho,alto],"palabras":[[[x1,y1],[x2,y2],[x3,y3],[x4,y4]]],"lines":1,"color":"#hex","outline":"#hex o null","style":"oro3d|blanco3d|rojo|amarillo|plata|simple","font":"","weight":"normal|bold|900","italic":false,"align":"left|center|right"}],
+ "elements":[{"name":"","kind":"logo|producto|persona|foto|icono|decoracion|forma","box":[x,y,ancho,alto],"contorno":[[x,y],...]}]}
 Reglas:
 - box en escala 0 a 1000 respecto al ancho y alto de la imagen, lo más justo posible.
-- texts: Separa por renglón y columna. Incluye bordes y relieves en cada caja. Omite las letras que forman parte de un logotipo y conserva el texto exacto con acentos.
+- texts: Separa por renglón y columna. Incluye bordes y relieves en cada caja. Conserva el texto exacto con acentos. Agrupa palabras de una misma frase si comparten línea y estilo. Separa los encabezados, direcciones, horarios y teléfonos por columna.
+- palabras: para cada palabra, indica las cuatro esquinas en orden alrededor de sus letras y su relieve en las mismas coordenadas 0–1000. Una frase sigue siendo un solo texto editable.
+- contorno: para cada objeto traza su silueta completa visible en orden alrededor de su borde con 12 a 48 puntos [x,y] de 0 a 1000 respecto de la imagen completa. Sigue las curvas, evita rectángulos genéricos.
+- Agrupa el producto principal como una unidad visual completa: un plato servido incluye su recipiente e ingredientes. No extraigas partes de una foto como decoraciones ni dupliques el mismo objeto con nombres distintos.
 - font: la más parecida de esta lista exacta: ${FONTS.join(', ')}.
 - elements: cada elemento gráfico que se pueda separar del fondo: logotipos, el producto principal (comida, bebida), personas, fotos rectangulares incrustadas, íconos (WhatsApp, ubicación), decoraciones (chiles, limones, hojas, destellos), listones, cintas, carteles, marcos o placas detrás de los textos. Máximo 14, los más importantes primero. NO incluyas el fondo general ni los textos.
 - Si un cartel o listón tiene texto encima, inclúyelo como elemento "forma" Y su texto en texts.`;
@@ -29819,6 +29846,48 @@ function exBoxes(blocks,o,iw,ih){
   return found;
 }
 
+function exTextRegion(b,iw,ih){
+  if(!Array.isArray(b.palabras)||!b.palabras.length||b.palabras.length>80)return b;
+  const x=Math.max(0,Math.floor(b.x)-2),y=Math.max(0,Math.floor(b.y)-2);
+  const w=Math.min(iw,Math.ceil(b.x+b.w)+2)-x,h=Math.min(ih,Math.ceil(b.y+b.h)+2)-y;
+  const mask=document.createElement('canvas');mask.width=w;mask.height=h;
+  const ctx=mask.getContext('2d');ctx.lineWidth=3;ctx.lineJoin='round';
+  let minX=w,minY=h,maxX=0,maxY=0;
+  for(const polygon of b.palabras){
+    if(!Array.isArray(polygon)||polygon.length!==4)return b;
+    const points=[];
+    for(const point of polygon){
+      if(!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return b;
+      const px=point[0]*iw/1000-x,py=point[1]*ih/1000-y;
+      if(px< -2||px>w+2||py< -2||py>h+2)return b;
+      points.push([px,py]);
+      minX=Math.min(minX,px);minY=Math.min(minY,py);maxX=Math.max(maxX,px);maxY=Math.max(maxY,py);
+    }
+    ctx.beginPath();ctx.moveTo(...points[0]);
+    for(const point of points.slice(1))ctx.lineTo(...point);
+    ctx.closePath();ctx.fill();ctx.stroke();
+  }
+  if(maxX-minX<b.w*.75||maxY-minY<b.h*.6)return b;
+  return {x,y,w,h,silhouette:mask};
+}
+function exObjectOutline(points,rect,source){
+  if(!Array.isArray(points)||points.length<8||points.length>96)return null;
+  const matte=document.createElement('canvas');matte.width=rect.w;matte.height=rect.h;
+  const ctx=matte.getContext('2d');
+  let left=rect.w,right=0,top=rect.h,bottom=0;
+  ctx.beginPath();
+  for(let i=0;i<points.length;i++){
+    const p=points[i];
+    if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))return null;
+    const x=p[0]*source.width/1000-rect.x,y=p[1]*source.height/1000-rect.y;
+    if(x< -1||x>rect.w+1||y< -1||y>rect.h+1)return null;
+    left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  if(right-left<rect.w*.52||bottom-top<rect.h*.52)return null;
+  ctx.closePath();ctx.fill();
+  return matte;
+}
 async function exCleanAI(original,boxes,model,quality,prompt){
   const iw=original.width,ih=original.height,gem=useGemini();
   const size=gem?`${iw}x${ih}`:apiSize(model,iw,ih,quality);
@@ -30024,6 +30093,7 @@ $('#exGo').onclick=async()=>{
   const {o,el}=st;
   const manual=$('#exAdvanced').open;
   const txtMode=manual?document.querySelector('input[name="exTxt"]:checked').value:'text';
+  const editable=txtMode!=='image';
   const bgMode=manual?document.querySelector('input[name="exBg"]:checked').value:'ai';
   const doEls=!manual||$('#exEls').checked,quality=manual?$('#exQ').value:'medium',model=settings.model;
   const canCut=!manual||location.protocol!=='file:';
@@ -30033,7 +30103,8 @@ $('#exGo').onclick=async()=>{
   $('#dlgExplode').close();
   busy('Analizando textos y elementos…');
   try{
-    const out=await aiText(ED_SYS,[{type:'text',text:EX_USER},{type:'image_url',image_url:{url:small,detail:'high'}}]);
+    const logoRule=txtMode==='text'?'Incluye el texto legible de los logotipos como texto editable y sus símbolos gráficos como elementos.':'Conserva los logotipos completos como imágenes y omite sus letras en texts.';
+    const out=await aiText(ED_SYS,[{type:'text',text:EX_USER+'\n'+logoRule},{type:'image_url',image_url:{url:small,detail:'high'}}]);
     const j=JSON.parse(out.slice(out.indexOf('{'),out.lastIndexOf('}')+1));
     const texts=exBoxes(j.texts,o,iw,ih).map(b=>({...b,text:b.text.replace(/\\n/g,'\n').trim()}));
     const rawElements=doEls&&Array.isArray(j.elements)?j.elements:[];
@@ -30042,33 +30113,49 @@ $('#exGo').onclick=async()=>{
       .sort((a,b)=>((exZOrder[a.kind]??2)-(exZOrder[b.kind]??2))||(b.w*b.h-a.w*a.h));
     if(!texts.length&&!els.length)return toast('No encontré capas para separar');
     const original=elToCanvas(el,iw,ih);
-    const pieces=els.map(e=>({e,rect:exCrop(e,iw,ih,.10)}));
+    const pieces=els.map(e=>({e,rect:exCrop(e,iw,ih,['producto','persona','logo'].includes(e.kind) ? .16 : .10)}));
     const overlap=texts.filter(t=>pieces.some(({rect})=>exOverlap(rect,t)));
     const clean=(source,regions,prompt)=>bgMode==='ai'
       ?exCleanAI(source,regions,model,quality,prompt):exCleanFree(source,regions);
     let elementSource=original;
-    const eraseFirst=txtMode==='text'&&bgMode!=='keep'?texts:overlap;
+    const eraseFirst=editable&&bgMode!=='keep'?texts:overlap;
     if(eraseFirst.length){
       busy('Quitando las letras de los elementos superpuestos… (30 a 90 s)');
-      elementSource=await clean(original,eraseFirst,exTextPrompt);
+      elementSource=await clean(original,eraseFirst.map(b=>exTextRegion(b,iw,ih)),exTextPrompt);
     }
     const made=[];
     let cutFail=false,rectangular=false,skipped=0;
     const accepted=[];
-    async function place(source,rect,name,cut){
+    async function place(source,rect,name,cut,outline){
       const piece=document.createElement('canvas');
       piece.width=rect.w;piece.height=rect.h;
       const pctx=piece.getContext('2d');
       pctx.drawImage(source,rect.x,rect.y,rect.w,rect.h,0,0,rect.w,rect.h);
       let url=piece.toDataURL('image/png'),outRect={...rect},silhouette=null;
-      if(cut&&canCut&&!cutFail){
+      const fallback=cut?exObjectOutline(outline,rect,source):null;
+      let usedMatte=false;
+      if(cut&&((canCut&&!cutFail)||fallback)){
         try{
-          const matteData=await fastMatte(piece);
+          const reference=fallback?.getContext('2d').getImageData(0,0,rect.w,rect.h).data;
+          let matteData=reference;
+          if(canCut&&!cutFail){
+            try{matteData=await fastMatte(piece);}
+            catch(err){if(busyCancelled||err.aborted||!reference)throw err;cutFail=true;}
+          }
+          if(reference&&matteData!==reference){
+            let union=0,intersection=0;
+            for(let k=3;k<reference.length;k+=4){
+              const a=reference[k]>128,b=matteData[k]>128;
+              if(a||b)union++;
+              if(a&&b)intersection++;
+            }
+            if(union&&intersection/union<.62)matteData=reference;
+          }
           const pid=pctx.getImageData(0,0,rect.w,rect.h);
           for(let i=0;i<rect.w*rect.h;i++)pid.data[i*4+3]=Math.min(pid.data[i*4+3],matteData[i*4+3]);
           refineCutoutData(pid.data,rect.w,rect.h);
           pctx.putImageData(pid,0,0);
-          if(txtMode==='text'||!manual){
+          if(editable||!manual){
             let opaque=0,clear=0,border=0,coveredBorder=0,minX=rect.w,minY=rect.h,maxX=-1,maxY=-1;
             const checkL=rect.x>0,checkT=rect.y>0,checkR=rect.x+rect.w<iw,checkB=rect.y+rect.h<ih;
             const sil=document.createElement('canvas');sil.width=rect.w;sil.height=rect.h;
@@ -30096,10 +30183,11 @@ $('#exGo').onclick=async()=>{
             outRect={x:rect.x+tx,y:rect.y+ty,w:tw,h:th};
             silhouette=tsil;
           }else{url=piece.toDataURL('image/png');}
-        }catch(e){console.warn(e);cutFail=true;}
+        usedMatte=true;
+        }catch(e){if(busyCancelled||e.aborted)throw e;console.warn(e);cutFail=true;}
       }
-      if(cut&&(!canCut||cutFail)){
-        if(txtMode==='text'||!manual){skipped++;return false;}
+      if(cut&&!usedMatte){
+        if(editable||!manual){skipped++;return false;}
         rectangular=true;
       }
       const im=await fabricImage(url);
@@ -30110,20 +30198,20 @@ $('#exGo').onclick=async()=>{
     for(const {e,rect} of pieces){
       if(busyCancelled){const err=new Error('Operación cancelada.');err.aborted=true;throw err;}
       busy('Recortando elementos… '+(made.length+1)+' de '+pieces.length);
-      const region=await place(elementSource,rect,(e.kind==='logo'?'Logo: ':e.kind==='producto'?'Producto: ':'Elemento: ')+e.name.slice(0,30),txtMode==='text'||!manual||e.kind!=='foto');
+      const region=await place(elementSource,rect,(e.kind==='logo'?'Logo: ':e.kind==='producto'?'Producto: ':'Elemento: ')+e.name.slice(0,30),editable||!manual||e.kind!=='foto',e.contorno);
       if(region)accepted.push({...region,kind:e.kind||'elemento'});
     }
     if(busyCancelled){const err=new Error('Operación cancelada.');err.aborted=true;throw err;}
     let background=original;
     if(bgMode!=='keep'){
       busy('Reconstruyendo el fondo…');
-      if(accepted.length)background=await clean(elementSource,[...texts.filter(t=>!eraseFirst.includes(t)),...accepted],exBackgroundPrompt);
+      if(accepted.length)background=await clean(elementSource,[...texts.filter(t=>!eraseFirst.includes(t)).map(b=>exTextRegion(b,iw,ih)),...accepted],exBackgroundPrompt);
       else if(eraseFirst.length===texts.length)background=elementSource;
-      else if(texts.length)background=await clean(original,texts,exTextPrompt);
+      else if(texts.length)background=await clean(original,texts.map(b=>exTextRegion(b,iw,ih)),exTextPrompt);
     }
-    if(txtMode==='text'){
+    if(editable){
       const layers=await exFitTexts(texts);
-      if(bgMode!=='keep')exKeepInk(original,elementSource,texts,layers);
+      if(txtMode==='ink'&&bgMode!=='keep')exKeepInk(original,elementSource,texts,layers);
       made.push(...layers);
     }
     else for(const t of texts)await place(original,exCrop(t,iw,ih,.08),'Texto (original): '+t.text.slice(0,24),true);
@@ -30135,7 +30223,8 @@ $('#exGo').onclick=async()=>{
       ?'Capas listas: '+made.length+'. Elementos que siguen integrados en la imagen: '+skipped+'.'
       :rectangular?'Algunos elementos quedaron como recortes rectangulares. Revisa sus bordes antes de aplicar.':
       bgMode==='keep'?'Elegiste dejar el fondo original. Los elementos originales siguen visibles debajo de las capas.':'Revisa las capas y desmarca las que no quieras aplicar.';
-    if(txtMode==='text'&&bgMode!=='keep')$('#exPreviewNote').textContent+=' Los textos conservan su diseño original al moverlos; si los reescribes, usarán una fuente aproximada.';
+    if(txtMode==='text')$('#exPreviewNote').textContent+=' Textos editables: '+texts.length+'. Haz doble clic para reescribir.';
+    if(txtMode==='ink'&&bgMode!=='keep')$('#exPreviewNote').textContent+=' Los textos conservan su diseño original al moverlos; si los reescribes, usarán una fuente aproximada.';
     exBuildLayerList();
     exRenderPreview();
     $('#exView').value='result';
