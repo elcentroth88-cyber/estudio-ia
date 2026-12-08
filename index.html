@@ -29381,8 +29381,19 @@ async function runPool(n,job,onDone,limit=4){const res=new Array(n);let next=0,d
   await Promise.all(Array.from({length:Math.min(limit,n)},worker));return res;}
 function genCostUpd(){const n=+$('#genN').value,q=$('#genQ').value;$('#genCost').innerHTML=`Costo aproximado: <b>$${(n*IMG_PRICE[q]).toFixed(2)} USD</b>.`;}
 async function aiEditOAI(a){return withModelFallback(a.model,m=>aiEdit0(Object.assign({},a,{model:m,size:m===a.model?a.size:'auto'})));}
-async function aiEditGem(a){const imgs=(a.images||[]).slice();let w=W,h=H;try{const im=await loadImg(URL.createObjectURL(imgs[0]));w=im.naturalWidth;h=im.naturalHeight;}catch(e){}
-  let prompt=a.prompt;if(a.mask)prompt+=' IMPORTANTE: cambia solo la zona indicada en la instrucción y deja todo lo demás exactamente igual que en la imagen original (misma composición, encuadre y tamaño).';if(imgs.length)prompt='Edita la PRIMERA imagen adjunta. '+prompt;
+async function aiEditGem(a){const imgs=(a.images||[]).slice();let w=W,h=H;let im0=null;try{im0=await loadImg(URL.createObjectURL(imgs[0]));w=im0.naturalWidth||im0.width;h=im0.naturalHeight||im0.height;}catch(e){}
+  let prompt=a.prompt;
+  if(a.mask&&im0){
+    try{const mk=await loadImg(URL.createObjectURL(a.mask));
+      const ov=document.createElement('canvas');ov.width=w;ov.height=h;const ox=ov.getContext('2d');
+      ox.fillStyle='rgba(255,0,255,0.78)';ox.fillRect(0,0,w,h);
+      ox.globalCompositeOperation='destination-out';ox.drawImage(mk,0,0,w,h);
+      const gd=document.createElement('canvas');gd.width=w;gd.height=h;const gx=gd.getContext('2d');
+      gx.drawImage(im0,0,0,w,h);gx.drawImage(ov,0,0,w,h);
+      imgs.push(await canvasToBlob(gd,'image/jpeg',0.92));
+      prompt='Edita la PRIMERA imagen adjunta. La SEGUNDA imagen marca en magenta brillante (#ff00ff) las zonas exactas a modificar o borrar. Cambia SOLO esas zonas marcadas en magenta y deja todo lo demás 100% idéntico en posición, escala y encuadre (sin hacer zoom ni mover nada). No dejes nada de color magenta en el resultado. '+prompt;
+    }catch(e){prompt='Edita la PRIMERA imagen adjunta. '+prompt+' IMPORTANTE: cambia solo la zona indicada y deja todo lo demás exactamente igual (misma composición, encuadre y tamaño).';}
+  }else if(imgs.length){prompt='Edita la PRIMERA imagen adjunta. '+prompt;}
   return geminiImage({prompt,images:imgs,w,h,quality:a.quality});}
 async function aiEdit(a){if(useGemini()&&!a.transparent){try{return await aiEditGem(a);}catch(e){if(settings.gemFallback!==false&&settings.key){toast('Gemini falló; usé OpenAI ('+(e.message||'').slice(0,60)+')',6000);return aiEditOAI(a);}throw e;}}
   try{return await aiEditOAI(a);}catch(e){if(settings.gemFallback!==false&&settings.gemKey&&!a.transparent&&/(insufficient|quota|billing|saldo|limit|429)/i.test(e.message||'')){toast('OpenAI sin saldo; usé Gemini',6000);return aiEditGem(a);}throw e;}}
@@ -29809,15 +29820,15 @@ function exBoxes(blocks,o,iw,ih){
 }
 
 async function exCleanAI(original,boxes,model,quality,prompt){
-  const iw=original.width,ih=original.height,size=apiSize(model,iw,ih,quality);
-  const [sw,sh]=size.split('x').map(Number);
+  const iw=original.width,ih=original.height,gem=useGemini();
+  const size=gem?`${iw}x${ih}`:apiSize(model,iw,ih,quality);
+  const [sw,sh]=gem?[iw,ih]:size.split('x').map(Number);
   const ratio=Math.min(sw/iw,sh/ih);
   const w=Math.round(iw*ratio),h=Math.round(ih*ratio);
   const x=Math.floor((sw-w)/2),y=Math.floor((sh-h)/2);
   const input=elToCanvas(original,sw,sh),ic=input.getContext('2d');
   ic.clearRect(0,0,sw,sh);
-  ic.fillStyle='#000';
-  ic.fillRect(0,0,sw,sh);
+  if(!gem){ic.fillStyle='#000';ic.fillRect(0,0,sw,sh);}
   ic.drawImage(original,x,y,w,h);
   const mask=document.createElement('canvas');
   mask.width=sw;
@@ -29856,12 +29867,30 @@ async function exCleanAI(original,boxes,model,quality,prompt){
     model,images:[await canvasToBlob(input)],mask:await canvasToBlob(mask),size,quality
   }));
   const rw=result.naturalWidth||result.width,rh=result.naturalHeight||result.height;
-  if(Math.abs((rw/rh)/(sw/sh)-1)>0.01)throw new Error('La IA devolvió otro formato de imagen. Vuelve a intentar para evitar desalinear el diseño.');
+  if(!gem&&Math.abs((rw/rh)/(sw/sh)-1)>0.02){
+    toast('La IA cambió el formato; usé limpieza local alineada.',6000);
+    return exCleanFree(original,boxes);
+  }
   const patch=document.createElement('canvas');
   patch.width=iw;
   patch.height=ih;
   const pc=patch.getContext('2d');
-  pc.drawImage(result,x*rw/sw,y*rh/sh,w*rw/sw,h*rh/sh,0,0,iw,ih);
+  if(gem)pc.drawImage(result,0,0,rw,rh,0,0,iw,ih);
+  else pc.drawImage(result,x*rw/sw,y*rh/sh,w*rw/sw,h*rh/sh,0,0,iw,ih);
+  /* verificar alineación fuera de la máscara para no pegar cuadros desplazados */
+  const od=original.getContext('2d').getImageData(0,0,iw,ih).data;
+  const pd=pc.getImageData(0,0,iw,ih).data;
+  const ad=ac.getImageData(0,0,iw,ih).data;
+  let diffSum=0,diffN=0;const step=Math.max(4,Math.floor(Math.min(iw,ih)/100));
+  for(let yy=0;yy<ih;yy+=step)for(let xx=0;xx<iw;xx+=step){
+    const k=(yy*iw+xx)*4;if(ad[k+3]>10)continue;
+    diffSum+=(Math.abs(od[k]-pd[k])+Math.abs(od[k+1]-pd[k+1])+Math.abs(od[k+2]-pd[k+2]))/3;diffN++;
+  }
+  if(diffN>50&&diffSum/diffN>36){
+    console.warn('exCleanAI: encuadre desplazado (diff='+Math.round(diffSum/diffN)+'), uso limpieza local');
+    toast('La IA movió el encuadre al limpiar; usé limpieza local alineada para proteger el diseño.',7000);
+    return exCleanFree(original,boxes);
+  }
   pc.globalCompositeOperation='destination-in';
   pc.drawImage(alpha,0,0);
   const clean=elToCanvas(original,iw,ih);
@@ -29931,7 +29960,7 @@ function exKeepInk(source,clean,regions,layers){
       claimed[pos]=1;count++;
       if(lx<minX)minX=lx;if(ly<minY)minY=ly;if(lx>maxX)maxX=lx;if(ly>maxY)maxY=ly;
     }
-    if(!count||maxX<minX)return;
+    if(!count||maxX<minX||count>width*height*0.82)return;
     const tx=Math.max(0,minX-1),ty=Math.max(0,minY-1);
     const tw=Math.min(width,maxX+2)-tx,th=Math.min(height,maxY+2)-ty;
     const full=document.createElement('canvas');
