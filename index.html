@@ -24862,19 +24862,26 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
   <p class="muted" style="font-size:11.5px">Tarda de 5 a 40 segundos según el detalle. Para descargarlo como vector usa ⬇ Descargar → SVG.</p>
 </div></dialog>
 <dialog id="dlgExplode" style="width:min(560px,95vw)"><div class="dh"><h2>🧩 Separar en capas (todo editable)</h2><button data-close>✕</button></div><div class="db">
-  <p class="muted" style="margin-top:0">La IA separa el diseño en capas: logos, producto, decoraciones y textos quedan sueltos para moverlos, cambiarlos o borrarlos, con un fondo limpio debajo. No son vectores: cada elemento es una imagen recortada.</p>
+  <p class="muted" style="margin-top:0">Convierte la imagen en textos que puedes reescribir y elementos que puedes mover por separado.</p>
+  <details id="exAdvanced"><summary>Opciones de separación</summary>
   <b>Textos</b>
   <label style="display:block;margin:6px 0"><input type="radio" name="exTxt" value="text" checked> Editables (puedes reescribirlos; la letra puede variar un poco)</label>
   <label style="display:block;margin:6px 0 12px"><input type="radio" name="exTxt" value="image"> Iguales al original (se mueven y agrandan, pero no se reescriben)</label>
   <label style="display:block;margin:6px 0 12px"><input type="checkbox" id="exEls" checked> Separar logos, producto y decoraciones como capas movibles</label>
   <b>Fondo</b>
-  <label style="display:block;margin:6px 0"><input type="radio" name="exBg" value="ai" checked> Limpiar con IA (recomendado, cuesta 1 imagen)</label>
+  <label style="display:block;margin:6px 0"><input type="radio" name="exBg" value="ai" checked> Limpiar con IA (hasta 2 ediciones si el texto se superpone a otros elementos)</label>
   <label style="display:block;margin:6px 0"><input type="radio" name="exBg" value="free"> Limpiar gratis (rápido, puede quedar borroso)</label>
   <label style="display:block;margin:6px 0 12px"><input type="radio" name="exBg" value="keep"> No limpiar (dejar el fondo como está)</label>
   <label>Calidad de la limpieza<select id="exQ"><option value="low">Baja</option><option value="medium" selected>Media</option><option value="high">Alta</option></select></label>
-  <div class="row" style="margin-top:14px"><button id="exGo" class="ai" style="flex:1">🧩 Separar en capas</button></div>
-  <p class="muted" style="font-size:11.5px">Tarda de 1 a 3 minutos. El recorte de elementos es gratis y funciona en la app instalada.</p>
+  </details>
+  <div class="row" style="margin-top:14px"><button id="exGo" class="ai" style="flex:1">Detectar y separar</button></div>
+  <p class="muted" style="font-size:11.5px">La limpieza automática con IA usa hasta dos ediciones de imagen.</p>
 </div></dialog>
+<dialog id="dlgExPreview" style="width:min(900px,95vw)"><div class="dh"><h2>Revisar separación en capas</h2><button data-close>✕</button></div>
+<div class="db"><p id="exPreviewNote" class="muted"></p>
+<label>Mostrar <select id="exView"><option value="result">Resultado con capas</option><option value="original">Original</option><option value="background">Fondo</option></select></label>
+<img id="exPreviewImage" alt="Vista previa de la separación" style="display:block;max-width:100%;max-height:58vh;margin:10px auto 0">
+</div><div class="df"><button data-close>Cancelar</button><button class="ai" id="exApply">Aplicar capas</button></div></dialog>
 <dialog id="dlgEditable" style="width:min(760px,95vw)"><div class="dh"><h2>🔓 Hacer editables los textos</h2><button data-close>✕</button></div><div class="db">
   <p class="muted" style="margin-top:0">La IA leyó estos textos de tu diseño. Corrige lo que haga falta y desmarca los que no quieras editar.</p>
   <div id="edList"></div>
@@ -29735,56 +29742,276 @@ const EX_USER=`Analiza este diseño publicitario y sepáralo en capas para un ed
  "elements":[{"name":"","kind":"logo|producto|persona|foto|icono|decoracion|forma","box":[x,y,ancho,alto]}]}
 Reglas:
 - box en escala 0 a 1000 respecto al ancho y alto de la imagen, lo más justo posible.
-- texts: TODOS los textos (títulos, precios, direcciones, teléfonos, frases). Agrupa cada renglón o frase con el mismo estilo. Texto exacto con acentos; usa \\n para varios renglones.
+- texts: Separa por renglón y columna. Incluye bordes y relieves en cada caja. Omite las letras que forman parte de un logotipo y conserva el texto exacto con acentos.
 - font: la más parecida de esta lista exacta: ${FONTS.join(', ')}.
 - elements: cada elemento gráfico que se pueda separar del fondo: logotipos, el producto principal (comida, bebida), personas, fotos rectangulares incrustadas, íconos (WhatsApp, ubicación), decoraciones (chiles, limones, hojas, destellos), listones, cintas, carteles, marcos o placas detrás de los textos. Máximo 14, los más importantes primero. NO incluyas el fondo general ni los textos.
 - Si un cartel o listón tiene texto encima, inclúyelo como elemento "forma" Y su texto en texts.`;
 async function cutoutBlob(blob){const mod=await loadBgr();return await mod.removeBackground(blob,{publicPath:BGR_PATH,model:'medium'});}
-async function explodeDesign(o){if(needKey())return;if(!isImg(o))return toast('Selecciona la imagen del diseño');openDialog('dlgExplode');exState=o;}
-let exState=null;
-$('#exGo').onclick=async()=>{const o=exState;if(!o)return;$('#dlgExplode').close();const txtMode=document.querySelector('input[name="exTxt"]:checked').value,doEls=$('#exEls').checked,bgMode=document.querySelector('input[name="exBg"]:checked').value;
-  const canCut=location.protocol!=='file:';
-  const el=o._originalElement||o.getElement();const iw=el.naturalWidth||el.width,ih=el.naturalHeight||el.height;const s0=Math.min(1,1280/Math.max(iw,ih));
-  const small=elToCanvas(el,Math.round(iw*s0),Math.round(ih*s0)).toDataURL('image/jpeg',0.9);
-  busy('1/4 Analizando el diseño con IA…');
-  try{const out=await aiText(ED_SYS,[{type:'text',text:EX_USER},{type:'image_url',image_url:{url:small,detail:'high'}}]);const a=out.indexOf('{'),b=out.lastIndexOf('}');const j=JSON.parse(out.slice(a,b+1));
-    const toPx=bx=>{const [x,y,w,h]=bx.map(Number);return {x:x/1000*iw,y:y/1000*ih,w:w/1000*iw,h:h/1000*ih};};
-    const texts=(j.texts||[]).filter(t=>t&&t.text&&Array.isArray(t.box)).map(t=>({...toPx(t.box),b:t}));
-    const els=doEls?(j.elements||[]).filter(e=>e&&Array.isArray(e.box)).slice(0,14).map(e=>({...toPx(e.box),e})).filter(r=>r.w>8&&r.h>8&&r.w*r.h<iw*ih*0.85):[];
-    if(!texts.length&&!els.length){busy();return toast('No encontré elementos para separar');}
-    const orig=elToCanvas(el,iw,ih);const sc=(Math.abs(o.scaleX)+Math.abs(o.scaleY))/2;let at=canvas.getObjects().indexOf(o)+1;const made=[];
-    const crop=(r,padK)=>{const p=Math.round(Math.max(4,Math.min(r.w,r.h)*padK));const x=Math.max(0,Math.floor(r.x-p)),y=Math.max(0,Math.floor(r.y-p)),w=Math.min(iw-x,Math.ceil(r.w+2*p)),h=Math.min(ih-y,Math.ceil(r.h+2*p));const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(orig,x,y,w,h,0,0,w,h);return {c,x,y,w,h};};
-    const place=async(url,cx,name)=>{const im=await fabricImage(url);const tl=imgToCanvasPt(o,cx.x,cx.y);im.set({left:tl.x,top:tl.y,scaleX:sc,scaleY:sc,angle:o.angle||0,name});canvas.insertAt(im,at++);made.push(im);return im;};
-    /* 2) elementos recortados (grandes primero para que queden abajo) */
-    const elsSorted=els.slice().sort((p,q)=>q.w*q.h-p.w*p.h);let cutFail=false;
-    for(let i=0;i<elsSorted.length;i++){const r=elsSorted[i];busy(`2/4 Recortando elementos… ${i+1} de ${elsSorted.length}${i===0&&canCut?' (la primera vez descarga el modelo)':''}`);const cx=crop(r,0.04);let url=cx.c.toDataURL('image/png');
-      if(r.e.kind!=='foto'&&canCut&&!cutFail){try{url=await readFileAsDataURL(await cutoutBlob(await canvasToBlob(cx.c)));}catch(err){console.warn(err);cutFail=true;}}
-      await place(url,cx,(r.e.kind==='logo'?'Logo: ':r.e.kind==='producto'?'Producto: ':'Elemento: ')+(r.e.name||'').slice(0,30));}
-    /* 3) fondo limpio: quitar textos y elementos de la imagen original */
-    const holes=texts.map(t=>({r:t,p:Math.max(6,t.h*0.18)})).concat(els.map(e=>({r:e,p:Math.max(6,Math.min(e.w,e.h)*0.05)})));
-    if(bgMode!=='keep'&&holes.length){busy(bgMode==='ai'?'3/4 Limpiando el fondo con IA… (30 s a 2 min)':'3/4 Limpiando el fondo…');
-      const hm=document.createElement('canvas');hm.width=iw;hm.height=ih;const hc=hm.getContext('2d');hc.fillStyle='#fff';holes.forEach(({r,p})=>hc.fillRect(r.x-p,r.y-p,r.w+2*p,r.h+2*p));
-      if(bgMode==='ai'){const m=document.createElement('canvas');m.width=iw;m.height=ih;const mc=m.getContext('2d');mc.fillStyle='#000';mc.fillRect(0,0,iw,ih);mc.globalCompositeOperation='destination-out';mc.drawImage(hm,0,0);
-        const model=settings.model;const size=isG2(model)&&iw%16===0&&ih%16===0?`${iw}x${ih}`:apiSize(model,iw,ih,$('#exQ').value);
-        const res=await loadImg(await aiEdit({prompt:'Borra por completo todo lo que está dentro de las zonas transparentes de la máscara (letras, logotipos, objetos, comida, decoraciones) y reconstruye ahí el FONDO de forma natural y continua, como si esos elementos nunca hubieran existido: misma textura, luz, colores y perspectiva del fondo que los rodea. No agregues texto ni objetos nuevos.',model,images:[await canvasToBlob(orig)],mask:await canvasToBlob(m),size,quality:$('#exQ').value}));
-        const outc=elToCanvas(el,iw,ih),tmp=elToCanvas(res,iw,ih),fm=document.createElement('canvas');fm.width=iw;fm.height=ih;const fc=fm.getContext('2d');fc.filter=`blur(${Math.round(Math.max(3,Math.min(iw,ih)*0.005))}px)`;fc.drawImage(hm,0,0);fc.drawImage(hm,0,0);
-        const tc=tmp.getContext('2d');tc.globalCompositeOperation='destination-in';tc.drawImage(fm,0,0);outc.getContext('2d').drawImage(tmp,0,0);await replaceImageSrc(o,outc.toDataURL('image/png'),'keep');}
-      else{const outc=elToCanvas(el,iw,ih);const hd=hc.getImageData(0,0,iw,ih).data;const hole=new Uint8Array(iw*ih);let x0=iw,y0=ih,x1=-1,y1=-1;for(let k=0;k<iw*ih;k++)if(hd[k*4+3]>0){hole[k]=1;const x=k%iw,y=(k/iw)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
-        if(x1>=0)inpaintPP(outc.getContext('2d'),hole,iw,ih,{x0,y0,x1,y1});await replaceImageSrc(o,outc.toDataURL('image/png'),'keep');}
-      o.set('name','Fondo');}
-    /* 4) textos */
-    busy('4/4 Creando textos…');
-    for(const r of texts){const b=r.b;
-      if(txtMode==='image'){const cx=crop(r,0.12);let url=cx.c.toDataURL('image/png');if(canCut&&!cutFail){try{url=await readFileAsDataURL(await cutoutBlob(await canvasToBlob(cx.c)));}catch(err){cutFail=true;}}await place(url,cx,'Texto (original): '+String(b.text).slice(0,24));continue;}
-      const tl=imgToCanvasPt(o,r.x,r.y);const lines=Math.max(1,b.lines||String(b.text).split('\n').length);const w=r.w*sc,hh=r.h*sc;const fam=FONTS.includes(b.font)?b.font:'Montserrat';const style=STYLES[b.style]?b.style:'simple';
-      const t=newText(String(b.text).replace(/\\n/g,'\n'),{left:tl.x,top:tl.y,width:Math.max(30,w*1.04),fontSize:Math.max(8,hh/lines/(/Anton|Bebas|Oswald|Impact/.test(fam)?1.12:1.18)),fontFamily:fam,fontWeight:/^(Montserrat|Poppins|Roboto|Oswald|Playfair Display)$/.test(fam)?(b.weight==='normal'?'600':b.weight==='bold'?'700':'900'):'normal',fontStyle:b.italic?'italic':'normal',textAlign:b.align||'center',lineHeight:1.05,style,name:'Texto: '+String(b.text).slice(0,24),autofit:true,maxLines:lines,angle:o.angle||0});
-      if((style==='simple'||style==='rojo'||style==='amarillo')&&b.color&&/^#?[0-9a-f]{6}$/i.test(String(b.color).replace('#','')))t.set('fill',String(b.color).startsWith('#')?b.color:'#'+b.color);
-      if(b.outline&&style==='simple'){t.set({outerWidth:Math.max(2,hh*0.05),outerColor:b.outline});}
-      const sz=t.fontSize;['outerWidth','extrude','strokeWidth'].forEach(k=>{if(t[k])t.set(k,t[k]*sz/90);});t.boxW=t.width;t.baseFont=t.fontSize;runAutofit(t);canvas.insertAt(t,at++);made.push(t);}
-    await ensureFonts(made.filter(isText));refreshFonts();canvas.discardActiveObject();canvas.requestRenderAll();pushHistory();renderLayers();if(typeof renderContent==='function')renderContent();busy();
+function exBoxes(blocks,o,iw,ih){
+  const cropX=o.cropX||0,cropY=o.cropY||0;
+  const found=[];
+  for(const block of Array.isArray(blocks)?blocks:[]){
+    if(typeof block?.text!=='string'||!block.text.trim()||block.box?.length!==4||!Array.isArray(block.box))continue;
+    const [x,y,w,h]=block.box.map(Number);
+    if(![x,y,w,h].every(Number.isFinite)||w<=0||h<=0)continue;
+    const left=Math.max(0,x*iw/1000),top=Math.max(0,y*ih/1000);
+    const right=Math.min(iw,(x+w)*iw/1000),bottom=Math.min(ih,(y+h)*ih/1000);
+    if(right-left<2||bottom-top<2||left<cropX||top<cropY||right>cropX+o.width||bottom>cropY+o.height)continue;
+    const key=block.text.trim().toLowerCase().replace(/\s+/g,' ');
+    if(found.some(r=>r.key===key&&Math.abs(r.x-left)<(right-left)*0.25&&Math.abs(r.y-top)<(bottom-top)*0.25))continue;
+    found.push({...block,key,x:left,y:top,w:right-left,h:bottom-top});
+  }
+  return found;
+}
+
+async function exCleanAI(original,boxes,model,quality,prompt){
+  const iw=original.width,ih=original.height,size=apiSize(model,iw,ih,quality);
+  const [sw,sh]=size.split('x').map(Number);
+  const ratio=Math.min(sw/iw,sh/ih);
+  const w=Math.round(iw*ratio),h=Math.round(ih*ratio);
+  const x=Math.floor((sw-w)/2),y=Math.floor((sh-h)/2);
+  const input=elToCanvas(original,sw,sh),ic=input.getContext('2d');
+  ic.clearRect(0,0,sw,sh);
+  ic.fillStyle='#000';
+  ic.fillRect(0,0,sw,sh);
+  ic.drawImage(original,x,y,w,h);
+  const mask=document.createElement('canvas');
+  mask.width=sw;
+  mask.height=sh;
+  const mc=mask.getContext('2d');
+  mc.fillRect(0,0,sw,sh);
+  const alpha=document.createElement('canvas');
+  alpha.width=iw;
+  alpha.height=ih;
+  const ac=alpha.getContext('2d');
+  const feather=Math.max(2,Math.round(Math.min(iw,ih)*0.003));
+  for(const box of boxes){
+    const pad=exMargin(box),margin=pad+4*feather;
+    const l=Math.max(0,box.x-margin),t=Math.max(0,box.y-margin);
+    const r=Math.min(iw,box.x+box.w+margin),b=Math.min(ih,box.y+box.h+margin);
+    const mx=Math.floor(x+l*w/iw),my=Math.floor(y+t*h/ih);
+    mc.clearRect(mx,my,Math.ceil(x+r*w/iw)-mx,Math.ceil(y+b*h/ih)-my);
+    ac.filter='blur('+feather+'px)';
+    ac.fillRect(box.x-pad-feather,box.y-pad-feather,box.w+2*(pad+feather),box.h+2*(pad+feather));
+    ac.filter='none';
+    ac.fillRect(box.x-pad,box.y-pad,box.w+2*pad,box.h+2*pad);
+  }
+  const result=await loadImg(await aiEdit({
+    prompt,
+    model,images:[await canvasToBlob(input)],mask:await canvasToBlob(mask),size,quality
+  }));
+  const rw=result.naturalWidth||result.width,rh=result.naturalHeight||result.height;
+  if(Math.abs((rw/rh)/(sw/sh)-1)>0.01)throw new Error('La IA devolvió otro formato de imagen. Vuelve a intentar para evitar desalinear el diseño.');
+  const patch=document.createElement('canvas');
+  patch.width=iw;
+  patch.height=ih;
+  const pc=patch.getContext('2d');
+  pc.drawImage(result,x*rw/sw,y*rh/sh,w*rw/sw,h*rh/sh,0,0,iw,ih);
+  pc.globalCompositeOperation='destination-in';
+  pc.drawImage(alpha,0,0);
+  const clean=elToCanvas(original,iw,ih);
+  clean.getContext('2d').drawImage(patch,0,0);
+  return clean;
+}
+
+async function exFitTexts(boxes){
+  const made=boxes.map(b=>{
+    const fam=FONTS.includes(b.font)?b.font:'Montserrat';
+    const style=Object.hasOwn(STYLES,b.style)?b.style:'simple';
+    const t=newText(b.text,{style,width:b.w,fontSize:b.h,fontFamily:fam,
+      fontWeight:/^(Montserrat|Poppins|Roboto|Oswald|Playfair Display)$/.test(fam)?(b.weight==='normal'?'600':b.weight==='bold'?'700':'900'):'normal',fontStyle:b.italic===true?'italic':'normal',
+      textAlign:['left','center','right'].includes(b.align)?b.align:'center',
+      originX:'center',originY:'center',left:b.x+b.w/2,top:b.y+b.h/2,
+      name:'Texto: '+b.text.slice(0,24),lineHeight:1.05,dropShadow:false});
+    if(['simple','rojo'].includes(style)&&/^#[0-9a-f]{6}$/i.test(b.color))t.set('fill',b.color);
+    if(/^#[0-9a-f]{6}$/i.test(b.outline))t.set('outerColor',b.outline);
+    return t;
+  });
+  await ensureFonts(made);
+  fabric.util.clearFabricFontCache();
+  made.forEach((t,i)=>{
+    const b=boxes[i],lines=b.text.split('\n').length;
+    const outer=t.outerWidth||(/^#[0-9a-f]{6}$/i.test(b.outline)?4:0);
+    const stroke=t.strokeWidth,extrude=t.extrude;
+    let low=0,high=b.h;
+    for(let step=0;step<16;step++){
+      const size=(low+high)/2;
+      t.set({fontSize:size,width:Math.max(1,b.w-(2*outer+stroke+extrude)*size/90)});
+      t.initDimensions();
+      if(t.textLines.length<=lines&&t.height+(2*outer+stroke+extrude)*size/90<=b.h&&
+        t.width+(2*outer+stroke+extrude)*size/90<=b.w+0.01)low=size;
+      else high=size;
+    }
+    t.set({fontSize:low,width:Math.max(1,b.w-(2*outer+stroke+extrude)*low/90),
+      outerWidth:outer*low/90,strokeWidth:stroke*low/90,extrude:extrude*low/90});
+    t.initDimensions();
+    t.setCoords();
+  });
+  return made;
+}
+
+
+const exTextPrompt='Borra todas las letras indicadas por la máscara, incluidos bordes y sombras. Conserva las formas, franjas, comida, logotipos y demás elementos detrás o junto a las letras. Respeta exactamente el encuadre. No añadas texto.';
+const exBackgroundPrompt='Elimina de la máscara las letras, logotipos, objetos y decoraciones. Reconstruye el fondo con la misma perspectiva e iluminación. Respeta exactamente el encuadre. No añadas letras ni objetos.';
+const exMargin=r=>Math.max(4,r.kind?Math.min(r.w,r.h)*0.05:r.h*0.10);
+let exState=null,exPreview=null;
+function exSourceCurrent(st){
+  const {o,el,crop}=st;
+  return canvas.getObjects().includes(o)&&!o.locked&&(o._originalElement||o.getElement())===el&&
+    crop[0]===(o.cropX||0)&&crop[1]===(o.cropY||0)&&crop[2]===o.width&&crop[3]===o.height;
+}
+async function explodeDesign(o){
+  if(needKey())return;
+  if(!isImg(o)||o.locked||!canvas.getObjects().includes(o))return toast('Selecciona una capa de imagen desbloqueada');
+  exState={o,el:o._originalElement||o.getElement(),crop:[o.cropX||0,o.cropY||0,o.width,o.height]};
+  $('#exAdvanced').open=false;
+  openDialog('dlgExplode');
+}
+function exCrop(r,iw,ih,factor){
+  const p=Math.max(4,Math.min(r.w,r.h)*factor);
+  const x=Math.max(0,Math.floor(r.x-p)),y=Math.max(0,Math.floor(r.y-p));
+  return {x,y,w:Math.min(iw,Math.ceil(r.x+r.w+p))-x,h:Math.min(ih,Math.ceil(r.y+r.h+p))-y};
+}
+function exOverlap(a,b){
+  const p=exMargin(b);
+  return a.x<b.x+b.w+p&&a.x+a.w>b.x-p&&a.y<b.y+b.h+p&&a.y+a.h>b.y-p;
+}
+function exCleanFree(source,regions){
+  const {width:w,height:h}=source,c=elToCanvas(source,w,h),ctx=c.getContext('2d');
+  const hole=new Uint8Array(w*h);
+  let x0=w,y0=h,x1=-1,y1=-1;
+  for(const r of regions){
+    const p=exMargin(r);
+    const l=Math.max(0,Math.floor(r.x-p)),t=Math.max(0,Math.floor(r.y-p));
+    const right=Math.min(w,Math.ceil(r.x+r.w+p)),bottom=Math.min(h,Math.ceil(r.y+r.h+p));
+    for(let y=t;y<bottom;y++)hole.fill(1,y*w+l,y*w+right);
+    x0=Math.min(x0,l);y0=Math.min(y0,t);x1=Math.max(x1,right-1);y1=Math.max(y1,bottom-1);
+  }
+  if(x1>=0)inpaintPP(ctx,hole,w,h,{x0,y0,x1,y1});
+  return c;
+}
+$('#exGo').onclick=async()=>{
+  const st=exState;
+  if(!st||!exSourceCurrent(st))return toast('Vuelve a seleccionar la imagen');
+  const {o,el}=st;
+  const manual=$('#exAdvanced').open;
+  const txtMode=manual?document.querySelector('input[name="exTxt"]:checked').value:'text';
+  const bgMode=manual?document.querySelector('input[name="exBg"]:checked').value:'ai';
+  const doEls=!manual||$('#exEls').checked,quality=manual?$('#exQ').value:'medium',model=settings.model;
+  const canCut=!manual||location.protocol!=='file:';
+  const iw=el.naturalWidth||el.width,ih=el.naturalHeight||el.height;
+  const scale=Math.min(1,1600/Math.max(iw,ih));
+  const small=elToCanvas(el,Math.max(1,Math.round(iw*scale)),Math.max(1,Math.round(ih*scale))).toDataURL('image/jpeg',0.92);
+  $('#dlgExplode').close();
+  busy('Analizando textos y elementos…');
+  try{
+    const out=await aiText(ED_SYS,[{type:'text',text:EX_USER},{type:'image_url',image_url:{url:small,detail:'high'}}]);
+    const j=JSON.parse(out.slice(out.indexOf('{'),out.lastIndexOf('}')+1));
+    const texts=exBoxes(j.texts,o,iw,ih).map(b=>({...b,text:b.text.replace(/\\n/g,'\n').trim()}));
+    const rawElements=doEls&&Array.isArray(j.elements)?j.elements:[];
+    const els=exBoxes(rawElements.filter(e=>e&&typeof e.name==='string').map(e=>({...e,text:e.name})),o,iw,ih)
+      .filter(e=>e.w>8&&e.h>8&&e.w*e.h<iw*ih*.85).slice(0,14).sort((a,b)=>b.w*b.h-a.w*a.h);
+    if(!texts.length&&!els.length)return toast('No encontré capas para separar');
+    const original=elToCanvas(el,iw,ih);
+    const pieces=els.map(e=>({e,rect:exCrop(e,iw,ih,.04)}));
+    const overlap=texts.filter(t=>pieces.some(({rect})=>exOverlap(rect,t)));
+    const clean=(source,regions,prompt)=>bgMode==='ai'
+      ?exCleanAI(source,regions,model,quality,prompt):exCleanFree(source,regions);
+    let elementSource=original;
+    if(overlap.length){
+      busy('Quitando las letras de los elementos superpuestos…');
+      elementSource=await clean(original,overlap,exTextPrompt);
+    }
+    const made=[];
+    let cutFail=false,rectangular=false,skipped=0;
+    const accepted=[];
+    async function place(source,rect,name,cut){
+      const piece=document.createElement('canvas');
+      piece.width=rect.w;piece.height=rect.h;
+      piece.getContext('2d').drawImage(source,rect.x,rect.y,rect.w,rect.h,0,0,rect.w,rect.h);
+      let url=piece.toDataURL('image/png');
+      if(cut&&canCut&&!cutFail){
+        try{url=await readFileAsDataURL(await cutoutBlob(await canvasToBlob(piece)));}
+        catch(e){console.warn(e);cutFail=true;}
+      }
+      if(cut&&(!canCut||cutFail)){
+        if(!manual){skipped++;return false;}
+        rectangular=true;
+      }
+      if(cut&&!manual){
+        const extracted=await loadImg(url);
+        const sample=elToCanvas(extracted,48,48).getContext('2d').getImageData(0,0,48,48).data;
+        let opaque=0,clear=0;
+        for(let i=3;i<sample.length;i+=4){
+          if(sample[i]>224)opaque++;
+          if(sample[i]<32)clear++;
+        }
+        if(opaque<24||clear<24){skipped++;return false;}
+      }
+      const im=await fabricImage(url);
+      im.set({originX:'center',originY:'center',left:rect.x+rect.w/2,top:rect.y+rect.h/2,name});
+      made.push(im);
+      return true;
+    }
+    for(const {e,rect} of pieces){
+      busy('Recortando elementos… '+(made.length+1)+' de '+pieces.length);
+      if(await place(elementSource,rect,(e.kind==='logo'?'Logo: ':e.kind==='producto'?'Producto: ':'Elemento: ')+e.name.slice(0,30),e.kind!=='foto'))accepted.push({...rect,kind:e.kind||'elemento'});
+    }
+    let background=original;
+    if(bgMode!=='keep'){
+      busy('Reconstruyendo el fondo…');
+      if(accepted.length)background=await clean(elementSource,[...texts,...accepted],exBackgroundPrompt);
+      else if(overlap.length===texts.length)background=elementSource;
+      else if(texts.length)background=await clean(original,texts,exTextPrompt);
+    }
+    if(txtMode==='text')made.push(...await exFitTexts(texts));
+    else for(const t of texts)await place(original,exCrop(t,iw,ih,.08),'Texto (original): '+t.text.slice(0,24),true);
+    if(!made.length)return toast('No se pudieron aislar elementos editables en esta imagen.');
+    if(!exSourceCurrent(st))throw new Error('La imagen cambió durante la separación.');
+    const surface=new fabric.StaticCanvas(null,{width:iw,height:ih,enableRetinaScaling:false,renderOnAddRemove:false});
+    let result;
+    try{
+      surface.backgroundImage=new fabric.Image(background);
+      surface.add(...made);
+      result=surface.toDataURL({format:'png',multiplier:Math.min(1,1400/Math.max(iw,ih))});
+    }finally{surface.remove(...made);surface.dispose();}
+    const images={original:original.toDataURL('image/png'),background:background.toDataURL('image/png'),result};
+    exPreview={st,made,images,replace:bgMode!=='keep'};
+    $('#exPreviewNote').textContent=skipped
+      ?'Capas listas: '+made.length+'. Elementos que siguen integrados en la imagen: '+skipped+'.'
+      :rectangular?'Algunos elementos quedaron como recortes rectangulares. Revisa sus bordes antes de aplicar.':
+      bgMode==='keep'?'Elegiste dejar el fondo original. Los elementos originales siguen visibles debajo de las capas.':'Revisa los textos y los bordes de los elementos antes de aplicar.';
+    $('#exView').value='result';
+    $('#exView').onchange();
+    openDialog('dlgExPreview');
+  }catch(e){alertErr(e);}finally{busy();}
+};
+$('#exView').onchange=()=>{if(exPreview)$('#exPreviewImage').src=exPreview.images[$('#exView').value];};
+$('#dlgExPreview').addEventListener('close',()=>{exPreview=null;$('#exPreviewImage').removeAttribute('src');});
+$('#exApply').onclick=async()=>{
+  if(!exPreview)return;
+  const {st,made,images,replace}=exPreview;
+  if(!exSourceCurrent(st))return toast('La imagen cambió. Vuelve a iniciar la separación.');
+  const {o,crop}=st;
+  const button=$('#exApply');
+  button.disabled=true;
+  busy('Aplicando las capas…');
+  try{
+    if(replace){await replaceImageSrc(o,images.background,'keep');o.set('name','Fondo');}
+    const matrix=o.calcTransformMatrix(),index=canvas.getObjects().indexOf(o);
+    made.forEach((layer,i)=>{
+      const local=[1,0,0,1,layer.left-crop[0]-crop[2]/2,layer.top-crop[1]-crop[3]/2];
+      fabric.util.applyTransformToObject(layer,fabric.util.multiplyTransformMatrices(matrix,local));
+      layer.setCoords();
+      canvas.insertAt(layer,index+1+i);
+    });
+    $('#dlgExPreview').close();
+    canvas.discardActiveObject();canvas.requestRenderAll();pushHistory();renderLayers();
+    if(typeof renderContent==='function')renderContent();
     if(chat.tplAfter){chat.tplAfter=false;setTimeout(()=>$('#bSaveTpl').click(),400);}
-    toast(`🧩 Listo: ${made.length} capas separadas${cutFail?' (algunos recortes quedaron rectangulares: el recorte gratis funciona en la app instalada)':''}. Muévelas, cámbialas o bórralas. Ctrl+Z para regresar.`,9000);
-  }catch(e){alertErr(e);}finally{busy();}};
+    toast('Se aplicaron '+made.length+' capas. Ctrl+Z para deshacer.',8000);
+  }catch(e){alertErr(e);}finally{busy();button.disabled=false;}
+};
 
 /* ---------- 📚 Biblioteca de elementos: stickers, sellos, marcos, fondos ---------- */
 const LIB_STICKERS=['🔥','⭐','💥','✨','⚡','❤️','👍','👉','👇','✅','❌','⚠️','📢','🎉','🎁','🏆','⚽','🏀','🥇','🍔','🌮','🍕','🌶️','🍺','☕','🎂','🛒','💰','💵','📍','📞','📱','🕒','🚨','🚗','🏠','🎵','🎤','📸','🐶','😍','😂','😎','🤩','👀','💯','🆕','🆓','🔝','➡️'];
