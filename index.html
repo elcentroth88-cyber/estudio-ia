@@ -24865,8 +24865,8 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
   <p class="muted" style="margin-top:0">Convierte la imagen en textos que puedes reescribir y elementos que puedes mover por separado.</p>
   <details id="exAdvanced"><summary>Opciones de separación</summary>
   <b>Textos</b>
-  <label style="display:block;margin:6px 0"><input type="radio" name="exTxt" value="text" checked> Texto editable (cambia palabras, fuente, tamaño y color)</label>
-  <label style="display:block;margin:6px 0"><input type="radio" name="exTxt" value="ink"> Conservar el acabado original hasta reescribir</label>
+  <label style="display:block;margin:6px 0"><input type="radio" name="exTxt" value="ink" checked> Conservar el acabado original (se mueve igual al diseño y al hacer doble clic se reescribe)</label>
+  <label style="display:block;margin:6px 0"><input type="radio" name="exTxt" value="text"> Texto editable desde el inicio (cambia a fuente del editor de inmediato)</label>
   <label style="display:block;margin:6px 0 12px"><input type="radio" name="exTxt" value="image"> Iguales al original (se mueven y agrandan, pero no se reescriben)</label>
   <label style="display:block;margin:6px 0 12px"><input type="checkbox" id="exEls" checked> Separar logos, producto y decoraciones como capas movibles</label>
   <b>Fondo</b>
@@ -29921,15 +29921,17 @@ async function exCleanAI(original,boxes,model,quality,prompt){
       mc.restore();
       continue;
     }
-    const pad=exMargin(box),margin=pad+4*feather;
-    const l=Math.max(0,box.x-margin),t=Math.max(0,box.y-margin);
-    const r=Math.min(iw,box.x+box.w+margin),b=Math.min(ih,box.y+box.h+margin);
+    const padX=box.kind?exMargin(box):Math.max(14,box.w*0.08,box.h*0.22);
+    const padY=box.kind?exMargin(box):Math.max(10,box.h*0.20);
+    const mxPad=padX+4*feather,myPad=padY+4*feather;
+    const l=Math.max(0,box.x-mxPad),t=Math.max(0,box.y-myPad);
+    const r=Math.min(iw,box.x+box.w+mxPad),b=Math.min(ih,box.y+box.h+myPad);
     const mx=Math.floor(x+l*w/iw),my=Math.floor(y+t*h/ih);
     mc.clearRect(mx,my,Math.ceil(x+r*w/iw)-mx,Math.ceil(y+b*h/ih)-my);
     ac.filter='blur('+feather+'px)';
-    ac.fillRect(box.x-pad-feather,box.y-pad-feather,box.w+2*(pad+feather),box.h+2*(pad+feather));
+    ac.fillRect(box.x-padX-feather,box.y-padY-feather,box.w+2*(padX+feather),box.h+2*(padY+feather));
     ac.filter='none';
-    ac.fillRect(box.x-pad,box.y-pad,box.w+2*pad,box.h+2*pad);
+    ac.fillRect(box.x-padX,box.y-padY,box.w+2*padX,box.h+2*padY);
   }
   const result=await loadImg(await aiEdit({
     prompt,
@@ -29983,19 +29985,19 @@ async function exFitTexts(boxes){
   await ensureFonts(made);
   fabric.util.clearFabricFontCache();
   made.forEach((t,i)=>{
-    const b=boxes[i],lines=b.text.split('\n').length;
+    const b=boxes[i],lines=b.text.split('\n').length,maxW=b.w*0.94;
     const outer=t.outerWidth||(/^#[0-9a-f]{6}$/i.test(b.outline)?4:0);
     const stroke=t.strokeWidth,extrude=t.extrude;
     let low=0,high=b.h;
     for(let step=0;step<16;step++){
       const size=(low+high)/2;
-      t.set({fontSize:size,width:Math.max(1,b.w-(2*outer+stroke+extrude)*size/90)});
+      t.set({fontSize:size,width:Math.max(1,maxW-(2*outer+stroke+extrude)*size/90)});
       t.initDimensions();
       if(t.textLines.length<=lines&&t.height+(2*outer+stroke+extrude)*size/90<=b.h&&
-        t.width+(2*outer+stroke+extrude)*size/90<=b.w+0.01)low=size;
+        t.width+(2*outer+stroke+extrude)*size/90<=maxW+0.01)low=size;
       else high=size;
     }
-    t.set({fontSize:low,width:Math.max(1,b.w-(2*outer+stroke+extrude)*low/90),
+    t.set({fontSize:low,width:Math.max(1,maxW-(2*outer+stroke+extrude)*low/90),
       outerWidth:outer*low/90,strokeWidth:stroke*low/90,extrude:extrude*low/90});
     t.initDimensions();
     t.setCoords();
@@ -30042,7 +30044,7 @@ function exKeepInk(source,clean,regions,layers){
     t.inkBitmap=patch;t.inkStyle=exInkStyle(t);
   });
 }
-const exTextPrompt='Borra todas las letras indicadas por la máscara, incluidos bordes, contornos 3D y sombras. Conserva intactos los platos, comida, productos, logotipos y formas detrás o junto a las letras. Respeta exactamente el encuadre. No añadas texto.';
+const exTextPrompt='Borra COMPLETAMENTE todas las letras, palabras, números, contornos 3D y sombras en o tocando las zonas indicadas (no dejes letras sueltas ni mitades de palabras en las orillas). Conserva intactos los platos, comida, productos, logotipos y formas detrás o junto a las letras. Respeta exactamente el encuadre. No añadas texto.';
 const exBackgroundPrompt='Elimina de la máscara las letras, logotipos, objetos y decoraciones. Reconstruye el fondo con la misma textura, perspectiva e iluminación. Respeta exactamente el encuadre. No añadas letras ni objetos.';
 const exMargin=r=>Math.max(r.kind?4:8,r.kind?Math.min(r.w,r.h)*0.05:r.h*0.16);
 const exZOrder={forma:0,foto:1,decoracion:2,producto:3,persona:4,icono:5,logo:6};
@@ -30092,7 +30094,7 @@ $('#exGo').onclick=async()=>{
   if(!st||!exSourceCurrent(st))return toast('Vuelve a seleccionar la imagen');
   const {o,el}=st;
   const manual=$('#exAdvanced').open;
-  const txtMode=manual?document.querySelector('input[name="exTxt"]:checked').value:'text';
+  const txtMode=manual?document.querySelector('input[name="exTxt"]:checked').value:'ink';
   const editable=txtMode!=='image';
   const bgMode=manual?document.querySelector('input[name="exBg"]:checked').value:'ai';
   const doEls=!manual||$('#exEls').checked,quality=manual?$('#exQ').value:'medium',model=settings.model;
@@ -30121,7 +30123,7 @@ $('#exGo').onclick=async()=>{
     const eraseFirst=editable&&bgMode!=='keep'?texts:overlap;
     if(eraseFirst.length){
       busy('Quitando las letras de los elementos superpuestos… (30 a 90 s)');
-      elementSource=await clean(original,eraseFirst.map(b=>exTextRegion(b,iw,ih)),exTextPrompt);
+      elementSource=await clean(original,eraseFirst,exTextPrompt);
     }
     const made=[];
     let cutFail=false,rectangular=false,skipped=0;
@@ -30205,9 +30207,9 @@ $('#exGo').onclick=async()=>{
     let background=original;
     if(bgMode!=='keep'){
       busy('Reconstruyendo el fondo…');
-      if(accepted.length)background=await clean(elementSource,[...texts.filter(t=>!eraseFirst.includes(t)).map(b=>exTextRegion(b,iw,ih)),...accepted],exBackgroundPrompt);
+      if(accepted.length)background=await clean(elementSource,[...texts.filter(t=>!eraseFirst.includes(t)),...accepted],exBackgroundPrompt);
       else if(eraseFirst.length===texts.length)background=elementSource;
-      else if(texts.length)background=await clean(original,texts.map(b=>exTextRegion(b,iw,ih)),exTextPrompt);
+      else if(texts.length)background=await clean(original,texts,exTextPrompt);
     }
     if(editable){
       const layers=await exFitTexts(texts);
