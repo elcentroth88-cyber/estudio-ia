@@ -24869,7 +24869,7 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
   <label style="display:block;margin:6px 0 12px"><input type="radio" name="exTxt" value="image"> Iguales al original (se mueven y agrandan, pero no se reescriben)</label>
   <label style="display:block;margin:6px 0 12px"><input type="checkbox" id="exEls" checked> Separar logos, producto y decoraciones como capas movibles</label>
   <b>Fondo</b>
-  <label style="display:block;margin:6px 0"><input type="radio" name="exBg" value="ai" checked> Limpiar con IA (hasta 2 ediciones si el texto se superpone a otros elementos)</label>
+  <label style="display:block;margin:6px 0"><input type="radio" name="exBg" value="ai" checked> Limpiar con IA (hasta 2 ediciones para separar textos y objetos)</label>
   <label style="display:block;margin:6px 0"><input type="radio" name="exBg" value="free"> Limpiar gratis (rápido, puede quedar borroso)</label>
   <label style="display:block;margin:6px 0 12px"><input type="radio" name="exBg" value="keep"> No limpiar (dejar el fondo como está)</label>
   <label>Calidad de la limpieza<select id="exQ"><option value="low">Baja</option><option value="medium" selected>Media</option><option value="high">Alta</option></select></label>
@@ -28154,7 +28154,11 @@ fabric.FancyText=fabric.util.createClass(fabric.Textbox,{
   initialize(text,o){
     this.callSuper('initialize',text,Object.assign({extrude:0,extrudeColor:'#8a0000',outerWidth:0,outerColor:'#ffffff',dropShadow:false,autofit:false,maxLines:1,objectCaching:false},o||{}));
   },
-  toObject(p){return this.callSuper('toObject',['extrude','extrudeColor','outerWidth','outerColor','dropShadow','autofit','maxLines','baseFont','boxW','glow','glowColor','curve','tfx','fxColor','fxAmt','fxDir'].concat(p||[]));},
+  toObject(p){
+    const saved=this.callSuper('toObject',['extrude','extrudeColor','outerWidth','outerColor','dropShadow','autofit','maxLines','baseFont','boxW','glow','glowColor','curve','tfx','fxColor','fxAmt','fxDir'].concat(p||[]));
+    if(this.originalInk&&this.inkStyle===exInkStyle(this))saved.originalInk=this.originalInk;
+    return saved;
+  },
   _renderCurved(ctx){
     const cv=Math.max(-100,Math.min(100,+this.curve||0)),fs=this.fontSize,ow=+this.outerWidth||0,sw=this.stroke?(+this.strokeWidth||0):0,gl=+this.glow||0;
     const txt=String(this.text||'').replace(/\s*\n\s*/g,' ');ctx.save();ctx.font=this._getFontDeclaration();ctx.textBaseline='alphabetic';ctx.textAlign='center';ctx.lineJoin='round';ctx.miterLimit=2;
@@ -28169,6 +28173,10 @@ fabric.FancyText=fabric.util.createClass(fabric.Textbox,{
     this._setFillStyles(ctx,this);pass(c=>ctx.fillText(c,0,0));if(gl>0){ctx.globalAlpha*=0.6;pass(c=>ctx.fillText(c,0,0));}
     ctx.restore();},
   _render(ctx){
+    if(this.inkBitmap&&!this.isEditing&&this.inkStyle===exInkStyle(this)){
+      ctx.drawImage(this.inkBitmap,this.originalInk.dx,this.originalInk.dy);
+      return;
+    }
     const fx=this.tfx;if(!fx||fx==='none'||+this.curve)return this._renderMain(ctx);
     const amt=(this.fxAmt==null?50:+this.fxAmt)/100,fs=this.fontSize,col=this.fxColor||(fx==='bg'?'#ffcc00':fx==='neon'?'#00e5ff':'#000000'),dir=((this.fxDir==null?45:+this.fxDir))*Math.PI/180;const dx=Math.cos(dir),dy=Math.sin(dir);
     const withFill=(f,fn)=>{const of=this.fill,os=this.stroke,osw=this.strokeWidth,ow=this.outerWidth,oe=this.extrude,od=this.dropShadow,og=this.glow;this.fill=f;try{fn();}finally{this.fill=of;this.stroke=os;this.strokeWidth=osw;this.outerWidth=ow;this.extrude=oe;this.dropShadow=od;this.glow=og;}};
@@ -28206,7 +28214,21 @@ fabric.FancyText=fabric.util.createClass(fabric.Textbox,{
     ctx.save();shadow();if(gl>0){ctx.shadowColor=this.glowColor||'#00e5ff';ctx.shadowOffsetX=0;ctx.shadowOffsetY=0;ctx.shadowBlur=gl/100*this.fontSize*0.9;}this.callSuper('_render',ctx);ctx.restore();
   }
 });
-fabric.FancyText.fromObject=function(o,cb){return fabric.Object._fromObject('FancyText',o,cb,'text');};
+fabric.FancyText.fromObject=function(o,cb){
+  return fabric.Object._fromObject('FancyText',o,t=>{
+    if(!t||!o.originalInk)return cb(t);
+    fabric.util.loadImage(o.originalInk.src,img=>{
+      if(img){t.inkBitmap=img;t.inkStyle=exInkStyle(t);}
+      cb(t);
+    });
+  },'text');
+};
+function exInkStyle(t){
+  const fields=['text','fontFamily','fontSize','fontStyle','fontWeight','textAlign','lineHeight','charSpacing','width',
+    'fill','stroke','strokeWidth','outerColor','outerWidth','extrude','extrudeColor','dropShadow','glow','glowColor',
+    'curve','tfx','fxColor','fxAmt','fxDir','underline','linethrough','overline','styles'];
+  return JSON.stringify(fields.map(k=>t[k]&&t[k].toObject?t[k].toObject():t[k]));
+}
 
 /* ---------- Espacio para imagen ---------- */
 /* contorno de foto que sigue la silueta (como el "contorno" de Canva en recortes) */
@@ -29862,6 +29884,36 @@ async function exFitTexts(boxes){
 }
 
 
+// Keep the original lettering as the initial appearance of the editable
+// text object. Compare against the text-only cleanup, before removing objects.
+function exKeepInk(source,clean,regions,layers){
+  const {width:w,height:h}=source;
+  const orig=source.getContext('2d'),base=clean.getContext('2d');
+  const claimed=new Uint8Array(w*h);
+  regions.forEach((r,i)=>{
+    const t=layers[i],pad=exMargin(r);
+    const x=Math.max(0,Math.floor(r.x-pad)),y=Math.max(0,Math.floor(r.y-pad));
+    const width=Math.min(w,Math.ceil(r.x+r.w+pad))-x;
+    const height=Math.min(h,Math.ceil(r.y+r.h+pad))-y;
+    const pixels=orig.getImageData(x,y,width,height);
+    const under=base.getImageData(x,y,width,height).data;
+    const data=pixels.data;
+    let count=0;
+    for(let n=0;n<width*height;n++){
+      const k=n*4,pos=(y+Math.floor(n/width))*w+x+n%width;
+      const delta=Math.max(Math.abs(data[k]-under[k]),Math.abs(data[k+1]-under[k+1]),Math.abs(data[k+2]-under[k+2]),Math.abs(data[k+3]-under[k+3]));
+      if(delta<6||claimed[pos]){data[k+3]=0;continue;}
+      claimed[pos]=1;
+      count++;
+    }
+    if(!count)return;
+    const patch=document.createElement('canvas');
+    patch.width=width;patch.height=height;
+    patch.getContext('2d').putImageData(pixels,0,0);
+    t.originalInk={src:patch.toDataURL('image/png'),dx:x-t.left,dy:y-t.top};
+    t.inkBitmap=patch;t.inkStyle=exInkStyle(t);
+  });
+}
 const exTextPrompt='Borra todas las letras indicadas por la máscara, incluidos bordes y sombras. Conserva las formas, franjas, comida, logotipos y demás elementos detrás o junto a las letras. Respeta exactamente el encuadre. No añadas texto.';
 const exBackgroundPrompt='Elimina de la máscara las letras, logotipos, objetos y decoraciones. Reconstruye el fondo con la misma perspectiva e iluminación. Respeta exactamente el encuadre. No añadas letras ni objetos.';
 const exMargin=r=>Math.max(4,r.kind?Math.min(r.w,r.h)*0.05:r.h*0.10);
@@ -29895,7 +29947,12 @@ function exCleanFree(source,regions){
     const p=exMargin(r);
     const l=Math.max(0,Math.floor(r.x-p)),t=Math.max(0,Math.floor(r.y-p));
     const right=Math.min(w,Math.ceil(r.x+r.w+p)),bottom=Math.min(h,Math.ceil(r.y+r.h+p));
-    for(let y=t;y<bottom;y++)hole.fill(1,y*w+l,y*w+right);
+    if(r.silhouette){
+      const pixels=r.silhouette.getContext('2d').getImageData(0,0,r.w,r.h).data;
+      for(let y=0;y<r.h;y++)for(let x=0;x<r.w;x++){
+        if(pixels[4*(y*r.w+x)+3])hole[(r.y+y)*w+r.x+x]=1;
+      }
+    }else for(let y=t;y<bottom;y++)hole.fill(1,y*w+l,y*w+right);
     x0=Math.min(x0,l);y0=Math.min(y0,t);x1=Math.max(x1,right-1);y1=Math.max(y1,bottom-1);
   }
   if(x1>=0)inpaintPP(ctx,hole,w,h,{x0,y0,x1,y1});
@@ -29929,9 +29986,10 @@ $('#exGo').onclick=async()=>{
     const clean=(source,regions,prompt)=>bgMode==='ai'
       ?exCleanAI(source,regions,model,quality,prompt):exCleanFree(source,regions);
     let elementSource=original;
-    if(overlap.length){
+    const eraseFirst=txtMode==='text'&&bgMode!=='keep'?texts:overlap;
+    if(eraseFirst.length){
       busy('Quitando las letras de los elementos superpuestos…');
-      elementSource=await clean(original,overlap,exTextPrompt);
+      elementSource=await clean(original,eraseFirst,exTextPrompt);
     }
     const made=[];
     let cutFail=false,rectangular=false,skipped=0;
@@ -29946,11 +30004,11 @@ $('#exGo').onclick=async()=>{
         catch(e){console.warn(e);cutFail=true;}
       }
       if(cut&&(!canCut||cutFail)){
-        if(!manual){skipped++;return false;}
+        if(txtMode==='text'||!manual){skipped++;return false;}
         rectangular=true;
       }
       let silhouette=null;
-      if(cut&&!manual){
+      if(cut&&(txtMode==='text'||!manual)){
         const extracted=await loadImg(url);
         const matte=elToCanvas(extracted,rect.w,rect.h);
         const ctx=matte.getContext('2d');
@@ -29982,17 +30040,21 @@ $('#exGo').onclick=async()=>{
     }
     for(const {e,rect} of pieces){
       busy('Recortando elementos… '+(made.length+1)+' de '+pieces.length);
-      const region=await place(elementSource,rect,(e.kind==='logo'?'Logo: ':e.kind==='producto'?'Producto: ':'Elemento: ')+e.name.slice(0,30),!manual||e.kind!=='foto');
+      const region=await place(elementSource,rect,(e.kind==='logo'?'Logo: ':e.kind==='producto'?'Producto: ':'Elemento: ')+e.name.slice(0,30),txtMode==='text'||!manual||e.kind!=='foto');
       if(region)accepted.push({...region,kind:e.kind||'elemento'});
     }
     let background=original;
     if(bgMode!=='keep'){
       busy('Reconstruyendo el fondo…');
-      if(accepted.length)background=await clean(elementSource,[...texts.filter(t=>!overlap.includes(t)),...accepted],exBackgroundPrompt);
-      else if(overlap.length===texts.length)background=elementSource;
+      if(accepted.length)background=await clean(elementSource,[...texts.filter(t=>!eraseFirst.includes(t)),...accepted],exBackgroundPrompt);
+      else if(eraseFirst.length===texts.length)background=elementSource;
       else if(texts.length)background=await clean(original,texts,exTextPrompt);
     }
-    if(txtMode==='text')made.push(...await exFitTexts(texts));
+    if(txtMode==='text'){
+      const layers=await exFitTexts(texts);
+      if(bgMode!=='keep')exKeepInk(original,elementSource,texts,layers);
+      made.push(...layers);
+    }
     else for(const t of texts)await place(original,exCrop(t,iw,ih,.08),'Texto (original): '+t.text.slice(0,24),true);
     if(!made.length)return toast('No se pudieron aislar elementos editables en esta imagen.');
     if(!exSourceCurrent(st))throw new Error('La imagen cambió durante la separación.');
@@ -30009,6 +30071,7 @@ $('#exGo').onclick=async()=>{
       ?'Capas listas: '+made.length+'. Elementos que siguen integrados en la imagen: '+skipped+'.'
       :rectangular?'Algunos elementos quedaron como recortes rectangulares. Revisa sus bordes antes de aplicar.':
       bgMode==='keep'?'Elegiste dejar el fondo original. Los elementos originales siguen visibles debajo de las capas.':'Revisa los textos y los bordes de los elementos antes de aplicar.';
+    if(txtMode==='text'&&bgMode!=='keep')$('#exPreviewNote').textContent+=' Al reescribir un texto, se usará una fuente aproximada.';
     $('#exView').value='result';
     $('#exView').onchange();
     openDialog('dlgExPreview');
