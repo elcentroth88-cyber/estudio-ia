@@ -24880,7 +24880,8 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
   <p class="muted" style="font-size:11.5px">La limpieza automática con IA usa hasta dos ediciones de imagen.</p>
   <hr style="border:0;border-top:1px solid #333;margin:12px 0">
   <div class="row" style="align-items:center;gap:8px"><button id="exFal" style="flex:1">🧪 Separar con Qwen (fal.ai)</button><label style="margin:0">Capas <input id="exFalN" type="number" min="2" max="10" value="6" style="width:60px"></label></div>
-  <p class="muted" style="font-size:11.5px">En prueba. Envía el diseño a fal.ai y cobra a tu saldo de fal. Los textos llegan como imagen.</p>
+  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="exFalTxt" checked> Textos editables (usa además tu clave de OpenAI o Gemini)</label>
+  <p class="muted" style="font-size:11.5px">En prueba. Envía el diseño a fal.ai y cobra a tu saldo de fal.</p>
 </div></dialog>
 <dialog id="dlgExPreview" style="width:min(980px,96vw)"><div class="dh"><h2>Revisar separación en capas</h2><button data-close>✕</button></div>
 <div class="db"><p id="exPreviewNote" class="muted" style="margin-top:0"></p>
@@ -30394,20 +30395,37 @@ function falCompose(original,imgs){
   }
   return layers;
 }
+/* lee los textos con tu IA y los borra, para que regresen como capas editables */
+async function falTexts(o,original){
+  const iw=original.width,ih=original.height,k=Math.min(1,1600/Math.max(iw,ih));
+  const small=elToCanvas(original,Math.round(iw*k),Math.round(ih*k)).toDataURL('image/jpeg',0.92);
+  busy('Leyendo los textos…');
+  const out=await aiText(ED_SYS,[{type:'text',text:EX_USER+'\nConserva los logotipos completos como imágenes (un solo elemento kind "logo" que incluya sus letras) y omite sus letras en texts.'},{type:'image_url',image_url:{url:small,detail:'high'}}]);
+  const j=JSON.parse(out.slice(out.indexOf('{'),out.lastIndexOf('}')+1));
+  const logos=exBoxes((Array.isArray(j.elements)?j.elements:[]).filter(e=>e&&e.kind==='logo'&&typeof e.name==='string').map(e=>({...e,text:e.name})),o,iw,ih);
+  const texts=exOutsideLogos(exBoxes(j.texts,o,iw,ih).map(b=>({...b,text:b.text.replace(/\\n/g,'\n').trim()})),logos);
+  if(!texts.length)return {texts,clean:original};
+  falCheck();busy('Borrando los textos del fondo… (30 a 90 s)');
+  return {texts,clean:await exCleanAI(original,texts,settings.model,'medium',exTextPrompt)};
+}
 $('#exFal').onclick=async()=>{
   const st=exState;
   if(!st||!exSourceCurrent(st))return toast('Vuelve a seleccionar la imagen');
   if(!falKey()){$('#dlgExplode').close();return toast('Primero pega tu clave de fal.ai en ⚙ Ajustes',7000);}
-  const {el,crop}=st;
+  const {o,el,crop}=st;
+  const wantText=$('#exFalTxt').checked;
+  if(wantText&&needKey())return;
   const iw=el.naturalWidth||el.width,ih=el.naturalHeight||el.height;
   if(crop[0]||crop[1]||Math.abs(crop[2]-iw)>1||Math.abs(crop[3]-ih)>1)return toast('La imagen está recortada. Usa la imagen sin recorte para separar con fal.ai.',7000);
   const n=Math.min(10,Math.max(2,+$('#exFalN').value||6));
   $('#dlgExplode').close();
-  busy('Enviando el diseño a fal.ai…');
+  busy('Preparando el diseño…');
   try{
     const original=elToCanvas(el,iw,ih);
+    const {texts,clean}=wantText?await falTexts(o,original):{texts:[],clean:original};
+    falCheck();busy('Enviando el diseño a fal.ai…');
     const k=Math.min(1,1280/Math.max(iw,ih));
-    const layers=falCompose(original,await falLayers(elToCanvas(el,Math.round(iw*k),Math.round(ih*k)).toDataURL('image/jpeg',0.93),n));
+    const layers=falCompose(clean,await falLayers(elToCanvas(clean,Math.round(iw*k),Math.round(ih*k)).toDataURL('image/jpeg',0.93),n));
     if(!layers||layers.length<2)throw new Error('El modelo no separó elementos en este diseño. Prueba con más capas.');
     const made=[];
     for(const [i,l] of layers.slice(1).entries()){
@@ -30417,10 +30435,15 @@ $('#exFal').onclick=async()=>{
       im.set({originX:'center',originY:'center',left:x+w/2,top:y+h/2,name:'Capa Qwen '+(i+1)});
       made.push(im);
     }
+    if(texts.length){
+      const words=await exFitTexts(texts);
+      exKeepInk(original,clean,texts,words);
+      made.push(...words);
+    }
     if(!exSourceCurrent(st))throw new Error('La imagen cambió durante la separación.');
     const background=layers[0].c;
     exPreview={st,made,enabled:made.map(()=>true),images:{original:original.toDataURL('image/png'),background:background.toDataURL('image/png'),result:''},background,iw,ih,replace:true};
-    $('#exPreviewNote').textContent='Capas de fal.ai (Qwen). Los textos llegan como imagen. Desmarca las que no quieras aplicar.';
+    $('#exPreviewNote').textContent='Capas de fal.ai (Qwen). '+(texts.length?'Textos editables: '+texts.length+'. Haz doble clic para reescribirlos. ':'Los textos llegan como imagen. ')+'Desmarca las que no quieras aplicar.';
     exBuildLayerList();exRenderPreview();
     $('#exView').value='result';$('#exView').onchange();
     openDialog('dlgExPreview');
