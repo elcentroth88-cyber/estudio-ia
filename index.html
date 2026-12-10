@@ -30408,15 +30408,35 @@ async function falTexts(o,original){
   falCheck();busy('Borrando los textos del fondo… (30 a 90 s)');
   return {texts,clean:await exCleanAI(original,texts,settings.model,'medium',exTextPrompt)};
 }
+/* convierte la parte visible de una imagen recortada en una imagen completa, sin cambiar su tamaño ni posición en el lienzo */
+async function exFlatten(st){
+  const {o,el,crop}=st;
+  const cw=Math.max(1,Math.round(crop[2])),ch=Math.max(1,Math.round(crop[3]));
+  const c=document.createElement('canvas');c.width=cw;c.height=ch;
+  c.getContext('2d').drawImage(el,crop[0],crop[1],crop[2],crop[3],0,0,cw,ch);
+  const dw=o.width*o.scaleX,dh=o.height*o.scaleY;
+  await new Promise(r=>o.setSrc(c.toDataURL('image/png'),r));
+  o.set({cropX:0,cropY:0,width:cw,height:ch,scaleX:dw/cw,scaleY:dh/ch});
+  if(o.filters&&o.filters.length)o.applyFilters();
+  o.setCoords();canvas.requestRenderAll();
+  const ns={o,el:o._originalElement||o.getElement(),crop:[0,0,o.width,o.height]};
+  exState=ns;
+  return ns;
+}
 $('#exFal').onclick=async()=>{
-  const st=exState;
+  let st=exState;
   if(!st||!exSourceCurrent(st))return toast('Vuelve a seleccionar la imagen');
   if(!falKey()){$('#dlgExplode').close();return toast('Primero pega tu clave de fal.ai en ⚙ Ajustes',7000);}
-  const {o,el,crop}=st;
+  let {o,el,crop}=st;
   const wantText=$('#exFalTxt').checked;
   if(wantText&&needKey())return;
-  const iw=el.naturalWidth||el.width,ih=el.naturalHeight||el.height;
-  if(crop[0]||crop[1]||Math.abs(crop[2]-iw)>1||Math.abs(crop[3]-ih)>1)return toast('La imagen está recortada. Usa la imagen sin recorte para separar con fal.ai.',7000);
+  let iw=el.naturalWidth||el.width,ih=el.naturalHeight||el.height;
+  if(crop[0]||crop[1]||Math.abs(crop[2]-iw)>1||Math.abs(crop[3]-ih)>1){
+    /* la imagen tiene un recorte interno (por ejemplo al ajustarla al lienzo): se "aplana" para trabajar con lo que se ve */
+    try{busy('Ajustando la imagen…');st=await exFlatten(st);}catch(e){busy();return alertErr(e);}
+    ({o,el,crop}=st);iw=el.naturalWidth||el.width;ih=el.naturalHeight||el.height;
+    if(crop[0]||crop[1]||Math.abs(crop[2]-iw)>1||Math.abs(crop[3]-ih)>1){busy();return toast('No pude ajustar el recorte de esta imagen.',7000);}
+  }
   const n=Math.min(10,Math.max(2,+$('#exFalN').value||6));
   $('#dlgExplode').close();
   busy('Preparando el diseño…');
