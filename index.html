@@ -24956,7 +24956,15 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
   <div class="radio"><input type="radio" name="genMode" value="exact" id="gm2"><label for="gm2" style="margin:0;color:var(--txt)"><b>Con estos textos exactos</b> (como ChatGPT; si sale un error lo corriges con 🩹)</label></div>
   <label>Textos exactos (uno por renglón)<textarea id="genTexts" rows="4" placeholder="Taquería El Pastorcito&#10;AQUÍ TE ESPERA EL ANTOJO&#10;¡Te esperamos!&#10;Tel. 238 103 5083"></textarea></label>
   <label>📷 Fotos para integrar (foto del local, producto, logo) — opcional<input id="genRefs" type="file" accept="image/*" multiple></label>
+  <label>🧩 Elementos de otros flyers (escudos, trofeo, estadio, personajes…; toma solo esos elementos, no su diseño) — opcional<input id="genElems" type="file" accept="image/*" multiple></label>
+  <fieldset id="genStyBox" style="border:1px solid #3a3f52;border-radius:8px;padding:8px 10px;margin:6px 0">
+    <legend style="padding:0 6px;font-size:12px;color:#ffd84a">🎨 Estilos guardados (siempre el mismo formato)</legend>
+    <div class="row" style="gap:6px;align-items:center"><select id="genStySel" style="flex:1"><option value="">(ninguno)</option></select><button id="genStyDel" type="button" title="Borrar el estilo elegido">🗑</button></div>
+    <div id="genStyPrev" style="display:flex;gap:6px;margin:6px 0 0"></div>
+    <p class="muted" style="margin:6px 0 0;font-size:11.5px">Un estilo copia solo letras, listones, adornos, colores y acomodo. No copia la comida, el producto, las personas ni los logos del flyer.</p>
+  </fieldset>
   <label>🎨 Estilo a imitar (sube 1 o 2 flyers de ejemplo; copia colores, letras y acomodo, no sus textos) — opcional<input id="genStyle" type="file" accept="image/*" multiple></label>
+  <div class="row"><button id="genStySave" type="button">💾 Guardar lo de "Estilo a imitar" como estilo</button></div>
   <div class="grid2">
     <label>Propuestas<select id="genN"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option><option>12</option></select></label>
     <label>Calidad<select id="genQ"><option value="low">Baja</option><option value="medium">Media</option><option value="high">Alta</option></select></label>
@@ -29439,22 +29447,56 @@ $('#genN').onchange=genCostUpd;$('#genQ').onchange=genCostUpd;
 $('#genGo').onclick=async()=>{
   const desc=$('#genPrompt').value.trim();if(!desc)return toast('Describe el diseño que quieres');
   const mode=document.querySelector('input[name=genMode]:checked').value;const texts=$('#genTexts').value.split('\n').map(s=>s.trim()).filter(Boolean);
-  const n=+$('#genN').value,quality=$('#genQ').value,model=settings.model,size=apiSize(model,W,H,quality);const refs=[...$('#genRefs').files],styleFiles=[...$('#genStyle').files];if(styleFiles.length>MAX_STYLE)toast(`Se usarán solo ${MAX_STYLE} imágenes de estilo`);
+  const n=+$('#genN').value,quality=$('#genQ').value,model=settings.model,size=apiSize(model,W,H,quality);const refs=[...$('#genRefs').files],styleFiles=[...$('#genStyle').files],elemFiles=[...$('#genElems').files].slice(0,3),savedSt=genStyCur();if(styleFiles.length>MAX_STYLE)toast(`Se usarán solo ${MAX_STYLE} imágenes de estilo`);
   const orient=W>H*1.1?'horizontal':H>W*1.1?'vertical':'cuadrado';
   let prompt=`Diseño gráfico publicitario profesional para redes sociales, formato ${orient}. Calidad de agencia: composición llamativa, iluminación intensa, colores vibrantes, elementos decorativos (listones, destellos, brillos), estilo de publicidad mexicana moderna y llamativa.`;
-  prompt+=refPrompt(0,refs.length,Math.min(styleFiles.length,MAX_STYLE));
+  prompt+=refPrompt3(refs.length,elemFiles.length,Math.min(styleFiles.length,MAX_STYLE)+(savedSt?savedSt.imgs.length:0));
   if(mode==='none')prompt+=' MUY IMPORTANTE: no incluyas ningún texto, letras, números ni logotipos inventados. Deja espacios limpios en la parte superior e inferior para colocar textos después.';
   else if(texts.length)prompt+=' Incluye EXACTAMENTE estos textos, con esta ortografía y acentos, sin agregar otros textos:\n'+texts.map(t=>'- "'+t+'"').join('\n')+'\nUsa tipografías 3D llamativas con brillo y profundidad.';
   prompt+='\nDescripción: '+desc;
   $('#dlgGen').close();busy(`Generando ${n} diseño(s) con IA… (30 s a 2 min)`);
   try{
-    const blobs=(await filesToBlobs(refs)).concat(await filesToBlobs(styleFiles,MAX_STYLE));
+    const blobs=(await filesToBlobs(refs)).concat(await filesToBlobs(elemFiles,3),savedSt?savedSt.imgs.map(dataURLtoBlob):[],await filesToBlobs(styleFiles,MAX_STYLE));
     const job=()=>blobs.length?aiEdit({prompt,model,images:blobs,mask:null,size,quality}):aiGenerate({prompt,model,size,quality});
     const rs=await runPool(n,job,(d,t)=>{if(t>1)busy(`Generando propuestas con IA… ${d} de ${t} listas`);});const ok=rs.filter(r=>r.status==='fulfilled').map(r=>r.value);
     if(!ok.length)throw rs[0].reason;busy();
     if(ok.length<n)toast(`${n-ok.length} propuesta(s) fallaron: ${aiErrorMsg(rs.find(r=>r.status==='rejected').reason)}`,7000);
     if(ok.length===1)await placeDesign(ok[0]);else pickResult(ok,placeDesign);
   }catch(e){alertErr(e)}};
+
+/* ---------- Estilos guardados para "Diseño completo" ---------- */
+function refPrompt3(nP,nE,nS){if(!nP&&!nE&&!nS)return'';const parts=[];let k=1;
+  const rng=(a,n)=>n===1?`La imagen ${a} es`:`Las imágenes ${a} a ${a+n-1} son`;
+  if(nP){parts.push(`${rng(k,nP)} FOTO PARA INTEGRAR (foto real del negocio, producto o logotipo): inclúyela respetándola fielmente y coloca el logotipo sin modificar su diseño.`);k+=nP;}
+  if(nE){parts.push(`${rng(k,nE)} REFERENCIA DE ELEMENTOS: toma de ahí solo los elementos de contenido que pida el pedido (por ejemplo escudos, trofeos, estadios, personajes o producto) y reprodúcelos fielmente. NO copies su tipografía, sus colores, su acomodo ni sus textos.`);k+=nE;}
+  if(nS)parts.push(`${rng(k,nS)} solo REFERENCIA DE ESTILO: imita su paleta de colores, tipo de letras y efectos (3D, brillos, sombras), listones y adornos, acomodo de los elementos, fondo y ambiente general. NO copies sus textos, precios, teléfonos, logotipos, marcas, personas, comida ni productos; el contenido debe ser el del pedido y el de las referencias de elementos.`);
+  return ' '+parts.join(' ');}
+let genStyles=[];
+async function genStyLoad(){try{const l=await idb.get('genStyles');genStyles=Array.isArray(l)?l:[];}catch(e){genStyles=[];}genStyRender();}
+function genStyRender(keep){const sel=$('#genStySel');if(!sel)return;const cur=keep!==undefined?keep:sel.value;
+  sel.innerHTML='<option value="">(ninguno)</option>'+genStyles.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+  sel.value=genStyles.some(x=>x.id===cur)?cur:'';genStyPrev();}
+function genStyCur(){const id=$('#genStySel').value;return genStyles.find(x=>x.id===id)||null;}
+function genStyPrev(){const st=genStyCur(),box=$('#genStyPrev');box.innerHTML='';if(!st)return;
+  st.imgs.forEach(u=>{const im=new Image();im.src=u;im.style.cssText='height:70px;border-radius:6px;border:1px solid #3a3f52';box.appendChild(im);});}
+$('#genStySel').onchange=()=>{genStyPrev();try{store.set('genStyLast',$('#genStySel').value);}catch(e){}};
+$('#genStySave').onclick=async()=>{
+  const files=[...$('#genStyle').files].slice(0,MAX_STYLE);
+  if(!files.length)return toast('Primero sube 1 o 2 flyers en "Estilo a imitar" y luego pulsa Guardar');
+  const name=(prompt('Nombre del estilo (ej: Pastorcito, Deportes, Navidad):','')||'').trim();if(!name)return;
+  try{busy('Guardando el estilo…');
+    const imgs=[];for(const f of files)imgs.push(await fileToDataURL(f,1024));
+    const ex=genStyles.find(x=>x.name.toLowerCase()===name.toLowerCase());
+    const item={id:ex?ex.id:'sty'+Date.now().toString(36),name,imgs,t:Date.now()};
+    genStyles=ex?genStyles.map(x=>x===ex?item:x):genStyles.concat(item);
+    await idb.set('genStyles',genStyles);busy();genStyRender(item.id);
+    try{store.set('genStyLast',item.id);}catch(e){}
+    toast('Estilo "'+name+'" guardado. Ya puedes elegirlo en la lista.',6000);
+  }catch(e){busy();alertErr(e);}};
+$('#genStyDel').onclick=async()=>{const st=genStyCur();if(!st)return toast('Elige primero el estilo que quieres borrar');
+  if(!confirm('¿Borrar el estilo "'+st.name+'"?'))return;
+  genStyles=genStyles.filter(x=>x!==st);try{await idb.set('genStyles',genStyles);}catch(e){}genStyRender('');};
+genStyLoad().then(()=>{try{const last=store.get('genStyLast','');if(last)genStyRender(last);}catch(e){}});
 async function placeDesign(url){const img=await fabricImage(url);fitCover(img,W,H);img.set({left:0,top:0,name:'Diseño IA'});canvas.insertAt(img,0);canvas.setActiveObject(img);canvas.requestRenderAll();toast('Listo. Ahora pon tus textos encima o corrige con 🩹');}
 function pickResult(urls,cb){const g=$('#pickGrid');g.innerHTML='';$('#pickAll').onclick=()=>{const st=new Date().toISOString().slice(0,16).replace(/[-:T]/g,'');urls.forEach((u,i)=>setTimeout(()=>{const a=document.createElement('a');a.href=u;a.download=`propuesta_${st}_${i+1}.png`;document.body.appendChild(a);a.click();a.remove();},i*400));toast('Descargando '+urls.length+' propuestas');};urls.forEach(u=>{const im=new Image();im.src=u;im.onclick=async()=>{$('#dlgPick').close();await cb(u);};g.appendChild(im);});openDialog('dlgPick');}
 
