@@ -24951,6 +24951,23 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
 <!-- Diseño completo IA -->
 <dialog id="dlgGen"><div class="dh"><h2>✨ Diseño completo con IA</h2><button data-close>✕</button></div><div class="db">
   <div style="display:flex;justify-content:flex-end;margin-bottom:-6px"><button id="genEnhance" class="ai" style="padding:4px 10px;font-size:12px">✨ Mejorar mi pedido</button> <button id="genUndoEnh" style="padding:4px 10px;font-size:12px;display:none;margin-left:6px">↶ Volver al mío</button></div>
+  <details id="genFut" style="border:1px solid #3a3f52;border-radius:8px;padding:6px 10px;margin:4px 0 8px">
+    <summary style="cursor:pointer;font-weight:700">⚽ Armar pedido de partido de fútbol</summary>
+    <div class="grid2" style="margin-top:8px">
+      <label>Equipo local<input id="futL" placeholder="Cruz Azul"></label>
+      <label>Equipo visitante<input id="futV" placeholder="Chivas"></label>
+    </div>
+    <div class="grid2">
+      <label>Torneo y fase<input id="futF" placeholder="Liga MX · Final ida"></label>
+      <label>Día y hora<input id="futH" placeholder="HOY | 20:00 HRS"></label>
+    </div>
+    <div class="grid2">
+      <label>Estadio o transmisión (opcional)<input id="futS" placeholder="Estadio Banorte CDMX"></label>
+      <label>Frase del negocio (opcional)<input id="futN" placeholder="Disfrútalo en Taquería El Pastorcito"></label>
+    </div>
+    <div class="row"><button id="futGo" type="button">⚽ Llenar el pedido y los textos</button></div>
+    <p class="muted" style="margin:6px 0 0;font-size:11.5px">Después sube los escudos o jugadores en <b>🧩 Elementos de otros flyers</b>, tu logo en <b>📷 Fotos para integrar</b> y elige tu estilo guardado. Con tus escudos, la IA los copia fieles; sin ellos, los dibuja por su nombre y pueden salir distintos al oficial.</p>
+  </details>
   <label>¿Qué diseño quieres?<textarea id="genPrompt" rows="6" placeholder="Ej: Flyer para taquería de noche, colores rojo y dorado, tacos al pastor en primer plano, ambiente festivo, letras 3D doradas"></textarea></label>
   <div class="radio"><input type="radio" name="genMode" value="none" id="gm1" checked><label for="gm1" style="margin:0;color:var(--txt)"><b>Sin textos</b> — la IA hace solo la imagen y yo pongo los textos encima (cero errores de ortografía, ideal para series)</label></div>
   <div class="radio"><input type="radio" name="genMode" value="exact" id="gm2"><label for="gm2" style="margin:0;color:var(--txt)"><b>Con estos textos exactos</b> (como ChatGPT; si sale un error lo corriges con 🩹)</label></div>
@@ -29497,6 +29514,16 @@ $('#genStyDel').onclick=async()=>{const st=genStyCur();if(!st)return toast('Elig
   if(!confirm('¿Borrar el estilo "'+st.name+'"?'))return;
   genStyles=genStyles.filter(x=>x!==st);try{await idb.set('genStyles',genStyles);}catch(e){}genStyRender('');};
 genStyLoad().then(()=>{try{const last=store.get('genStyLast','');if(last)genStyRender(last);}catch(e){}});
+
+$('#futGo').onclick=()=>{
+  const L=$('#futL').value.trim(),V=$('#futV').value.trim(),F=$('#futF').value.trim(),H=$('#futH').value.trim(),S=$('#futS').value.trim(),N=$('#futN').value.trim();
+  if(!L||!V)return toast('Escribe los dos equipos');
+  const p=`Flyer de fútbol para el partido ${L} vs ${V}${F?' ('+F+')':''}. Escenografía: estadio lleno de noche con reflectores, luces y bengalas en los colores de cada equipo, aficionados, banderas y un balón sobre el pasto. Los dos escudos (${L} a la izquierda y ${V} a la derecha) grandes, nítidos y fieles al original, con un "VS" metálico con rayo al centro. Título principal enorme en 3D con brillo, trazo y pinceladas de color. Banda destacada con la fecha y la hora. Si hay imágenes de referencia de elementos (escudos, jugadores, trofeo), cópialos fielmente, sin inventar ni deformar escudos, rostros ni uniformes.${N?' Zona inferior para el negocio: '+N+'.':''}`;
+  const t=[];if(F)t.push(F.toUpperCase());t.push(L.toUpperCase()+' VS '+V.toUpperCase());if(H)t.push(H.toUpperCase());if(S)t.push(S);if(N)t.push(N);
+  $('#genPrompt').value=p;$('#genTexts').value=t.join('\n');
+  $('#gm2').checked=true;
+  toast('Listo. Agrega escudos o jugadores en "Elementos", tu logo en "Fotos" y pulsa Generar.',7000);
+};
 async function placeDesign(url){const img=await fabricImage(url);fitCover(img,W,H);img.set({left:0,top:0,name:'Diseño IA'});canvas.insertAt(img,0);canvas.setActiveObject(img);canvas.requestRenderAll();toast('Listo. Ahora pon tus textos encima o corrige con 🩹');}
 function pickResult(urls,cb){const g=$('#pickGrid');g.innerHTML='';$('#pickAll').onclick=()=>{const st=new Date().toISOString().slice(0,16).replace(/[-:T]/g,'');urls.forEach((u,i)=>setTimeout(()=>{const a=document.createElement('a');a.href=u;a.download=`propuesta_${st}_${i+1}.png`;document.body.appendChild(a);a.click();a.remove();},i*400));toast('Descargando '+urls.length+' propuestas');};urls.forEach(u=>{const im=new Image();im.src=u;im.onclick=async()=>{$('#dlgPick').close();await cb(u);};g.appendChild(im);});openDialog('dlgPick');}
 
