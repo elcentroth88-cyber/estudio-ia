@@ -16,7 +16,7 @@ const CACHE = 'dc-models-v1';
 
 async function getBytes(key, onp) {
   const m = MODELS[key]; const bufs = []; let done = 0;
-  let cache = null; try { cache = await caches.open(CACHE); } catch (e) {}
+  let cache = null; if (location.hostname !== '127.0.0.1') { try { cache = await caches.open(CACHE); } catch (e) {} } /* en el programa de escritorio los modelos ya están en tu PC */
   for (const p of m.parts) {
     const url = BASE + p; let r = cache ? await cache.match(url) : null;
     if (!r) {
@@ -48,9 +48,10 @@ async function session(key, onp) {
   throw last;
 }
 export async function engineInfo() { const g = await gpuOK(); return { gpu: g, f16: hasF16 }; }
-export async function preciseAvailable() { return await gpuOK(); }
+export async function preciseAvailable() { return (NATIVE && !nativeOff) ? true : await gpuOK(); }
 
-const tick = () => new Promise(r => setTimeout(r, 0)); /* deja respirar a la página para que no diga "no responde" */
+let cancelFn = null;
+const tick = () => new Promise((r, j) => setTimeout(() => (cancelFn && cancelFn()) ? j(new Error('Cancelado')) : r(), 0)); /* deja respirar a la página para que no diga "no responde" */
 /* ---------- utilidades de imagen ---------- */
 function cnv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 function alphaToCanvas(a, w, h) { const c = cnv(w, h); const x = c.getContext('2d'); const id = x.createImageData(w, h); for (let i = 0; i < w * h; i++) id.data[i * 4 + 3] = a[i]; x.putImageData(id, 0, 0); return c; }
@@ -69,8 +70,20 @@ function dilate(a, w, h, r) { if (r < 1) return a; const t = new Uint8Array(w * 
 function erode(a, w, h, r) { const inv = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) inv[i] = 255 - a[i]; const d = dilate(inv, w, h, r); for (let i = 0; i < d.length; i++) d[i] = 255 - d[i]; return d; }
 function blurA(a, w, h, px) { if (px < 0.5) return a; const c = cnv(w, h); const x = c.getContext('2d'); x.filter = `blur(${px}px)`; x.drawImage(alphaToCanvas(a, w, h), 0, 0); return canvasAlpha(c); }
 
+/* ---------- programa de escritorio: recortador GRANDE en la tarjeta de video ---------- */
+const NATIVE = (typeof window !== 'undefined' && window.dcNative && window.dcNative.fineMatte) ? window.dcNative : null;
+let nativeOff = false, nativeYoloOff = false;
+async function nativeFine(canvas, onp) {
+  const N = 1024, w = canvas.width, h = canvas.height;
+  const t = cnv(N, N); const tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(canvas, 0, 0, N, N);
+  const d = tx.getImageData(0, 0, N, N).data;
+  if (onp) NATIVE.onProgress(onp);
+  const a = await NATIVE.fineMatte(new Uint8Array(d.buffer, d.byteOffset, d.byteLength));
+  return resizeAlpha(a instanceof Uint8Array ? a : new Uint8Array(a), N, N, w, h);
+}
 /* ---------- BiRefNet: orilla fina de una zona ---------- */
 export async function fineMatte(canvas, onp) {
+  if (NATIVE && !nativeOff) { try { return await nativeFine(canvas, onp); } catch (e) { if (/vac[ií]o/.test(String(e && e.message))) throw e; nativeOff = true; console.warn('Recortador grande no disponible, uso el ligero:', e); if (onp) onp('El recortador grande no cargó (' + (e.message || e) + '). Uso el ligero…'); } }
   const s = await session('bir', onp); const N = 1024; const w = canvas.width, h = canvas.height;
   const t = cnv(N, N); const tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(canvas, 0, 0, N, N);
   const d = tx.getImageData(0, 0, N, N).data; const f = new Float32Array(3 * N * N); const M = [0.485, 0.456, 0.406], SD = [0.229, 0.224, 0.225];
@@ -85,13 +98,15 @@ export async function fineMatte(canvas, onp) {
 
 /* ---------- YOLO11s-seg: cada persona con su silueta ---------- */
 async function detectPeople(canvas, onp) {
-  await tick(); const s = await session('yolo', onp); await tick(); const N = 1024; const W = canvas.width, H = canvas.height;
+  await tick(); const useNative = !!(NATIVE && NATIVE.yolo && !nativeYoloOff); const s = useNative ? null : await session('yolo', onp); await tick(); const N = 1024; const W = canvas.width, H = canvas.height;
   const r = Math.min(N / W, N / H); const nw = Math.round(W * r), nh = Math.round(H * r); const px = Math.floor((N - nw) / 2), py = Math.floor((N - nh) / 2);
   const t = cnv(N, N); const tx = t.getContext('2d'); tx.fillStyle = 'rgb(114,114,114)'; tx.fillRect(0, 0, N, N); tx.imageSmoothingQuality = 'high'; tx.drawImage(canvas, px, py, nw, nh);
   const d = tx.getImageData(0, 0, N, N).data; const f = new Float32Array(3 * N * N);
   for (let i = 0; i < N * N; i++) { f[i] = d[i * 4] / 255; f[N * N + i] = d[i * 4 + 1] / 255; f[2 * N * N + i] = d[i * 4 + 2] / 255; }
-  const out = await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, N, N]) });
-  const o0 = out[s.outputNames[0]], o1 = out[s.outputNames[1]]; const A = o0.dims[2], C = o0.dims[1]; const P = o0.data, PR = o1.data; const ph = o1.dims[2], pw = o1.dims[3];
+  let o0, o1;
+  if (useNative) { try { if (onp) onp('Buscando a cada persona (tarjeta de video)…'); const r = await NATIVE.yolo(f); o0 = { dims: r.o0.dims, data: new Float32Array(r.o0.data.buffer || r.o0.data) }; o1 = { dims: r.o1.dims, data: new Float32Array(r.o1.data.buffer || r.o1.data) }; }
+    catch (e) { console.warn('Detector en tarjeta de video no disponible, uso el del navegador:', e); nativeYoloOff = true; return detectPeople(canvas, onp); } }
+  else { const s2 = s; const out = await s2.run({ [s2.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, N, N]) }); o0 = out[s2.outputNames[0]]; o1 = out[s2.outputNames[1]]; } const A = o0.dims[2], C = o0.dims[1]; const P = o0.data, PR = o1.data; const ph = o1.dims[2], pw = o1.dims[3];
   const mkCands = (cls, thr, max) => { const cand = [];
     for (const c of cls) for (let i = 0; i < A; i++) { const sc = P[(4 + c) * A + i]; if (sc < thr) continue; const cx = P[i], cy = P[A + i], bw = P[2 * A + i], bh = P[3 * A + i]; cand.push({ sc, x0: cx - bw / 2, y0: cy - bh / 2, x1: cx + bw / 2, y1: cy + bh / 2, i }); }
     cand.sort((a, b) => b.sc - a.sc); const keep = [];
@@ -130,7 +145,10 @@ function dropSpecks(a, w, h) {
 
 /* ---------- todo junto ---------- */
 export async function peopleMatte(src, opts = {}) {
-  const onp = opts.progress || (() => {}); const fine = opts.fine || (c => fineMatte(c, onp));
+  const onp = opts.progress || (() => {}); const fine = opts.fine || (c => fineMatte(c, onp)); cancelFn = opts.cancelled || null;
+  try { return await peopleMatteRun(src, opts, onp, fine); } finally { cancelFn = null; }
+}
+async function peopleMatteRun(src, opts, onp, fine) {
   const W0 = src.width, H0 = src.height; const k = Math.min(1, 2048 / Math.max(W0, H0)); const W = Math.round(W0 * k), H = Math.round(H0 * k);
   const img = cnv(W, H); img.getContext('2d').drawImage(src, 0, 0, W, H); const U = Math.max(W, H) / 1000;
   await tick(); onp('Buscando a cada persona…'); const people = await detectPeople(img, onp); await tick();
