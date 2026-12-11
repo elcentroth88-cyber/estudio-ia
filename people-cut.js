@@ -42,7 +42,8 @@ async function session(key, onp) {
   if (S[key]) return S[key];
   const bytes = await getBytes(key, onp); if (onp) onp('Preparando el ' + MODELS[key].label + '…');
   const gpu = await gpuOK();
-  const eps = forceEP ? [forceEP] : gpu ? ['webgpu', 'wasm'] : ['wasm'];
+  /* en el programa de escritorio la tarjeta de video ya la usa el recortador grande: aquí solo procesador, para no saturarla (WebGPU + DirectML juntos trababan la PC) */
+  const eps = forceEP ? [forceEP] : (gpu && !NATIVE) ? ['webgpu', 'wasm'] : ['wasm'];
   let last;
   for (const ep of eps) { try { const s = await ort.InferenceSession.create(bytes, { executionProviders: [ep], graphOptimizationLevel: 'all' }); s.__ep = ep; S[key] = s; return s; } catch (e) { last = e; console.warn('No cargó con', ep, e); } }
   throw last;
@@ -72,7 +73,7 @@ function blurA(a, w, h, px) { if (px < 0.5) return a; const c = cnv(w, h); const
 
 /* ---------- programa de escritorio: recortador GRANDE en la tarjeta de video ---------- */
 const NATIVE = (typeof window !== 'undefined' && window.dcNative && window.dcNative.fineMatte) ? window.dcNative : null;
-let nativeOff = false, nativeYoloOff = false;
+let nativeOff = false, nativeYoloOff = false, nativeFails = 0;
 async function nativeFine(canvas, onp) {
   const N = 1024, w = canvas.width, h = canvas.height;
   const t = cnv(N, N); const tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(canvas, 0, 0, N, N);
@@ -83,7 +84,13 @@ async function nativeFine(canvas, onp) {
 }
 /* ---------- BiRefNet: orilla fina de una zona ---------- */
 export async function fineMatte(canvas, onp) {
-  if (NATIVE && !nativeOff) { try { return await nativeFine(canvas, onp); } catch (e) { if (/vac[ií]o/.test(String(e && e.message))) throw e; nativeOff = true; console.warn('Recortador grande no disponible, uso el ligero:', e); if (onp) onp('El recortador grande no cargó (' + (e.message || e) + '). Uso el ligero…'); } }
+  if (NATIVE) {
+    /* programa de escritorio: SOLO el recortador grande. Si falla, el error sube y la app usa el recortador rápido (ligero, sin tarjeta de video) */
+    if (nativeOff) throw new Error('Recortador grande desactivado por errores');
+    try { const a = await nativeFine(canvas, onp); nativeFails = 0; await new Promise(r => setTimeout(r, 15)); return a; }
+    catch (e) { const m = String(e && e.message || e); try { NATIVE.log && NATIVE.log('Recortador grande falló: ' + m); } catch (_) {}
+      if (/vac[ií]o/.test(m)) throw e; if (++nativeFails >= 2) nativeOff = true; throw e; }
+  }
   const s = await session('bir', onp); const N = 1024; const w = canvas.width, h = canvas.height;
   const t = cnv(N, N); const tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(canvas, 0, 0, N, N);
   const d = tx.getImageData(0, 0, N, N).data; const f = new Float32Array(3 * N * N); const M = [0.485, 0.456, 0.406], SD = [0.229, 0.224, 0.225];
@@ -105,7 +112,7 @@ async function detectPeople(canvas, onp) {
   for (let i = 0; i < N * N; i++) { f[i] = d[i * 4] / 255; f[N * N + i] = d[i * 4 + 1] / 255; f[2 * N * N + i] = d[i * 4 + 2] / 255; }
   let o0, o1;
   if (useNative) { try { if (onp) onp('Buscando a cada persona (tarjeta de video)…'); const r = await NATIVE.yolo(f); o0 = { dims: r.o0.dims, data: new Float32Array(r.o0.data.buffer || r.o0.data) }; o1 = { dims: r.o1.dims, data: new Float32Array(r.o1.data.buffer || r.o1.data) }; }
-    catch (e) { console.warn('Detector en tarjeta de video no disponible, uso el del navegador:', e); nativeYoloOff = true; return detectPeople(canvas, onp); } }
+    catch (e) { console.warn('Detector en tarjeta de video no disponible, uso el del navegador:', e); try { NATIVE.log && NATIVE.log('Detector falló: ' + (e && e.message || e)); } catch (_) {} nativeYoloOff = true; return detectPeople(canvas, onp); } }
   else { const s2 = s; const out = await s2.run({ [s2.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, N, N]) }); o0 = out[s2.outputNames[0]]; o1 = out[s2.outputNames[1]]; } const A = o0.dims[2], C = o0.dims[1]; const P = o0.data, PR = o1.data; const ph = o1.dims[2], pw = o1.dims[3];
   const mkCands = (cls, thr, max) => { const cand = [];
     for (const c of cls) for (let i = 0; i < A; i++) { const sc = P[(4 + c) * A + i]; if (sc < thr) continue; const cx = P[i], cy = P[A + i], bw = P[2 * A + i], bh = P[3 * A + i]; cand.push({ sc, x0: cx - bw / 2, y0: cy - bh / 2, x1: cx + bw / 2, y1: cy + bh / 2, i }); }
