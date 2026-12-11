@@ -50,6 +50,7 @@ async function session(key, onp) {
 export async function engineInfo() { const g = await gpuOK(); return { gpu: g, f16: hasF16 }; }
 export async function preciseAvailable() { return await gpuOK(); }
 
+const tick = () => new Promise(r => setTimeout(r, 0)); /* deja respirar a la página para que no diga "no responde" */
 /* ---------- utilidades de imagen ---------- */
 function cnv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 function alphaToCanvas(a, w, h) { const c = cnv(w, h); const x = c.getContext('2d'); const id = x.createImageData(w, h); for (let i = 0; i < w * h; i++) id.data[i * 4 + 3] = a[i]; x.putImageData(id, 0, 0); return c; }
@@ -84,28 +85,32 @@ export async function fineMatte(canvas, onp) {
 
 /* ---------- YOLO11s-seg: cada persona con su silueta ---------- */
 async function detectPeople(canvas, onp) {
-  const s = await session('yolo', onp); const N = 1024; const W = canvas.width, H = canvas.height;
+  await tick(); const s = await session('yolo', onp); await tick(); const N = 1024; const W = canvas.width, H = canvas.height;
   const r = Math.min(N / W, N / H); const nw = Math.round(W * r), nh = Math.round(H * r); const px = Math.floor((N - nw) / 2), py = Math.floor((N - nh) / 2);
   const t = cnv(N, N); const tx = t.getContext('2d'); tx.fillStyle = 'rgb(114,114,114)'; tx.fillRect(0, 0, N, N); tx.imageSmoothingQuality = 'high'; tx.drawImage(canvas, px, py, nw, nh);
   const d = tx.getImageData(0, 0, N, N).data; const f = new Float32Array(3 * N * N);
   for (let i = 0; i < N * N; i++) { f[i] = d[i * 4] / 255; f[N * N + i] = d[i * 4 + 1] / 255; f[2 * N * N + i] = d[i * 4 + 2] / 255; }
   const out = await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, N, N]) });
   const o0 = out[s.outputNames[0]], o1 = out[s.outputNames[1]]; const A = o0.dims[2], C = o0.dims[1]; const P = o0.data, PR = o1.data; const ph = o1.dims[2], pw = o1.dims[3];
-  let cand = [];
-  for (let i = 0; i < A; i++) { const sc = P[4 * A + i]; if (sc < 0.25) continue; const cx = P[i], cy = P[A + i], bw = P[2 * A + i], bh = P[3 * A + i]; cand.push({ sc, x0: cx - bw / 2, y0: cy - bh / 2, x1: cx + bw / 2, y1: cy + bh / 2, i }); }
-  cand.sort((a, b) => b.sc - a.sc); const keep = [];
-  const iou = (a, b) => { const ix = Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)), iy = Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0)); const I = ix * iy; return I / ((a.x1 - a.x0) * (a.y1 - a.y0) + (b.x1 - b.x0) * (b.y1 - b.y0) - I); };
-  for (const c of cand) { if (keep.every(k => iou(k, c) < 0.7)) keep.push(c); if (keep.length >= 60) break; }
-  const people = keep.map(k => {
+  const mkCands = (cls, thr, max) => { const cand = [];
+    for (const c of cls) for (let i = 0; i < A; i++) { const sc = P[(4 + c) * A + i]; if (sc < thr) continue; const cx = P[i], cy = P[A + i], bw = P[2 * A + i], bh = P[3 * A + i]; cand.push({ sc, x0: cx - bw / 2, y0: cy - bh / 2, x1: cx + bw / 2, y1: cy + bh / 2, i }); }
+    cand.sort((a, b) => b.sc - a.sc); const keep = [];
+    const iou = (a, b) => { const ix = Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)), iy = Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0)); const I = ix * iy; return I / ((a.x1 - a.x0) * (a.y1 - a.y0) + (b.x1 - b.x0) * (b.y1 - b.y0) - I); };
+    for (const c of cand) { if (keep.every(k => iou(k, c) < 0.7)) keep.push(c); if (keep.length >= max) break; }
+    return keep; };
+  /* silueta de un objeto detectado, ya en coordenadas de la foto */
+  const maskOf = k => {
     const coef = new Float32Array(32); for (let j = 0; j < 32; j++) coef[j] = P[(C - 32 + j) * A + k.i];
     const m = new Uint8Array(pw * ph); const sx = pw / N, sy = ph / N; const bx0 = Math.max(0, Math.floor(k.x0 * sx)), by0 = Math.max(0, Math.floor(k.y0 * sy)), bx1 = Math.min(pw, Math.ceil(k.x1 * sx)), by1 = Math.min(ph, Math.ceil(k.y1 * sy));
     for (let y = by0; y < by1; y++) for (let x = bx0; x < bx1; x++) { let v = 0; const p = y * pw + x; for (let j = 0; j < 32; j++) v += coef[j] * PR[j * pw * ph + p]; m[p] = Math.round(255 / (1 + Math.exp(-v))); }
-    /* a coordenadas de la foto */
     const mc = alphaToCanvas(m, pw, ph); const full = cnv(W, H); const fx = full.getContext('2d'); fx.imageSmoothingQuality = 'high';
     fx.drawImage(mc, px * sx, py * sy, nw * sx, nh * sy, 0, 0, W, H);
-    const fa = canvasAlpha(full); for (let i = 0; i < fa.length; i++) fa[i] = fa[i] > 127 ? 255 : 0;
-    return { sc: k.sc, box: [(k.x0 - px) / r, (k.y0 - py) / r, (k.x1 - px) / r, (k.y1 - py) / r], mask: fa };
-  });
+    const fa = canvasAlpha(full); for (let i = 0; i < fa.length; i++) fa[i] = fa[i] > 127 ? 255 : 0; return fa; };
+  const people = mkCands([0], 0.25, 60).map(k => ({ sc: k.sc, box: [(k.x0 - px) / r, (k.y0 - py) / r, (k.x1 - px) / r, (k.y1 - py) / r], mask: maskOf(k) }));
+  /* mesas, sillas, vasos y botellas: se usan para BORRAR lo que no es persona (clases COCO 39,40,41,56,57,58,59,60,62,63) */
+  const neg = new Uint8Array(W * H);
+  try { for (const k of mkCands([39, 40, 41, 56, 57, 58, 59, 60, 62, 63], 0.3, 25)) { const fa = maskOf(k); for (let i = 0; i < fa.length; i++) if (fa[i]) neg[i] = 255; } } catch (e) { console.warn('muebles', e); }
+  people.neg = neg;
   if (o0.dispose) o0.dispose(); if (o1.dispose) o1.dispose();
   return people;
 }
@@ -128,7 +133,7 @@ export async function peopleMatte(src, opts = {}) {
   const onp = opts.progress || (() => {}); const fine = opts.fine || (c => fineMatte(c, onp));
   const W0 = src.width, H0 = src.height; const k = Math.min(1, 2048 / Math.max(W0, H0)); const W = Math.round(W0 * k), H = Math.round(H0 * k);
   const img = cnv(W, H); img.getContext('2d').drawImage(src, 0, 0, W, H); const U = Math.max(W, H) / 1000;
-  onp('Buscando a cada persona…'); const people = await detectPeople(img, onp);
+  await tick(); onp('Buscando a cada persona…'); const people = await detectPeople(img, onp); await tick();
   onp('Recortando la foto completa…'); const g = await fine(img);
   if (!people.length) { return { alpha: W === W0 ? g : resizeAlpha(g, W, H, W0, H0), people: 0 }; }
   const out = new Uint8Array(W * H);
@@ -137,10 +142,10 @@ export async function peopleMatte(src, opts = {}) {
   const union = new Uint8Array(hw * hh);
   const lim = Math.min(people.length, opts.maxPeople || 99);
   for (let n = 0; n < lim; n++) {
-    const p = people[n]; onp(`Recortando persona ${n + 1} de ${people.length}…`);
+    const p = people[n]; onp(`Recortando persona ${n + 1} de ${people.length}…`); await tick();
     const mh = resizeAlpha(p.mask, W, H, hw, hh); for (let i = 0; i < union.length; i++) if (mh[i] > union[i]) union[i] = mh[i];
     const gate = resizeAlpha(blurA(dilate(mh, hw, hh, Math.round(14 * hU)), hw, hh, 4 * hU), hw, hh, W, H);
-    const core = resizeAlpha(erode(mh, hw, hh, Math.round(12 * hU)), hw, hh, W, H);
+    const core = resizeAlpha(erode(mh, hw, hh, Math.max(1, Math.round(4 * hU))), hw, hh, W, H);
     let [x0, y0, x1, y1] = p.box; const pw = (x1 - x0) * 0.15, ph = (y1 - y0) * 0.08;
     const X0 = Math.max(0, Math.floor(x0 - pw)), Y0 = Math.max(0, Math.floor(y0 - ph)), X1 = Math.min(W, Math.ceil(x1 + pw)), Y1 = Math.min(H, Math.ceil(y1 + ph));
     const cw = X1 - X0, ch = Y1 - Y0; let f = null;
@@ -149,8 +154,10 @@ export async function peopleMatte(src, opts = {}) {
     for (let i = 0; i < out.length && !f; i++) if (core[i] > out[i]) out[i] = core[i];
   }
   /* la foto completa ayuda donde el detector dejó huecos, solo cerca de las personas */
-  const ug = resizeAlpha(blurA(dilate(union, hw, hh, Math.round(40 * hU)), hw, hh, 6 * hU), hw, hh, W, H);
+  const ug = resizeAlpha(blurA(dilate(union, hw, hh, Math.round(28 * hU)), hw, hh, 6 * hU), hw, hh, W, H);
   for (let i = 0; i < out.length; i++) { const v = Math.round(g[i] * ug[i] / 255); const m = Math.max(out[i], v); const c = (m - 51) * 255 / 153; out[i] = c < 0 ? 0 : c > 255 ? 255 : c; }
+  /* borra mesas, sillas y vasos detectados que NO son parte de una persona */
+  if (people.neg) { const uf = resizeAlpha(dilate(union, hw, hh, Math.max(1, Math.round(1 * hU))), hw, hh, W, H); const ng = people.neg; for (let i = 0; i < out.length; i++) if (ng[i] && uf[i] < 128) out[i] = 0; }
   let fin = dropSpecks(out, W, H);
   if (W !== W0) fin = resizeAlpha(fin, W, H, W0, H0);
   return { alpha: fin, people: people.length };
