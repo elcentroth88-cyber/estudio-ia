@@ -109,7 +109,7 @@ async function detectPeople(canvas, onp) {
   const people = mkCands([0], 0.25, 60).map(k => ({ sc: k.sc, box: [(k.x0 - px) / r, (k.y0 - py) / r, (k.x1 - px) / r, (k.y1 - py) / r], mask: maskOf(k) }));
   /* mesas, sillas, vasos y botellas: se usan para BORRAR lo que no es persona (clases COCO 39,40,41,56,57,58,59,60,62,63) */
   const neg = new Uint8Array(W * H);
-  try { for (const k of mkCands([39, 40, 41, 56, 57, 58, 59, 60, 62, 63], 0.3, 25)) { const fa = maskOf(k); for (let i = 0; i < fa.length; i++) if (fa[i]) neg[i] = 255; } } catch (e) { console.warn('muebles', e); }
+  try { for (const k of [...mkCands([39, 40, 41, 57, 58, 59, 60, 62, 63], 0.3, 25), ...mkCands([56], 0.12, 25)]) { const fa = maskOf(k); for (let i = 0; i < fa.length; i++) if (fa[i]) neg[i] = 255; } } catch (e) { console.warn('muebles', e); }
   people.neg = neg;
   if (o0.dispose) o0.dispose(); if (o1.dispose) o1.dispose();
   return people;
@@ -145,12 +145,13 @@ export async function peopleMatte(src, opts = {}) {
     const p = people[n]; onp(`Recortando persona ${n + 1} de ${people.length}…`); await tick();
     const mh = resizeAlpha(p.mask, W, H, hw, hh); for (let i = 0; i < union.length; i++) if (mh[i] > union[i]) union[i] = mh[i];
     const gate = resizeAlpha(blurA(dilate(mh, hw, hh, Math.round(14 * hU)), hw, hh, 4 * hU), hw, hh, W, H);
-    const core = resizeAlpha(erode(mh, hw, hh, Math.max(1, Math.round(4 * hU))), hw, hh, W, H);
+    const core = resizeAlpha(erode(mh, hw, hh, Math.max(1, Math.round(10 * hU))), hw, hh, W, H);
+    const inside = resizeAlpha(erode(mh, hw, hh, Math.max(1, Math.round(2 * hU))), hw, hh, W, H);
     let [x0, y0, x1, y1] = p.box; const pw = (x1 - x0) * 0.15, ph = (y1 - y0) * 0.08;
     const X0 = Math.max(0, Math.floor(x0 - pw)), Y0 = Math.max(0, Math.floor(y0 - ph)), X1 = Math.min(W, Math.ceil(x1 + pw)), Y1 = Math.min(H, Math.ceil(y1 + ph));
     const cw = X1 - X0, ch = Y1 - Y0; let f = null;
     if (cw > 16 && ch > 16) { const c = cnv(cw, ch); c.getContext('2d').drawImage(img, X0, Y0, cw, ch, 0, 0, cw, ch); try { f = await fine(c); } catch (e) { console.warn('persona', n, e); } }
-    for (let y = Y0; y < Y1 && f; y++) for (let x = X0; x < X1; x++) { const i = y * W + x; const v = Math.max(Math.round(f[(y - Y0) * cw + (x - X0)] * gate[i] / 255), core[i]); if (v > out[i]) out[i] = v; }
+    for (let y = Y0; y < Y1 && f; y++) for (let x = X0; x < X1; x++) { const i = y * W + x; const fv = f[(y - Y0) * cw + (x - X0)]; let v; if (inside[i] > 127) { const b = (fv - 25) * 255 / 90; v = b < 0 ? 0 : b > 255 ? 255 : Math.round(b); } else v = Math.round(fv * gate[i] / 255); v = Math.max(v, core[i]); if (v > out[i]) out[i] = v; }
     for (let i = 0; i < out.length && !f; i++) if (core[i] > out[i]) out[i] = core[i];
   }
   /* la foto completa ayuda donde el detector dejó huecos, solo cerca de las personas */
