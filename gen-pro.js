@@ -1,0 +1,280 @@
+/* =========================================================
+   ✨ Diseño completo PRO: pasos, cliente compacto, pedidos guardados,
+   sugerir frases, arrastrar fotos a frases, preferencias por cliente,
+   resumen antes de generar y varios tamaños a la vez.
+   No quita nada: solo acomoda el panel y agrega funciones.
+   ========================================================= */
+(function () {
+'use strict';
+const $ = s => document.querySelector(s);
+const dlg = $('#dlgGen'); if (!dlg) return;
+const body = dlg.querySelector('.db'), foot = dlg.querySelector('.df');
+const lsGet = (k, d) => { try { const v = localStorage.getItem('eia_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem('eia_' + k, JSON.stringify(v)); } catch (e) {} };
+const escH = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const T = (m, t) => { try { toast(m, t || 4000); } catch (e) {} };
+
+/* ---------------- estilos ---------------- */
+const css = `
+#dlgGen{width:min(860px,96vw)}
+#gpSteps{display:flex;gap:6px;margin:0 0 12px;position:sticky;top:-14px;z-index:3;background:var(--panel);padding:6px 0 8px;border-bottom:1px solid var(--line)}
+#gpSteps button{flex:1;display:flex;align-items:center;gap:8px;justify-content:flex-start;padding:8px 10px;border-radius:10px;background:#ffffff05;border:1px solid #ffffff12;color:var(--muted);font-size:12.5px;white-space:nowrap}
+#gpSteps button b{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;background:#ffffff12;color:var(--txt);font-size:11.5px;flex-shrink:0}
+#gpSteps button.on{border-color:var(--acc);color:var(--txt);background:#ffcc0012}#gpSteps button.on b{background:var(--acc);color:#111}
+#gpSteps button.done b{background:#2fbf71;color:#fff}
+.gpStep{display:none}.gpStep.on{display:block}
+.gpH{font-size:15px;font-weight:800;margin:2px 0 2px}.gpSub{font-size:12px;color:var(--muted);margin:0 0 10px}
+#gpClientCard{display:none;align-items:center;gap:12px;padding:10px 12px;border:1px solid #ffffff14;border-radius:12px;background:#ffffff06;margin:8px 0 4px}
+#gpClientCard .lg{width:54px;height:54px;border-radius:10px;background:#fff center/contain no-repeat;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#999;font-size:20px}
+#gpClientCard .tx{flex:1;min-width:0}#gpClientCard b{font-size:14px}#gpClientCard small{display:block;color:var(--muted);font-size:11.5px;line-height:1.35;margin-top:2px}
+#gpOptToggle{font-size:11.5px;padding:3px 9px;border-radius:20px;background:transparent;border:1px solid #ffffff18;color:var(--muted)}
+#gpOrders{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px dashed #ffffff20;border-radius:10px;margin:0 0 12px;font-size:12px}
+#gpOrders select{flex:1;min-width:180px;width:auto}
+#gpSizes{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+#gpSizes label{display:flex;align-items:center;gap:6px;margin:0;padding:7px 10px;border:1px solid #ffffff14;border-radius:10px;font-size:12px;cursor:pointer;background:#ffffff05}
+#gpSizes label:has(input:checked){border-color:var(--acc);background:#ffcc0010}
+#gpSizes input{width:auto;margin:0}
+#gpSummary{border:1px solid #ffffff14;border-radius:12px;padding:10px 12px;background:#ffffff06;font-size:12.5px;line-height:1.6;margin:8px 0}
+#gpSummary b{color:var(--acc)}#gpSummary .warn{color:#ff9f7a}
+#gpSuggest{font-size:12px;padding:4px 10px}
+#gpSugBox{display:none;border:1px solid #8b5cf655;border-radius:10px;padding:8px;margin:-4px 0 10px;background:#8b5cf610}
+#gpSugBox .gpSugList{display:flex;flex-direction:column;gap:3px;max-height:240px;overflow:auto;margin:4px 0}
+#gpSugBox label{display:flex;gap:8px;align-items:center;margin:0;font-size:12.5px;padding:3px 4px;border-radius:6px;color:var(--txt)}
+#gpSugBox label:hover{background:#ffffff0a}#gpSugBox input{width:auto;margin:0}
+#genPhrPicList [data-gprow].gpOver{border-color:var(--acc)!important;background:#ffcc0014}
+#gpNav{display:flex;gap:6px;margin-right:auto}
+`;
+const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+/* ---------------- piezas existentes ---------------- */
+const lab = id => { const e = document.getElementById(id); return e ? (e.closest('label') || e) : null; };
+const P = {
+  enhance: $('#genEnhance') && $('#genEnhance').parentElement,
+  fut: $('#genFut'),
+  client: $('#genClient') && $('#genClient').closest('fieldset'),
+  quick: $('#genQuick'),
+  prompt: lab('genPrompt'),
+  gm1: $('#gm1') && $('#gm1').closest('.radio'), gm2: $('#gm2') && $('#gm2').closest('.radio'),
+  texts: lab('genTexts'),
+  refs: lab('genRefs'), bgs: lab('genBgs'),
+  logo: $('#genLogo') && $('#genLogo').closest('fieldset'),
+  elems: lab('genElems'),
+  styBox: $('#genStyBox'), style: lab('genStyle'), stySave: $('#genStySave') && $('#genStySave').parentElement,
+  nq: $('#genN') && $('#genN').closest('.grid2'),
+  gvTitle: dlg.querySelector('.gvTitle'), gvCards: $('#genVarCards'), gvMore: dlg.querySelector('.gvMore'), gvSel: lab('genVar'),
+  phr: $('#genPhrBox'), phrPics: $('#genPhrPicBox'), varBox: $('#genVarBox'),
+  costP: $('#genCost') && $('#genCost').closest('p')
+};
+
+/* ---------------- pasos ---------------- */
+const STEPS = [['cliente', 'Cliente'], ['contenido', 'Contenido'], ['estilo', 'Estilo'], ['generar', 'Generar']];
+const bar = document.createElement('div'); bar.id = 'gpSteps';
+bar.innerHTML = STEPS.map((s, i) => `<button type="button" data-gs="${i}"><b>${i + 1}</b>${s[1]}</button>`).join('');
+const secs = STEPS.map(() => { const d = document.createElement('div'); d.className = 'gpStep'; return d; });
+const head = (t, sub) => { const d = document.createElement('div'); d.innerHTML = `<div class="gpH">${t}</div><div class="gpSub">${sub}</div>`; return d; };
+const put = (k, ...els) => els.forEach(e => { if (e) secs[k].appendChild(e); });
+
+/* 1 · Cliente */
+const orders = document.createElement('div'); orders.id = 'gpOrders';
+orders.innerHTML = `<span>📂 Pedidos guardados:</span><select id="gpOrderSel"><option value="">(elige uno para cargarlo)</option></select><button type="button" id="gpOrderLoad">Cargar</button><button type="button" id="gpOrderDel" title="Borrar el pedido elegido">🗑</button>`;
+const card = document.createElement('div'); card.id = 'gpClientCard';
+card.innerHTML = `<div class="lg" id="gpCLogo">🏪</div><div class="tx"><b id="gpCName"></b><small id="gpCInfo"></small></div><button type="button" id="gpOptToggle">⚙ Qué datos poner</button>`;
+put(0, head('① ¿Para qué cliente es?', 'Sus datos, logo y colores se ponen solos. Si es un pedido de cada semana, cárgalo de "Pedidos guardados".'), orders, P.client, P.fut);
+if (P.client) { const info = $('#genClientInfo'); P.client.insertBefore(card, $('#genClientOpts')); if (info) info.style.display = 'none'; }
+
+/* 2 · Contenido */
+put(1, head('② ¿Qué diseños quieres?', 'Describe la idea, elige cómo quieres las propuestas y agrega tus fotos.'), P.enhance, P.quick, P.prompt, P.gvTitle, P.gvCards, P.gvMore, P.gvSel, P.phr);
+const sug = document.createElement('div'); sug.id = 'gpSugBox';
+sug.innerHTML = `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:12.5px">✨ Frases sugeridas</b><span class="muted" style="font-size:11.5px">marca las que quieras usar</span><span style="margin-left:auto;display:flex;gap:6px"><button type="button" id="gpSugMore">Otras</button><button type="button" id="gpSugUse" class="pri">Usar las marcadas</button><button type="button" id="gpSugClose">✕</button></span></div><div class="gpSugList" id="gpSugList"></div>`;
+put(1, sug, P.phrPics, P.varBox, P.gm1, P.gm2, P.texts, P.refs, P.bgs);
+if (P.phr) { const b = document.createElement('button'); b.type = 'button'; b.id = 'gpSuggest'; b.className = 'ai'; b.textContent = '✨ Sugerir frases'; b.title = 'La IA te propone frases vendedoras para este cliente'; const t = P.phr.querySelector('textarea'); P.phr.insertBefore(b, t); }
+
+/* 3 · Estilo */
+put(2, head('③ ¿Cómo se debe ver?', 'Logo fijo, estilo guardado o flyers de ejemplo para imitar. Todo es opcional.'), P.logo, P.styBox, P.style, P.stySave, P.elems);
+
+/* 4 · Generar */
+const sizes = document.createElement('div');
+const SZ_OPTS = [['cur', null, null, 'El tamaño de mi diseño'], ['vert', 1080, 1350, 'Post vertical 4:5'], ['sq', 1080, 1080, 'Post cuadrado'], ['story', 1080, 1920, 'Historia / Reel'], ['hor', 1920, 1080, 'Horizontal']];
+sizes.innerHTML = `<div style="font-size:12px;color:var(--muted);margin:6px 0 4px">Tamaños (puedes elegir varios: se hace cada propuesta en cada tamaño)</div><div id="gpSizes">${SZ_OPTS.map(o => `<label><input type="checkbox" data-gsz="${o[0]}" ${o[0] === 'cur' ? 'checked' : ''}> <span>${o[3]}<span class="muted" data-gszl="${o[0]}">${o[1] ? ' · ' + o[1] + '×' + o[2] : ''}</span></span></label>`).join('')}</div>`;
+const sum = document.createElement('div'); sum.id = 'gpSummary';
+const saveRow = document.createElement('div'); saveRow.className = 'row'; saveRow.innerHTML = `<button type="button" id="gpOrderSave">💾 Guardar este pedido para repetirlo</button>`;
+put(3, head('④ Revisa y genera', 'Confirma cuántos diseños salen y cuánto cuesta antes de gastar.'), P.nq, sizes, sum, saveRow, P.costP);
+
+/* armar */
+const frag = document.createDocumentFragment();
+frag.appendChild(bar); secs.forEach(s => frag.appendChild(s));
+const left = Array.from(body.children); /* lo que quede suelto va al paso 2 para no perder nada */
+body.appendChild(frag);
+left.forEach(e => { if (!secs.some(s => s.contains(e)) && e !== bar && !e.contains(bar)) secs[1].appendChild(e); });
+
+/* navegación */
+const nav = document.createElement('div'); nav.id = 'gpNav';
+nav.innerHTML = `<button type="button" id="gpPrev">‹ Atrás</button><button type="button" id="gpNext">Siguiente ›</button>`;
+foot.insertBefore(nav, foot.firstChild);
+let cur = 0;
+function go(i) { cur = Math.max(0, Math.min(3, i)); secs.forEach((s, k) => s.classList.toggle('on', k === cur)); bar.querySelectorAll('button').forEach((b, k) => { b.classList.toggle('on', k === cur); b.classList.toggle('done', k < cur); });
+  $('#gpPrev').style.visibility = cur ? '' : 'hidden'; $('#gpNext').style.display = cur < 3 ? '' : 'none'; body.scrollTop = 0; if (cur === 3) summary(); }
+bar.querySelectorAll('button').forEach(b => b.onclick = () => go(+b.dataset.gs));
+$('#gpPrev').onclick = () => go(cur - 1); $('#gpNext').onclick = () => go(cur + 1);
+go(0);
+const gGo = $('#genGo'); const _go = gGo.onclick;
+gGo.onclick = function (e) { if (!$('#genPrompt').value.trim()) { go(1); setTimeout(() => $('#genPrompt').focus(), 50); return T('Describe el diseño que quieres'); } return _go.call(this, e); };
+/* al abrir: empieza en el paso 1 si no hay cliente, si no en el 2 */
+new MutationObserver(() => { if (dlg.open) { go($('#genClient').value ? 1 : 0); clientCard(); summary(); } }).observe(dlg, { attributes: true, attributeFilter: ['open'] });
+
+/* ---------------- cliente compacto ---------------- */
+function clientCard() {
+  const id = $('#genClient').value; const b = id && typeof brandById === 'function' ? brandById(id) : null;
+  const opts = $('#genClientOpts');
+  if (!b) { card.style.display = 'none'; return; }
+  card.style.display = 'flex'; $('#gpCName').textContent = b.name || 'Cliente';
+  const lg = $('#gpCLogo'); if (b.logo) { lg.style.backgroundImage = `url('${b.logo}')`; lg.textContent = ''; } else { lg.style.backgroundImage = ''; lg.textContent = '🏪'; }
+  const info = $('#genClientInfo'); $('#gpCInfo').textContent = info ? info.textContent : '';
+  if (opts && !opts.dataset.gpShown) opts.style.display = 'none';
+}
+$('#gpOptToggle').onclick = () => { const o = $('#genClientOpts'); const show = o.style.display === 'none'; o.style.display = show ? 'flex' : 'none'; o.dataset.gpShown = show ? '1' : ''; };
+const infoEl = $('#genClientInfo'); if (infoEl) new MutationObserver(clientCard).observe(infoEl, { childList: true, characterData: true, subtree: true });
+$('#genClient').addEventListener('change', () => { setTimeout(() => { clientCard(); applyClientPrefs(); summary(); }, 60); });
+
+/* ---------------- tamaños ---------------- */
+function sizesSel() {
+  const out = []; document.querySelectorAll('#gpSizes [data-gsz]').forEach(c => { if (!c.checked) return; const o = SZ_OPTS.find(x => x[0] === c.dataset.gsz); const w = o[1] || W, h = o[2] || H; if (!out.some(z => z[0] === w && z[1] === h)) out.push([w, h, o[0] === 'cur' ? 'actual' : o[3]]); });
+  return out.length ? out : [[W, H, 'actual']];
+}
+window.genSizesSel = sizesSel;
+document.querySelectorAll('#gpSizes input').forEach(c => c.addEventListener('change', () => { if (typeof genCostUpd === 'function') genCostUpd(); summary(); }));
+
+/* ---------------- resumen ---------------- */
+function summary() {
+  { const l = document.querySelector('[data-gszl=cur]'); if (l) l.textContent = ' · ' + W + '×' + H; }
+  const n = +$('#genN').value || 1, q = $('#genQ').value, sz = sizesSel(); const tot = n * sz.length;
+  const price = (typeof IMG_PRICE !== 'undefined' && IMG_PRICE[q]) || 0.05;
+  const v = $('#genVar').value; const pl = $('#genPhrLines').value.split('\n').map(x => x.trim()).filter(Boolean);
+  const pair = v === 'phrases' && typeof genPhrFiles !== 'undefined' && genPhrFiles.length;
+  const nPairs = pair ? genPhrMap.filter(x => x >= 0).length : 0;
+  const cl = $('#genClient').value && typeof brandById === 'function' ? brandById($('#genClient').value) : null;
+  const mins = Math.max(1, Math.ceil(tot / 4) * 1);
+  const tipo = { free: 'varias versiones del mismo pedido', same: 'todas con el mismo pedido', custom: 'personalizadas', phrases: pair ? 'una frase y una foto por diseño' : 'una frase por diseño' }[v] || v;
+  const warn = [];
+  if (v === 'phrases' && !pl.length) warn.push('Escribe tus frases en el paso ② (una por renglón).');
+  if (pair && nPairs < Math.min(pl.length, 12)) warn.push(`${Math.min(pl.length, 12) - nPairs} frase(s) no tienen foto propia: usarán las fotos generales.`);
+  if (!$('#genPrompt').value.trim()) warn.push('Falta describir el diseño en el paso ②.');
+  sum.innerHTML = `Vas a generar <b>${tot} diseño${tot > 1 ? 's' : ''}</b> (${n} propuesta${n > 1 ? 's' : ''}${sz.length > 1 ? ' × ' + sz.length + ' tamaños' : ''}) · ${tipo}.<br>
+    Cliente: <b>${cl ? escH(cl.name) : 'sin cliente'}</b> · Tamaño${sz.length > 1 ? 's' : ''}: ${sz.map(z => z[0] + '×' + z[1]).join(', ')} · Calidad: ${escH($('#genQ').selectedOptions[0] ? $('#genQ').selectedOptions[0].textContent : q)}<br>
+    Costo aproximado: <b>$${(tot * price).toFixed(2)} USD</b> · Tiempo aproximado: <b>${mins === 1 ? '1 a 2 min' : mins + ' a ' + (mins * 2) + ' min'}</b>
+    ${warn.length ? '<br>' + warn.map(w => `<span class="warn">⚠ ${w}</span>`).join('<br>') : ''}`;
+  gGo.textContent = `✨ Generar ${tot} diseño${tot > 1 ? 's' : ''} · $${(tot * price).toFixed(2)}`;
+}
+window.genProSummary = summary;
+['genN', 'genQ', 'genPhrLines', 'genPrompt'].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener('input', summary); if (e) e.addEventListener('change', summary); });
+dlg.querySelectorAll('[data-gv]').forEach(b => b.addEventListener('click', () => setTimeout(summary, 30)));
+{ const pl = $('#genPhrPicList'); if (pl) new MutationObserver(summary).observe(pl, { childList: true }); }
+
+/* ---------------- preferencias por cliente ---------------- */
+function prefKeys() { return { genQ: $('#genQ').value, genN: $('#genN').value, logoPos: $('#genLogoPos').value, logoSize: $('#genLogoSize').value, logoBadge: $('#genLogoBadge').checked, sty: $('#genStySel') ? $('#genStySel').value : '', sizes: [...document.querySelectorAll('#gpSizes [data-gsz]')].filter(c => c.checked).map(c => c.dataset.gsz), gvar: $('#genVar').value, pair: typeof genPairMode !== 'undefined' ? genPairMode : false, mode: (document.querySelector('input[name=genMode]:checked') || {}).value }; }
+window.genProSaveClientPrefs = () => { const id = $('#genClient').value; if (id) lsSet('genPrefs:' + id, prefKeys()); };
+function setSel(id, v) { const e = document.getElementById(id); if (e && v != null && [...(e.options || [])].some(o => o.value === String(v))) { e.value = String(v); e.dispatchEvent(new Event('change')); } }
+function applyClientPrefs() {
+  const id = $('#genClient').value; if (!id) return; const p = lsGet('genPrefs:' + id, null); if (!p) return;
+  setSel('genQ', p.genQ); setSel('genLogoPos', p.logoPos); if (p.logoSize) { $('#genLogoSize').value = p.logoSize; $('#genLogoSize').dispatchEvent(new Event('input')); }
+  $('#genLogoBadge').checked = !!p.logoBadge; if (p.sty) setSel('genStySel', p.sty);
+  if (p.sizes) document.querySelectorAll('#gpSizes [data-gsz]').forEach(c => c.checked = p.sizes.includes(c.dataset.gsz));
+  if (p.mode) { const r = document.querySelector(`input[name=genMode][value="${p.mode}"]`); if (r) r.checked = true; }
+  if (typeof genCostUpd === 'function') genCostUpd();
+  T('Usé lo último que elegiste para ' + ((typeof brandById === 'function' && brandById(id) || {}).name || 'este cliente') + ' (calidad, logo, tamaños, estilo)', 3500);
+}
+
+/* ---------------- sugerir frases con IA ---------------- */
+let sugCache = [];
+async function suggest(more) {
+  if (typeof needKey === 'function' && needKey()) return;
+  const b = $('#gpSuggest'); b.disabled = true; b.textContent = '✨ Pensando…';
+  try {
+    const cl = $('#genClient').value && typeof brandById === 'function' ? brandById($('#genClient').value) : null;
+    const desc = $('#genPrompt').value.trim();
+    const have = $('#genPhrLines').value.split('\n').map(x => x.trim()).filter(Boolean);
+    const sys = 'Eres un copywriter mexicano experto en publicidad para negocios locales en redes sociales. Responde SOLO con frases, una por renglón, sin numerar, sin comillas, sin emojis, sin explicaciones.';
+    const user = `Escribe 12 frases cortas y vendedoras (máximo 6 palabras cada una), para títulos de flyers, en español de México, con buena ortografía y acentos.
+Negocio: ${cl ? cl.name : '(no especificado)'}${cl && cl.phrases ? '\nFrases que ya usa el negocio (para captar su tono): ' + cl.phrases.replace(/\n/g, ' | ') : ''}
+Idea del diseño: ${desc || '(promoción general)'}
+${have.length ? 'Ya tengo estas, NO las repitas: ' + have.join(' | ') : ''}${more && sugCache.length ? '\nTampoco repitas: ' + sugCache.join(' | ') : ''}
+Mezcla: antojo/beneficio, promoción, invitación a visitar, y frases con nombre del producto.`;
+    const out = await aiText(sys, user);
+    const list = String(out).split('\n').map(x => x.replace(/^\s*(?:[-•*]+|\d{1,2}[.)])\s+/, '').replace(/^["“”']|["“”']$/g, '').trim()).filter(x => x && x.length < 70).slice(0, 12);
+    if (!list.length) throw new Error('La IA no regresó frases. Intenta otra vez.');
+    sugCache = sugCache.concat(list);
+    $('#gpSugList').innerHTML = list.map((x, i) => `<label><input type="checkbox" data-sug="${i}" checked> <span>${escH(x)}</span></label>`).join('');
+    $('#gpSugList').dataset.list = JSON.stringify(list);
+    sug.style.display = 'block';
+  } catch (e) { if (typeof alertErr === 'function') alertErr(e); else T(String(e.message || e)); }
+  finally { b.disabled = false; b.textContent = '✨ Sugerir frases'; }
+}
+$('#gpSuggest') && ($('#gpSuggest').onclick = () => suggest(false));
+$('#gpSugMore').onclick = () => suggest(true);
+$('#gpSugClose').onclick = () => { sug.style.display = 'none'; };
+$('#gpSugUse').onclick = () => {
+  const list = JSON.parse($('#gpSugList').dataset.list || '[]'); const pick = [...document.querySelectorAll('#gpSugList [data-sug]')].filter(c => c.checked).map(c => list[+c.dataset.sug]);
+  if (!pick.length) return T('Marca al menos una frase');
+  const ta = $('#genPhrLines'); const have = ta.value.split('\n').map(x => x.trim()).filter(Boolean); const all = have.concat(pick.filter(x => !have.includes(x))).slice(0, 12);
+  ta.value = all.join('\n'); ta.dispatchEvent(new Event('input')); sug.style.display = 'none'; T(`✍️ ${all.length} frase(s) listas`);
+};
+
+/* ---------------- arrastrar fotos a las frases ---------------- */
+const plist = $('#genPhrPicList');
+if (plist) {
+  let dragFrom = null;
+  plist.addEventListener('dragstart', e => { const t = e.target.closest('[data-gpthumb]'); if (!t) return; dragFrom = +t.dataset.gpthumb; e.dataTransfer.setData('text/plain', 'gp'); e.dataTransfer.effectAllowed = 'move'; });
+  plist.addEventListener('dragover', e => { const r = e.target.closest('[data-gprow]'); if (!r) return; e.preventDefault(); plist.querySelectorAll('.gpOver').forEach(x => x.classList.remove('gpOver')); r.classList.add('gpOver'); });
+  plist.addEventListener('dragleave', e => { const r = e.target.closest('[data-gprow]'); if (r && !r.contains(e.relatedTarget)) r.classList.remove('gpOver'); });
+  plist.addEventListener('drop', e => {
+    const r = e.target.closest('[data-gprow]'); if (!r) return; e.preventDefault(); r.classList.remove('gpOver'); const to = +r.dataset.gprow;
+    const files = [...(e.dataTransfer.files || [])].filter(f => /^image\//.test(f.type));
+    if (files.length) { genPhrFiles.push(files[0]); genPhrMap[to] = genPhrFiles.length - 1; genPhrPicRender(); summary(); return; }
+    if (dragFrom != null && dragFrom !== to) { const a = genPhrMap[dragFrom]; genPhrMap[dragFrom] = genPhrMap[to]; genPhrMap[to] = a; dragFrom = null; genPhrPicRender(); }
+  });
+  plist.addEventListener('dragend', () => { dragFrom = null; plist.querySelectorAll('.gpOver').forEach(x => x.classList.remove('gpOver')); });
+}
+
+/* ---------------- pedidos guardados ---------------- */
+const fileToURL = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
+async function shrink(f) { try { if (typeof fileToDataURL === 'function') return await fileToDataURL(f, 1536); } catch (e) {} return fileToURL(f); }
+async function urlToFile(u, name) { const b = await (await fetch(u)).blob(); return new File([b], name || 'foto.png', { type: b.type || 'image/png' }); }
+async function filesOf(id) { const e = document.getElementById(id); const out = []; for (const f of [...(e && e.files || [])]) out.push({ n: f.name, u: await shrink(f) }); return out; }
+async function setFiles(id, list) { const e = document.getElementById(id); if (!e) return; const dt = new DataTransfer(); for (const x of list || []) dt.items.add(await urlToFile(x.u, x.n)); e.files = dt.files; e.dispatchEvent(new Event('change')); }
+async function ordersList() { try { const l = await idb.get('genOrders'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+async function ordersRender(sel) { const l = await ordersList(); const s = $('#gpOrderSel'); s.innerHTML = '<option value="">(elige uno para cargarlo)</option>' + l.map(o => `<option value="${o.id}">${escH(o.name)}${o.when ? ' · ' + new Date(o.when).toLocaleDateString() : ''}</option>`).join(''); if (sel) s.value = sel; }
+$('#gpOrderSave').onclick = async () => {
+  const cl = $('#genClient').value && typeof brandById === 'function' ? brandById($('#genClient').value) : null;
+  const name = prompt('Nombre para este pedido (ej: Promos semanales Pastorcito):', (cl ? cl.name + ' · ' : '') + ($('#genPrompt').value.trim().slice(0, 30) || 'Mi pedido')); if (!name) return;
+  if (typeof busy === 'function') busy('Guardando el pedido…');
+  try {
+    const o = { id: 'o' + Date.now(), name: name.slice(0, 60), when: Date.now(), client: $('#genClient').value, branch: $('#genBranch') ? $('#genBranch').value : '', prompt: $('#genPrompt').value, texts: $('#genTexts').value, mode: (document.querySelector('input[name=genMode]:checked') || {}).value,
+      gvar: $('#genVar').value, pair: typeof genPairMode !== 'undefined' ? genPairMode : false, phrases: $('#genPhrLines').value, varLines: $('#genVarLines').value, prefs: prefKeys(),
+      refs: await filesOf('genRefs'), bgs: await filesOf('genBgs'), elems: await filesOf('genElems'), style: await filesOf('genStyle'),
+      pairs: typeof genPhrFiles !== 'undefined' ? await Promise.all(genPhrFiles.map(async f => ({ n: f.name, u: await shrink(f) }))) : [], pairMap: typeof genPhrMap !== 'undefined' ? genPhrMap.slice() : [] };
+    const l = await ordersList(); l.unshift(o); await idb.set('genOrders', l.slice(0, 40)); await ordersRender(o.id); T('💾 Pedido guardado. Lo encuentras en el paso ① → Pedidos guardados', 5000);
+  } catch (e) { if (typeof alertErr === 'function') alertErr(e); } finally { if (typeof busy === 'function') busy(); }
+};
+$('#gpOrderLoad').onclick = async () => {
+  const id = $('#gpOrderSel').value; if (!id) return T('Elige un pedido'); const o = (await ordersList()).find(x => x.id === id); if (!o) return;
+  if (typeof busy === 'function') busy('Cargando el pedido…');
+  try {
+    if (o.client) { $('#genClient').value = o.client; if (typeof genClientApply === 'function') await genClientApply(); }
+    if (o.branch && $('#genBranch')) { $('#genBranch').value = o.branch; $('#genBranch').dispatchEvent(new Event('change')); }
+    $('#genPrompt').value = o.prompt || ''; $('#genTexts').value = o.texts || '';
+    if (o.mode) { const r = document.querySelector(`input[name=genMode][value="${o.mode}"]`); if (r) r.checked = true; }
+    const card = dlg.querySelector(`[data-gv="${o.pair ? 'pairs' : o.gvar}"]`); if (card) card.click();
+    $('#genPhrLines').value = o.phrases || ''; $('#genVarLines').value = o.varLines || '';
+    await setFiles('genRefs', o.refs); await setFiles('genBgs', o.bgs); await setFiles('genElems', o.elems); await setFiles('genStyle', o.style);
+    if (typeof genPhrFiles !== 'undefined') { genPhrFiles.length = 0; for (const x of o.pairs || []) genPhrFiles.push(await urlToFile(x.u, x.n)); genPhrMap.length = 0; (o.pairMap || []).forEach(v => genPhrMap.push(v)); }
+    $('#genPhrLines').dispatchEvent(new Event('input'));
+    if (o.prefs) { const p = o.prefs; setSel('genQ', p.genQ); setSel('genN', p.genN); setSel('genLogoPos', p.logoPos); if (p.sty) setSel('genStySel', p.sty); if (p.sizes) document.querySelectorAll('#gpSizes [data-gsz]').forEach(c => c.checked = p.sizes.includes(c.dataset.gsz)); }
+    if (typeof genVarShow === 'function') genVarShow(); if (typeof genPhrPicRender === 'function') genPhrPicRender(); if (typeof genCostUpd === 'function') genCostUpd();
+    go(3); T('📂 Pedido cargado: revisa y genera', 4000);
+  } catch (e) { if (typeof alertErr === 'function') alertErr(e); } finally { if (typeof busy === 'function') busy(); }
+};
+$('#gpOrderDel').onclick = async () => { const id = $('#gpOrderSel').value; if (!id) return; if (!confirm('¿Borrar este pedido guardado?')) return; const l = (await ordersList()).filter(x => x.id !== id); await idb.set('genOrders', l); ordersRender(); };
+ordersRender();
+
+window.dcGenPro = { go, summary, sizesSel };
+})();
