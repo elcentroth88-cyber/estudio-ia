@@ -197,21 +197,21 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     { id: 'u2Sizes', label: 'Tamaños', items: ['bResize', 'bAllSizes', ['h', 'Presentar al cliente'], 'bMockup'] }
   ];
   var TOOL_GROUPS = [
-    ['Agregar', ['tText', 'tTexts', 'tImg', 'tSlot', 'tShapes', 'tRect', 'tPill', 'tCircle']],
+    ['Agregar', ['tText', 'tTexts', 'tImg', 'tSlot', 'tShapes', 'tStickers', 'tRect', 'tPill', 'tCircle']],
     ['Editar foto', ['tCut', 'aBg', 'tWand', 'tAdj', 'tBrush', 'tPen']],
     ['Estilo', ['tFx', 'tCollage', 't3d', 'tAnim', 'tBrand']]
   ];
   var AI_IDS = [['Crear con IA', ['aDesign', 'aLetters', 'aElem', 'aBatch']], ['Arreglar fotos con IA', ['aEdit', 'aZone', 'aErase']], ['Más', ['aHist', 'aGpt']]];
   var AI_DESC = { aDesign: 'Flyer completo con tus datos, fotos y cliente', aLetters: 'Título con letras artísticas sin fondo', aElem: 'Un elemento suelto en PNG (sin fondo)', aBatch: 'Muchos diseños a partir de una plantilla', aEdit: 'Pídele un cambio a la foto seleccionada', aZone: 'Encierra un error y la IA lo corrige', aErase: 'Pinta encima de lo que quieres quitar', aHist: 'Todas las imágenes que te ha hecho la IA', aGpt: 'Arma el pedido para pegarlo en ChatGPT' };
-  var TOOL_ICON = { tText: 'type', tTexts: 'heading', tImg: 'image', tSlot: 'square-dashed', tShapes: 'shapes', tRect: 'square', tPill: 'rectangle-horizontal', tCircle: 'circle', tCut: 'scissors', aBg: 'eraser', tWand: 'wand', tAdj: 'sliders-horizontal', tBrush: 'brush', tPen: 'pen-tool', tFx: 'blend', tCollage: 'layout-grid', t3d: 'box', tAnim: 'clapperboard', tBrand: 'palette', aDesign: 'wand-sparkles', aLetters: 'a-large-small', aElem: 'puzzle', aBatch: 'layers', aEdit: 'image-up', aZone: 'bandage', aErase: 'eraser', aHist: 'history', aGpt: 'clipboard-list' };
+  var TOOL_ICON = { tText: 'type', tTexts: 'heading', tImg: 'image', tSlot: 'square-dashed', tShapes: 'shapes', tStickers: 'smile-plus', tRect: 'square', tPill: 'rectangle-horizontal', tCircle: 'circle', tCut: 'scissors', aBg: 'eraser', tWand: 'wand', tAdj: 'sliders-horizontal', tBrush: 'brush', tPen: 'pen-tool', tFx: 'blend', tCollage: 'layout-grid', t3d: 'box', tAnim: 'clapperboard', tBrand: 'palette', aDesign: 'wand-sparkles', aLetters: 'a-large-small', aElem: 'puzzle', aBatch: 'layers', aEdit: 'image-up', aZone: 'bandage', aErase: 'eraser', aHist: 'history', aGpt: 'clipboard-list' };
   var KW = {
-    'ret-heal': 'manchas granos imperfecciones acne barros espinillas', 'ret-skin': 'piel suavizar cara rostro', 'ret-beauty': 'embellecer belleza cara retoque maquillaje', 'ret-fix': 'corregir foto luz color mejorar',
+    'ret-heal': 'manchas granos imperfecciones acne barros espinillas', 'ret-zones': 'zona zonas pincel local dientes ojos ojeras labios rubor brillos belleza parte', 'ret-skin': 'piel suavizar cara rostro', 'ret-beauty': 'embellecer belleza cara retoque maquillaje', 'ret-fix': 'corregir foto luz color mejorar',
     'dev-open': 'revelado lightroom camera raw color luz exposicion contraste curvas hsl presets maple filtro', aDesign: 'diseño completo flyer ia cliente sucursal generar', tCut: 'recortar persona quitar fondo silueta',
     aBg: 'quitar fondo gratis png transparente', tCollage: 'collage fotos mosaico varias', bAllSizes: 'todos tamaños redes historia post reel', bMockup: 'mockup celular espectacular lona presentar', tBrand: 'marcas cliente logo colores sucursal datos',
     bSerie: 'serie excel lote muchos', 'img-eraser': 'borrador borrar goma', aErase: 'borrar objetos quitar cosas', upscale: 'resolucion calidad mejorar hd nitidez', tFx: 'degradado efectos gradiente', tTexts: 'textos plantillas titulos frases',
     aLetters: 'letras artisticas titulo 3d neon dorado', aHist: 'historial imagenes ia anteriores', bUndo: 'deshacer atras', bRedo: 'rehacer', bTpl: 'plantillas', bDownload: 'descargar exportar png jpg pdf guardar imagen', bSettings: 'ajustes clave api configuracion openai',
     bUpdates: 'actualizar actualizaciones version', bNew: 'nuevo diseño tamaño lienzo', bDesigns: 'mis diseños abrir guardados', bSave: 'guardar', bResize: 'tamaño cambiar medidas', tSlot: 'espacio imagen marco foto', tShapes: 'elementos formas iconos figuras',
-    tWand: 'varita seleccionar color', tAdj: 'capa de ajuste brillo', tPen: 'pluma trazo vector recorte', tBrush: 'pincel dibujar', t3d: '3d extrusion', tAnim: 'animar animacion video gif', aEdit: 'editar imagen ia cambiar', aZone: 'corregir zona error', crop: 'recortar foto encuadre',
+    tWand: 'varita seleccionar color', tStickers: 'stickers emojis redes sociales facebook whatsapp instagram tiktok youtube iconos caritas', tAdj: 'capa de ajuste brillo', tPen: 'pluma trazo vector recorte', tBrush: 'pincel dibujar', t3d: '3d extrusion', tAnim: 'animar animacion video gif', aEdit: 'editar imagen ia cambiar', aZone: 'corregir zona error', crop: 'recortar foto encuadre',
     'img-rmbg': 'quitar fondo ia', 'img-rmbg-free': 'quitar fondo gratis', bChat: 'chat ia pedir cambios', bBatchFolder: 'lote carpeta fotos texto'
   };
 
@@ -479,7 +479,13 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
         B('smile-plus', 'Suavizar piel', 'Gratis', function () { act('ret-skin'); }),
         B('bandage', 'Quitar manchas', 'Gratis: clic en cada mancha', function () { act('ret-heal'); }),
         B('sparkles', 'Embellecer con IA', '', function () { act('ret-beauty'); }),
-        B('aperture', 'Corregir foto con IA', '', function () { act('ret-fix'); })]); }));
+        B('aperture', 'Corregir foto con IA', '', function () { act('ret-fix'); }),
+        B('smile-plus', 'Blanquear dientes', 'Pincel gratis', function () { window.devZone && devZone('teeth', o); }),
+        B('aperture', 'Iluminar ojos', 'Pincel gratis', function () { window.devZone && devZone('eyes', o); }),
+        B('smile-plus', 'Quitar ojeras', 'Pincel gratis', function () { window.devZone && devZone('bags', o); }),
+        B('smile-plus', 'Labios / Rubor', 'Pincel gratis', function () { window.devZone && devZone('lips', o); }),
+        B('sparkles', 'Quitar brillos', 'Pincel gratis', function () { window.devZone && devZone('shine', o); }),
+        B('sliders-horizontal', 'Ajustes por zona…', 'Color y luz solo en una parte', function () { window.devZone && devZone(null, o); })]); }));
       list.push(B('eraser', 'Quitar fondo', 'Quitar fondo gratis', function () { act('img-rmbg-free'); }));
       list.push(B('scissors', 'Recortar', 'Recortar persona u objeto', function () { act('recortar'); }));
       list.push(SEC('crop', '', 'crop', 'Recortar y encuadrar'));
