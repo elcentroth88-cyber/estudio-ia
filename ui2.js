@@ -166,6 +166,23 @@ body.ui2 #props button.ai{background:#8b5cf614!important;color:#d9ccff!important
 #u2PalList .u2r em{font-style:normal;font-size:10.5px;color:var(--muted);background:#ffffff0c;border-radius:6px;padding:2px 7px;flex-shrink:0}
 #u2PalList .u2none{padding:22px;text-align:center;color:var(--muted)}
 #u2PalFoot{display:flex;gap:14px;padding:8px 14px;border-top:1px solid #ffffff10;color:var(--muted);font-size:11px}
+/* secciones del panel (como Canva) */
+#props .u2secMenu{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+#props .u2secBtn{display:flex!important;align-items:center;gap:12px;width:100%;text-align:left;background:#ffffff05!important;border:1px solid #ffffff0d!important;border-radius:12px!important;padding:10px 12px!important;color:var(--txt)!important;white-space:normal}
+#props .u2secBtn:hover{background:#ffffff0c!important;border-color:#ffffff1c!important}
+#props .u2secBtn .u2si{display:flex;width:36px;height:36px;border-radius:10px;align-items:center;justify-content:center;background:#ffd23f14;color:var(--acc);flex-shrink:0}
+#props .u2secBtn.ia .u2si{background:#8b5cf61f;color:#c4b5fd}
+#props .u2secBtn b{display:block;font-size:13px;font-weight:600}
+#props .u2secBtn small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px;line-height:1.3}
+#props .u2secBtn .u2chev{margin-left:auto;color:var(--muted)}
+#props .u2back{display:flex!important;align-items:center;gap:8px;width:100%;background:none!important;border:0!important;padding:4px 2px 10px!important;color:var(--txt)!important;font-size:14px;font-weight:700;border-bottom:1px solid var(--line)!important;border-radius:0!important;margin-bottom:10px;text-align:left}
+#props .u2back .u2svg{color:var(--muted)}
+#props .u2back:hover .u2svg{color:var(--acc)}
+#props .u2sec{display:none}
+#props .u2sec.show{display:block}
+#props .u2secNav{display:flex;gap:4px;overflow-x:auto;margin:-2px 0 10px;padding-bottom:4px}
+#props .u2secNav button{flex:0 0 auto;font-size:11.5px;padding:5px 10px!important;border-radius:20px!important;background:#ffffff08!important;border:1px solid #ffffff10!important;color:var(--muted)!important}
+#props .u2secNav button.on{background:#ffd23f1f!important;color:var(--acc)!important;border-color:#ffd23f55!important}
 /* páginas en tira delgada */
 body.ui2:not(.mob) #pages{display:flex;align-items:center;border-radius:12px!important}
 body.ui2:not(.mob) #pages .pgH{flex:0 0 auto;flex-direction:column;align-items:flex-start;gap:0;padding:4px 6px 4px 10px;border-right:1px solid #ffffff10}
@@ -319,11 +336,112 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     if (t !== 'props') { var lt = document.querySelector('.ltabs [data-t="' + t + '"]'); if (lt) lt.click(); }
   }
   /* ---- secciones plegables ---- */
+  /* ================= secciones del panel ================= */
+  var SECS = {
+    edit: ['Ajustar foto', 'sliders-horizontal', 'Luz, color, Revelado y retoque'],
+    text: ['Texto y fuente', 'type', 'Escribir, fuente, cursiva, curva'],
+    styles: ['Estilos de texto', 'heading', 'Dorado 3D, blanco 3D, rojo borde…'],
+    color: ['Color y contorno', 'palette', 'Relleno, degradado, borde'],
+    tools: ['Herramientas', 'wand-sparkles', 'Quitar fondo, borrador, IA, vectorizar', 'ia'],
+    crop: ['Recortar y encuadrar', 'crop', 'Llenar, encajar, recortar, voltear, cambiar'],
+    fx: ['Efectos y sombra', 'blend', 'Efectos, sombra, opacidad, fusión'],
+    anim: ['Animar', 'clapperboard', 'Animación para video o GIF'],
+    pos: ['Posición y capa', 'layers', 'Giro, alinear, orden, duplicar, nombre'],
+    serie: ['Diseños en serie', 'layout-grid', 'Campo para llenar desde Excel'],
+    more: ['Más opciones', 'sliders-horizontal', 'Otros ajustes de este elemento']
+  };
+  var SEC_ORDER = ['edit', 'text', 'styles', 'color', 'tools', 'crop', 'fx', 'anim', 'pos', 'serie', 'more'];
+  var SEC_RULES = [
+    [/nombre de la capa|^\s*↻? ?giro|alinear al lienzo|^orden$|al frente|duplicar.*eliminar|bloquear/, 'pos'],
+    [/para disenos en serie/, 'serie'],
+    [/^relleno|^borde|^contorno|^esquinas redondas/, 'color'],
+    [/animacion/, 'anim'],
+    [/opacidad|modo de fusion|trazo y efectos|efectos de foto|^sombra|activar sombra|efectos \(como canva\)|efectos rapidos|neon/, 'fx'],
+    [/estilos rapidos|dorado 3d/, 'styles'],
+    [/ajustar al lienzo|^recortar|voltear horizontal|cambiar imagen|poner imagen/, 'crop'],
+    [/color y luz|ajustes pro|revelado|retoque|editar la imagen|auto mejorar/, 'edit'],
+    [/separar en capas|vectorizar|editar con ia|quitar fondo|borrador|corregir zona|mejorar resolucion|solo textos editables/, 'tools'],
+    [/^texto|^fuente|cursiva|^curva/, 'text']
+  ];
+  var curSec = null, secObj = null, secBusy = false;
+  function secOf(el) {
+    if (el.classList.contains('rotBox')) return 'pos';
+    var t = norm(clean(el.textContent)).trim();
+    for (var i = 0; i < SEC_RULES.length; i++) if (SEC_RULES[i][0].test(t)) return SEC_RULES[i][1];
+    return null;
+  }
+  function secProcess() {
+    var pr = byId('props'), c = cv(); if (!on || !pr || secBusy) return;
+    if (pr.querySelector(':scope>.u2secRoot')) return;
+    var o = c && c.getActiveObject();
+    if (!o || o.type === 'activeSelection') { secObj = null; return; }
+    var kids = Array.prototype.slice.call(pr.children); if (kids.length < 6) return;
+    var head = kids[0].tagName === 'H3' ? kids[0] : null;
+    var groups = {}, prevHeading = null;
+    kids.forEach(function (el) {
+      if (el === head) return;
+      if (el.tagName === 'HR') { (groups.pos = groups.pos || []).push(el); el.style.display = 'none'; return; }
+      var sc = secOf(el);
+      var isHeading = el.classList.contains('muted') && el.tagName === 'DIV';
+      if (!sc && prevHeading) sc = prevHeading;
+      if (!sc) sc = 'more';
+      prevHeading = isHeading ? sc : null;
+      (groups[sc] = groups[sc] || []).push(el);
+    });
+    var ids = SEC_ORDER.filter(function (k) { return groups[k] && groups[k].some(function (e) { return e.style.display !== 'none'; }); });
+    if (ids.length < 3) return;
+    secBusy = true;
+    if (secObj !== o) { curSec = pendingSec && ids.indexOf(pendingSec) >= 0 ? pendingSec : (curSec && ids.indexOf(curSec) >= 0 && secObj && secObj.type === o.type ? curSec : null); secObj = o; }
+    pendingSec = null;
+    if (curSec && ids.indexOf(curSec) < 0) curSec = null;
+    var root = document.createElement('div'); root.className = 'u2secRoot';
+    if (head) root.appendChild(head);
+    var menu = document.createElement('div'); menu.className = 'u2secMenu';
+    var view = document.createElement('div'); view.className = 'u2secView';
+    var back = document.createElement('button'); back.type = 'button'; back.className = 'u2back';
+    var nav = document.createElement('div'); nav.className = 'u2secNav';
+    view.appendChild(back); view.appendChild(nav);
+    ids.forEach(function (k) {
+      var m = SECS[k];
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'u2secBtn' + (m[3] ? ' ' + m[3] : ''); b.dataset.sec = k;
+      b.innerHTML = '<span class="u2si">' + ic(m[1], 18) + '</span><span><b>' + m[0] + '</b><small>' + m[2] + '</small></span><span class="u2chev">' + ic('chevron-down', 16).replace('<svg', '<svg style="transform:rotate(-90deg)"') + '</span>';
+      b.onclick = function () { showSec(k); };
+      menu.appendChild(b);
+      var n = document.createElement('button'); n.type = 'button'; n.textContent = m[0]; n.dataset.sec = k; n.onclick = function () { showSec(k); }; nav.appendChild(n);
+      var sec = document.createElement('div'); sec.className = 'u2sec'; sec.dataset.sec = k;
+      groups[k].forEach(function (e) { sec.appendChild(e); });
+      view.appendChild(sec);
+    });
+    back.onclick = function () { showSec(null); };
+    root.appendChild(menu); root.appendChild(view);
+    /* lo que no se movió (por si acaso) también va a "Más" */
+    pr.appendChild(root);
+    showSec(curSec, true);
+    secBusy = false;
+  }
+  var pendingSec = null;
+  function showSec(k, keepScroll) {
+    var pr = byId('props'); if (!pr) return; var root = pr.querySelector('.u2secRoot');
+    curSec = k;
+    if (!root) return;
+    var menu = root.querySelector('.u2secMenu'), view = root.querySelector('.u2secView');
+    menu.style.display = k ? 'none' : ''; view.style.display = k ? '' : 'none';
+    root.querySelectorAll('.u2sec').forEach(function (s) { s.classList.toggle('show', s.dataset.sec === k); });
+    root.querySelectorAll('.u2secNav button').forEach(function (b) { b.classList.toggle('on', b.dataset.sec === k); });
+    if (k) root.querySelector('.u2back').innerHTML = ic('chevron-down', 18).replace('<svg', '<svg style="transform:rotate(90deg)"') + '<span>' + SECS[k][0] + '</span>';
+    if (!keepScroll) pr.scrollTop = 0;
+  }
+  function openSec(k) {
+    setTab('props');
+    var pr = byId('props'), root = pr && pr.querySelector('.u2secRoot');
+    if (root && root.querySelector('.u2sec[data-sec="' + k + '"]')) showSec(k);
+    else { pendingSec = k; curSec = k; }
+  }
   var FS_DEFAULT_CLOSED = /diseños en serie|sombra|trazo y efectos|efectos de foto|recortar|ajustar al lienzo/i;
   function fsProcess() {
-    if (!on) return; var st = lsGet('dc.u2fs', {});
+    if (!on) return; secProcess(); var st = lsGet('dc.u2fs', {});
     document.querySelectorAll('#props fieldset').forEach(function (fs) {
-      var lg = fs.querySelector(':scope>legend'); if (!lg || fs.classList.contains('u2fs')) return;
+      var lg = fs.querySelector(':scope>legend'); if (!lg || fs.classList.contains('u2fs') || fs.closest('.u2sec')) return;
       var key = clean(lg.textContent).slice(0, 40); if (!key) return;
       fs.classList.add('u2fs');
       var closed = (key in st) ? st[key] : FS_DEFAULT_CLOSED.test(key);
@@ -352,27 +470,34 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     var c = cv(), list = [];
     var common = [null, B('copy', '', 'Duplicar', function () { act('dup'); }), B(o.lockedLayer ? 'lock-open' : 'lock', '', o.lockedLayer ? 'Desbloquear' : 'Bloquear', function () { act('lock'); }), B('trash-2', '', 'Eliminar (Supr)', function () { act('delete'); })];
     if (o.type === 'activeSelection') return [B('group', 'Agrupar', 'Agrupar (Ctrl+G)', function () { act('group'); }), null, B('copy', '', 'Duplicar', function () { act('dup'); }), B('trash-2', '', 'Eliminar', function () { act('delete'); })];
-    if (o.type === 'group') list.push(B('ungroup', 'Desagrupar', 'Desagrupar (Ctrl+Shift+G)', function () { act('ungroup'); }));
+    var SEC = function (icon, label, k, title) { return B(icon, label, title || label, function () { openSec(k); }); };
+    if (o.type === 'group') { list.push(B('ungroup', 'Desagrupar', 'Desagrupar (Ctrl+Shift+G)', function () { act('ungroup'); })); list.push(SEC('blend', 'Efectos', 'fx')); }
     else if (typeof isImg === 'function' && isImg(o)) {
+      list.push(SEC('sliders-horizontal', 'Editar', 'edit', 'Luz, color y retoque'));
       list.push(B('aperture', 'Revelado', 'Revelado profesional tipo Lightroom', function () { act('dev-open'); }, 'u2acc'));
       list.push(B('smile-plus', 'Retoque ▾', 'Retoque de fotos', function (btn) { ctxMenu(btn, [
         B('smile-plus', 'Suavizar piel', 'Gratis', function () { act('ret-skin'); }),
         B('bandage', 'Quitar manchas', 'Gratis: clic en cada mancha', function () { act('ret-heal'); }),
         B('sparkles', 'Embellecer con IA', '', function () { act('ret-beauty'); }),
         B('aperture', 'Corregir foto con IA', '', function () { act('ret-fix'); })]); }));
-      list.push(B('scissors', 'Recortar', 'Recortar persona u objeto', function () { act('recortar'); }));
       list.push(B('eraser', 'Quitar fondo', 'Quitar fondo gratis', function () { act('img-rmbg-free'); }));
-      list.push(B('wand-sparkles', 'IA', 'Editar la foto con IA', function () { act('img-edit'); }, 'u2ai'));
-      list.push(B('crop', '', 'Recortar encuadre', function () { act('crop'); }));
+      list.push(B('scissors', 'Recortar', 'Recortar persona u objeto', function () { act('recortar'); }));
+      list.push(SEC('crop', '', 'crop', 'Recortar y encuadrar'));
+      list.push(SEC('wand-sparkles', '', 'tools', 'Herramientas: borrador, IA, vectorizar…'));
+      list.push(SEC('blend', 'Efectos', 'fx'));
     } else if (typeof isText === 'function' && isText(o)) {
       list.push(B('pencil', 'Editar texto', 'Escribir en el texto', function () { try { o.enterEditing && o.enterEditing(); o.selectAll && o.selectAll(); c.requestRenderAll(); } catch (e) {} }));
-      list.push(B('heading', 'Estilos', 'Textos prediseñados', function () { var t = byId('tTexts'); if (t) t.click(); }));
-      list.push(B('blend', 'Efectos', 'Degradados y efectos', function () { var t = byId('tFx'); if (t) t.click(); }));
+      list.push(SEC('type', 'Fuente', 'text', 'Texto y fuente'));
+      list.push(SEC('heading', 'Estilos', 'styles', 'Estilos de texto'));
+      list.push(SEC('palette', 'Color', 'color', 'Color y contorno'));
+      list.push(SEC('blend', 'Efectos', 'fx'));
       list.push(B('a-large-small', 'Letras IA', 'Título con letras artísticas', function () { var t = byId('aLetters'); if (t) t.click(); }, 'u2ai'));
     } else {
-      list.push(B('blend', 'Efectos', 'Degradados y efectos', function () { var t = byId('tFx'); if (t) t.click(); }));
+      list.push(SEC('palette', 'Color', 'color', 'Color y contorno'));
+      list.push(SEC('blend', 'Efectos', 'fx'));
     }
-    list.push(B('sliders-horizontal', '', 'Todas las propiedades', function () { setTab('props'); }));
+    list.push(SEC('clapperboard', '', 'anim', 'Animar'));
+    list.push(SEC('layers', 'Posición', 'pos', 'Giro, alinear, orden'));
     return list.concat(common);
   }
   function ctxBuild() {
