@@ -46,7 +46,8 @@ function pick(i) {
   const r = q(`.rw[data-i="${i}"]`), id = r.querySelector('[data-d]').value, it = bank.find(x => x.id === id);
   if (it) { const t = r.querySelector('[data-t]'); if (!t.value) t.value = `${DAYS[i].toUpperCase()} DE ${String(it.name || 'PLATILLO').toUpperCase()}`; const p = r.querySelector('[data-p]'); if (it.price) p.value = it.price; }
 }
-q('#wkFill').onclick = () => { const ds = dishes(); if (!ds.length) return T('Primero agrega platillos al banco'); q('#wkRows').querySelectorAll('.rw').forEach((r, i) => { const it = ds[i % ds.length]; r.querySelector('[data-d]').value = it.id; r.querySelector('[data-t]').value = ''; r.querySelector('[data-p]').value = ''; pick(i); }); };
+const DN = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
+q('#wkFill').onclick = () => { const ds = dishes(); if (!ds.length) return T('Primero agrega platillos al banco'); const free = ds.filter(x => !x.day); let fi = 0; q('#wkRows').querySelectorAll('.rw').forEach((r, i) => { const byDay = ds.find(x => x.day === DN[i]); const it = byDay || (free.length ? free[fi++ % free.length] : ds[i % ds.length]); r.querySelector('[data-d]').value = it.id; r.querySelector('[data-t]').value = ''; r.querySelector('[data-p]').value = ''; pick(i); }); };
 q('#wkCli').onchange = () => { store.set('genClient', q('#wkCli').value); rows(); };
 q('#wkClose').onclick = () => dlg.close();
 q('#wkBank').onclick = () => document.getElementById('bBank').click();

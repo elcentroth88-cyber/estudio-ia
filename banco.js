@@ -52,7 +52,7 @@ async function thumbOf(u) { const im = await loadImg(u), c = document.createElem
 function visible() { const cid = q('#bkCli').value, s = q('#bkSearch').value.trim().toLowerCase(); return items.filter(i => (!cid || i.brandId === cid) && (!s || (i.name || '').toLowerCase().includes(s))); }
 function render() {
   const v = visible();
-  q('#bkGrid').innerHTML = v.map(i => `<div class="cd${sel.has(i.id) ? ' on' : ''}" data-id="${i.id}"><input type="checkbox" class="ck" ${sel.has(i.id) ? 'checked' : ''}><button type="button" class="x" data-x="${i.id}" title="Borrar">✕</button><img src="${i.thumb}" data-s="${i.id}"><input type="text" data-n="${i.id}" placeholder="Nombre" value="${esc(i.name)}"><input type="text" data-p="${i.id}" placeholder="Precio" value="${esc(i.price)}"></div>`).join('') || '<div class="muted" style="grid-column:1/-1;font-size:12px">Aún no hay platillos. Agrega fotos arriba.</div>';
+  q('#bkGrid').innerHTML = v.map(i => `<div class="cd${sel.has(i.id) ? ' on' : ''}" data-id="${i.id}"><input type="checkbox" class="ck" ${sel.has(i.id) ? 'checked' : ''}><button type="button" class="x" data-x="${i.id}" title="Borrar">✕</button><img src="${i.thumb}" data-s="${i.id}"><div class="muted" style="font-size:10px">${i.day ? '📅 ' + esc(i.day) : ''}</div><input type="text" data-n="${i.id}" placeholder="Nombre" value="${esc(i.name)}"><input type="text" data-p="${i.id}" placeholder="Precio" value="${esc(i.price)}"></div>`).join('') || '<div class="muted" style="grid-column:1/-1;font-size:12px">Aún no hay platillos. Agrega fotos arriba.</div>';
   q('#bkInfo').textContent = `${v.length} platillo${v.length === 1 ? '' : 's'} · ${sel.size} marcado${sel.size === 1 ? '' : 's'}`;
   const tog = id => { sel.has(id) ? sel.delete(id) : sel.add(id); render(); };
   q('#bkGrid').querySelectorAll('[data-s]').forEach(e => e.onclick = () => tog(e.dataset.s));
@@ -61,13 +61,13 @@ function render() {
   q('#bkGrid').querySelectorAll('[data-p]').forEach(e => e.onchange = async () => { const i = items.find(x => x.id === e.dataset.p); if (i) { i.price = e.value.slice(0, 12); await save(); } });
   q('#bkGrid').querySelectorAll('[data-x]').forEach(e => e.onclick = async () => { items = items.filter(x => x.id !== e.dataset.x); sel.delete(e.dataset.x); await save(); render(); });
 }
-async function addOne(u, name, cut) {
+async function addOne(u, name, cut, extra) {
   let png = u; if (cut) { const blob = await (await fetch(u)).blob(); png = await trimAlpha(await readFileAsDataURL(await cutoutBlob(blob))); }
-  items.unshift({ id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), brandId: q('#bkCli').value || '', name, price: '', u: png, thumb: await thumbOf(png), cut: !!cut, t: Date.now() });
+  items.unshift({ id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), brandId: (extra && extra.brandId) || q('#bkCli').value || '', name, price: (extra && extra.price) || '', day: (extra && extra.day) || '', u: png, thumb: await thumbOf(png), cut: !!cut, t: Date.now() });
 }
 q('#bkFiles').onchange = async e => {
   const fs = [...e.target.files].slice(0, 30); if (!fs.length) return; const cut = q('#bkCut').checked;
-  try { let n = 0; for (const f of fs) { busy(`${cut ? 'Recortando' : 'Guardando'} ${++n} de ${fs.length}…`); const u = await fileToDataURL(f, 1400); await addOne(u, f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 30), cut); } await save(); busy(); T(fs.length + ' platillo(s) guardados en el banco'); }
+  try { let n = 0; for (const f of fs) { busy(`${cut ? 'Recortando' : 'Guardando'} ${++n} de ${fs.length}…`); const u = await fileToDataURL(f, 1400); const pn = window.parseFileName ? window.parseFileName(f.name) : { name: f.name.replace(/\.[^.]+$/, '') }; await addOne(u, (pn.name || (pn.generic ? 'Platillo' : '')).slice(0, 30), cut, pn); } await save(); busy(); T(fs.length + ' platillo(s) guardados en el banco'); }
   catch (err) { busy(); alertErr(err); } e.target.value = ''; render();
 };
 q('#bkFromCanvas').onclick = async () => {

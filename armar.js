@@ -67,7 +67,9 @@ function renderList() {
 q('#arFiles').onchange = async e => {
   const fs = [...e.target.files].slice(0, 7 - ARM.photos.length); if (e.target.files.length > fs.length) T('Máximo 7 fotos');
   busy('Cargando fotos…');
-  try { for (const f of fs) { const u = await fileToDataURL(f, 1800); ARM.photos.push({ u, name: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 30), price: '', cut: null }); } }
+  try { let nPr = 0, brId = ''; for (const f of fs) { const u = await fileToDataURL(f, 1800); const pn = window.parseFileName ? window.parseFileName(f.name) : { name: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ') }; if (pn.price) nPr++; if (pn.brandId && !brId) brId = pn.brandId; const ph = { u, name: (pn.name || (pn.generic ? '' : f.name.replace(/\.[^.]+$/, ''))).slice(0, 30), price: pn.price || '', cut: null }; if (pn.main) ARM.photos.unshift(ph); else ARM.photos.push(ph); }
+    if (brId && !q('#arCli').value && brandById(brId)) { q('#arCli').value = brId; store.set('genClient', brId); T('Reconocí al cliente por el nombre del archivo: ' + brandById(brId).name); }
+    if (nPr) T('Leí el precio de ' + nPr + ' foto(s) por su nombre de archivo'); }
   catch (err) { alertErr(err); } finally { busy(); }
   e.target.value = ''; renderList();
 };
