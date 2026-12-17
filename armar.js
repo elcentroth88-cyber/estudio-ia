@@ -184,7 +184,7 @@ function cellsFor(fmt, v, n, X, Y, AW, AH, labelH, cut) {
 
 /* ---------- armar ---------- */
 async function build() {
-  if (ARM.busy) return; if (ARM.photos.length < 2) return T('Sube al menos 2 fotos');
+  if (ARM.busy) return; if (ARM.photos.length < (ARM.min == null ? 2 : ARM.min)) return T('Sube al menos 2 fotos');
   ARM.busy = true; q('#arGo').disabled = q('#arNext').disabled = true;
   try {
     const b = brandById(q('#arCli').value) || null, pal = palette(b), v = ARM.variant % 3, fmt = ARM.fmt;
@@ -224,7 +224,7 @@ async function build() {
     /* fotos */
     const X = W * 0.05, AW = W * 0.9, Y = topY + H * 0.025, AH = bandTop - H * 0.025 - Y;
     const hasLabels = ARM.photos.some(p => (p.name || '').trim() || (p.price || '').trim()); const labelH = (hasLabels ? W * 0.075 : 0) + (fmt === 'combo' && ARM.photos.slice(1, 7).some(p => (p.name || '').trim()) ? W * 0.085 : 0);
-    const list = ARM.photos.slice(0, 7); const cells = cellsFor(fmt, v, list.length, X, Y, AW, AH, labelH, cutOk);
+    const list = ARM.photos.slice(0, 7); const cells = list.length ? cellsFor(fmt, v, list.length, X, Y, AW, AH, labelH, cutOk) : [];
     /* en combo las laterales primero y la principal al final (queda al frente) */
     const seq = fmt === 'combo' ? [...list.keys()].filter(i => i > 0).concat([0]) : [...list.keys()];
     for (const i of seq) { if (!cells[i]) continue; await addPhoto(list[i], cells[i], cutOk); }
