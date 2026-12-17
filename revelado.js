@@ -408,7 +408,7 @@ const html = `<dialog id="dlgDev"><div class="dh"><h2>📷 Revelado</h2><span st
   </details>
   <details open id="devZones"><summary>🎯 Ajustes por zona y belleza</summary>
     <div class="grp">Nueva zona</div>
-    <div class="zadd"><button data-zn="brush">🖌 Pincel</button><button data-zn="linear">▤ Degradado</button><button data-zn="radial">◎ Radial</button><button data-zn="person">👤 Persona</button><button data-zn="bg">🏞 Fondo</button><button data-zn="skinz">🙂 Piel</button></div>
+    <div class="zadd"><button data-zn="auto" title="Pinta una parte y se corrige sola">🌟 Zona automática</button><button data-zn="brush">🖌 Pincel</button><button data-zn="linear">▤ Degradado</button><button data-zn="radial">◎ Radial</button><button data-zn="person">👤 Persona</button><button data-zn="bg">🏞 Fondo</button><button data-zn="skinz">🙂 Piel</button></div>
     <div class="grp">Belleza (gratis, en tu PC)</div>
     <div class="zbeauty"><button data-zb="teeth">🦷 Blanquear dientes</button><button data-zb="eyes">👁 Iluminar ojos</button><button data-zb="bags">😴 Quitar ojeras</button><button data-zb="lips">💋 Labios</button><button data-zb="blush">🌸 Rubor</button><button data-zb="shine">✨ Quitar brillos</button><button data-zb="smooth">🧴 Suavizar zona</button><button data-zb="even">🙂 Piel pareja</button><button data-zb="tan">☀️ Bronceado</button></div>
     <div id="devZList"></div>
@@ -571,18 +571,19 @@ function devCommitZ(preview) {
   rafQ = requestAnimationFrame(() => { rafQ = null; try { devApply(devCur, { preview, split: devSplit, clip: devClip, showZone: zShow && zSel ? zSel : null }); } catch (e) { console.error(e); } queueHist(); });
   clearTimeout(fullT); if (preview) fullT = setTimeout(() => devCommitZ(false), 400); else { setTimeout(() => { histLabel = 'Ajuste por zona'; pushHistory(); }, 30); }
 }
-function zNew(kind, beauty) {
+function zNew(kind, beauty, auto) {
   if (!devCur) return toast('Selecciona una foto');
   const z = normZone({ name: { brush: 'Pincel', linear: 'Degradado', radial: 'Radial', person: 'Persona', bg: 'Fondo', skinz: 'Piel' }[kind] || 'Zona', type: kind === 'skinz' ? 'skin' : (kind === 'person' || kind === 'bg') ? 'brush' : kind, inv: kind === 'bg', feather: kind === 'linear' ? 0 : 50 });
   if (kind === 'skinz') z.p.cla = -30;
   else if (kind === 'radial') z.p.exp = 0.3; else if (kind === 'linear') z.p.exp = -0.4; else z.p.exp = 0.3;
   if (beauty) { const b = ZBEAUTY[beauty]; z.name = b[0]; z.type = b[1]; Object.assign(z.p, { exp: 0, con: 0, hi: 0, sh: 0, temp: 0, tint: 0, sat: 0, cla: 0 }, b[2]); if (b[3]) zSize = b[3]; zHard = 45; }
+  if (auto) { z.name = 'Zona automática'; z.auto = true; Object.keys(z.p).forEach(k => z.p[k] = 0); }
   zones().push(z); zSel = z.id; zErase = false;
   if (kind === 'person' || kind === 'bg') { zAutoSubject(z); }
   else if (z.type === 'brush') { const c = document.createElement('canvas'); const [iw, ih] = elSize(origOf(devCur)); const k = Math.min(1, 1024 / Math.max(iw, ih)); c.width = Math.max(1, Math.round(iw * k)); c.height = Math.max(1, Math.round(ih * k)); const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); maskCache.set(z.id, { c, url: null, live: true }); zShow = true; zPaintOn(); }
   else if (z.type === 'linear' || z.type === 'radial') { zShow = true; zPaintOn(); }
   zRenderUI(); devCommitZ(true);
-  toast(beauty ? '💄 ' + ZBEAUTY[beauty][4] + '. Cuando termines: ✔ Listo.' : (z.type === 'brush' && kind === 'brush' ? '🖌 Pinta sobre la foto la zona que quieres ajustar' : z.type === 'linear' ? '▤ Arrastra sobre la foto: donde empiezas se aplica completo y se desvanece hacia donde sueltas' : z.type === 'radial' ? '◎ Arrastra desde el centro hacia afuera para marcar la zona' : ''), 6000);
+  toast(auto ? '🌟 Pinta la parte que quieres corregir: al soltar el pincel se corrige sola. Cuando termines: ✔ Listo.' : beauty ? '💄 ' + ZBEAUTY[beauty][4] + '. Cuando termines: ✔ Listo.' : (z.type === 'brush' && kind === 'brush' ? '🖌 Pinta sobre la foto la zona que quieres ajustar' : z.type === 'linear' ? '▤ Arrastra sobre la foto: donde empiezas se aplica completo y se desvanece hacia donde sueltas' : z.type === 'radial' ? '◎ Arrastra desde el centro hacia afuera para marcar la zona' : ''), 6000);
 }
 async function zAutoSubject(z) {
   const o = devCur; const el = origOf(o); const [iw, ih] = elSize(el); const k = Math.min(1, 1024 / Math.max(iw, ih)); const w = Math.max(1, Math.round(iw * k)), h = Math.max(1, Math.round(ih * k));
@@ -595,6 +596,20 @@ async function zAutoSubject(z) {
     if (devCur === o) { zRenderUI(); devCommitZ(false); }
   } catch (e) { if (typeof alertErr === 'function') alertErr(e); else toast('No pude encontrar a la persona'); zones().splice(zones().indexOf(z), 1); zSel = null; zRenderUI(); }
   finally { if (typeof busy === 'function') busy(); }
+}
+/* ---- 🌟 corrección automática de una zona (mira solo los píxeles marcados) ---- */
+function zAutoFix(z) {
+  const m = maskCache.get(z.id); if (!m || !m.c || !m.c.width || !devCur) return false;
+  const el = origOf(devCur); const [iw, ih] = elSize(el); const k = Math.min(1, 256 / Math.max(iw, ih)); const w = Math.max(1, Math.round(iw * k)), h = Math.max(1, Math.round(ih * k));
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(el, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data;
+  const mc = document.createElement('canvas'); mc.width = w; mc.height = h; const mx = mc.getContext('2d', { willReadFrequently: true }); mx.drawImage(m.c, 0, 0, w, h); const md = mx.getImageData(0, 0, w, h).data;
+  const Ls = []; let sr = 0, sg = 0, sb = 0, ss = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) { const sel = z.inv ? md[i] < 128 : md[i] >= 128; if (!sel || d[i + 3] < 10) continue; const r = d[i], g = d[i + 1], b = d[i + 2]; Ls.push(0.2126 * r + 0.7152 * g + 0.0722 * b); sr += r; sg += g; sb += b; const mxv = Math.max(r, g, b), mn = Math.min(r, g, b); ss += mxv ? (mxv - mn) / mxv : 0; n++; }
+  if (n < 30) { toast('Pinta primero un poco más de la zona'); return false; }
+  Ls.sort((a, b) => a - b); const q = p => Ls[Math.floor(p * (Ls.length - 1))]; const med = q(0.5), lo = q(0.02), hi = q(0.98), spread = hi - lo;
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v)); const ar = sr / n, ab = sb / n; const sat = ss / n;
+  Object.assign(z.p, { exp: Math.round(cl(Math.log2(118 / Math.max(10, med)) * 0.8, -1.2, 1.2) * 20) / 20, con: Math.round(cl((170 - spread) / 5, -10, 25)), hi: hi > 240 ? -40 : -10, sh: med < 90 ? 35 : (lo < 15 ? 20 : 5), temp: Math.round(cl((ab - ar) / 255 * 70, -12, 12)), tint: 0, sat: sat < 0.35 ? Math.round(cl((0.4 - sat) * 80, 0, 25)) : 0, cla: 10 });
+  z.amt = 100; zRenderUI(); devCommitZ(false); return true;
 }
 function zRenderUI() {
   const L = $d('#devZList'), E = $d('#devZEd'); if (!L) return; const Z = zones();
@@ -609,12 +624,12 @@ function zRenderUI() {
   const paintable = z.type === 'brush' || z.type === 'linear' || z.type === 'radial';
   E.innerHTML = `<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px"><input id="devZName" value="${(z.name || '').replace(/"/g, '&quot;')}" style="flex:1;font-size:12px;padding:4px 6px"><label class="chk" style="margin:0;font-size:11px"><input type="checkbox" id="devZShow" ${zShow ? 'checked' : ''}> Ver zona</label></div>
     ${paintable ? `<div class="zhint">${z.type === 'brush' ? 'Pinta sobre la foto · [ ] cambia el tamaño' : z.type === 'linear' ? 'Arrastra sobre la foto para trazar el degradado' : 'Arrastra desde el centro para marcar el círculo (Shift = redondo)'}</div>
-    <div class="btns"><button id="devZPaint" class="${zPaint ? 'pri' : ''}">${zPaint ? '✔ Listo' : (z.type === 'brush' ? '🖌 Pintar' : '✏️ Volver a trazar')}</button>${z.type === 'brush' ? `<button id="devZErase" class="${zErase ? 'pri' : ''}">${zErase ? '🧽 Borrando' : '🧽 Borrar zona'}</button><button id="devZFill">⬛ Toda la foto</button><button id="devZClear">⬜ Limpiar</button>` : ''}</div>` : `<div class="zhint">${z.type === 'skin' ? 'Esta zona encuentra sola los tonos de piel.' : ''}</div>`}
+    <div class="btns"><button id="devZPaint" class="${zPaint ? 'pri' : ''}">${zPaint ? '✔ Listo' : (z.type === 'brush' ? '🖌 Pintar' : '✏️ Volver a trazar')}</button>${z.type === 'brush' ? `<button id="devZErase" class="${zErase ? 'pri' : ''}">${zErase ? '🧽 Borrando' : '🧽 Borrar zona'}</button><button id="devZAuto" title="Calcula sola los ajustes que necesita la parte marcada">🌟 Corregir sola</button><button id="devZFill">⬛ Toda la foto</button><button id="devZClear">⬜ Limpiar</button>` : ''}</div>` : `<div class="zhint">${z.type === 'skin' ? 'Esta zona encuentra sola los tonos de piel.' : ''}</div>`}
     ${z.type === 'brush' ? sl('_size', 'Tamaño pincel', 3, 200, 1, zSize) + sl('_hard', 'Dureza', 0, 100, 1, zHard) : ''}
     ${(z.type === 'radial' || z.type === 'linear') ? sl('_feather', 'Difuminado', 0, 100, 1, z.feather) : ''}
     ${sl('_amt', 'Cantidad', 0, 100, 1, z.amt)}
     <div class="grp">Ajustes de la zona</div>${Object.keys(ZLAB).map(k => sl(k, ZLAB[k][0], ZLAB[k][1], ZLAB[k][2], ZLAB[k][3], z.p[k] || 0)).join('')}`;
-  const setV = (k, v) => { if (k === '_size') zSize = v; else if (k === '_hard') zHard = v; else if (k === '_feather') z.feather = v; else if (k === '_amt') z.amt = v; else z.p[k] = v; };
+  const setV = (k, v) => { if (k === '_size') zSize = v; else if (k === '_hard') zHard = v; else if (k === '_feather') z.feather = v; else if (k === '_amt') z.amt = v; else { z.p[k] = v; z.auto = false; } };
   E.querySelectorAll('[data-zk]').forEach(r => { r.oninput = () => { setV(r.dataset.zk, +r.value); const n = E.querySelector(`[data-zkn="${r.dataset.zk}"]`); if (n) n.value = r.value; if (!/_size|_hard/.test(r.dataset.zk)) devCommitZ(true); }; r.onchange = () => { if (!/_size|_hard/.test(r.dataset.zk)) devCommitZ(false); }; r.ondblclick = () => { if (/^_/.test(r.dataset.zk)) return; setV(r.dataset.zk, 0); zRenderUI(); devCommitZ(false); }; });
   E.querySelectorAll('[data-zkn]').forEach(n => n.onchange = () => { setV(n.dataset.zkn, +n.value); zRenderUI(); devCommitZ(false); });
   E.querySelectorAll('.sl span').forEach(sp => sp.ondblclick = () => { const r = sp.parentElement.querySelector('[data-zk]'); if (r && !/^_/.test(r.dataset.zk)) { setV(r.dataset.zk, 0); zRenderUI(); devCommitZ(false); } });
@@ -622,6 +637,7 @@ function zRenderUI() {
   $d('#devZShow').onchange = e => { zShow = e.target.checked; devCommitZ(true); };
   const bp = $d('#devZPaint'); if (bp) bp.onclick = () => { zPaint ? zPaintOff() : zPaintOn(); zRenderUI(); };
   const be = $d('#devZErase'); if (be) be.onclick = () => { zErase = !zErase; if (!zPaint) zPaintOn(); zRenderUI(); };
+  const ba = $d('#devZAuto'); if (ba) ba.onclick = () => { if (zAutoFix(z)) toast('🌟 Zona corregida. Puedes afinarla con los deslizadores.', 4000); };
   const bf = $d('#devZFill'); if (bf) bf.onclick = () => { const mc = zMaskLive(z); const x = mc.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, mc.width, mc.height); zMaskSave(z); };
   const bc = $d('#devZClear'); if (bc) bc.onclick = () => { const mc = zMaskLive(z); const x = mc.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, mc.width, mc.height); zMaskSave(z); };
 }
@@ -650,11 +666,11 @@ paint.addEventListener('pointermove', e => { ring.style.display = 'block'; const
   if (z2.type === 'brush') { const mc = zMaskLive(z2); const x = mc.getContext('2d'); const r = brushPx(e, mc); const ax = zLast.x * mc.width, ay = zLast.y * mc.height, bx = p.x * mc.width, by = p.y * mc.height; const dist = Math.hypot(bx - ax, by - ay), step = Math.max(1, r * 0.25); for (let t = step; t <= dist; t += step) dab(x, mc, ax + (bx - ax) * t / dist, ay + (by - ay) * t / dist, r); zLast = p; devCommitZ(true); }
   else if (z2.type === 'linear') { z2.geo = [zDown.p.x, zDown.p.y, p.x, p.y]; devCommitZ(true); }
   else if (z2.type === 'radial') { const [iw, ih] = elSize(origOf(devCur)); let rx = Math.abs(p.x - zDown.p.x), ry = Math.abs(p.y - zDown.p.y); if (e.shiftKey || zDown.shift) { const rp = Math.max(rx * iw, ry * ih); rx = rp / iw; ry = rp / ih; } z2.geo = [zDown.p.x, zDown.p.y, Math.max(0.005, rx), Math.max(0.005, ry)]; devCommitZ(true); } });
-paint.addEventListener('pointerup', () => { if (!zDown) return; const z = zDown.z; zDown = null; if (z.type === 'brush') zMaskSave(z); else { devCommitZ(false); if (z.type !== 'brush') { zPaintOff(); zRenderUI(); } } });
+paint.addEventListener('pointerup', () => { if (!zDown) return; const z = zDown.z; zDown = null; if (z.type === 'brush') { zMaskSave(z); if (z.auto) zAutoFix(z); } else { devCommitZ(false); if (z.type !== 'brush') { zPaintOff(); zRenderUI(); } } });
 paint.addEventListener('pointerleave', () => { ring.style.display = 'none'; });
 paint.addEventListener('wheel', e => { e.preventDefault(); zSize = Math.max(3, Math.min(200, zSize * (e.deltaY < 0 ? 1.12 : 0.89))); const r = $d('[data-zk="_size"]'); if (r) { r.value = zSize; } }, { passive: false });
 document.addEventListener('keydown', e => { if (!zPaint) return; if (e.key === 'Escape') { zPaintOff(); zRenderUI(); e.stopPropagation(); } else if (e.key === '[' || e.key === ']') { zSize = Math.max(3, Math.min(200, zSize * (e.key === ']' ? 1.15 : 0.87))); const r = $d('[data-zk="_size"]'); if (r) r.value = Math.round(zSize); e.preventDefault(); } }, true);
-$d('#devZones').querySelectorAll('[data-zn]').forEach(b => b.onclick = () => zNew(b.dataset.zn));
+$d('#devZones').querySelectorAll('[data-zn]').forEach(b => b.onclick = () => b.dataset.zn === 'auto' ? zNew('brush', null, true) : zNew(b.dataset.zn));
 $d('#devZones').querySelectorAll('[data-zb]').forEach(b => b.onclick = () => zNew(ZBEAUTY[b.dataset.zb][1] === 'skin' ? 'skinz' : 'brush', b.dataset.zb));
 
 /* ---------------- abrir / cerrar ---------------- */
@@ -670,6 +686,6 @@ function devClose() { zPaintOff(); zSel = null; zShow = false; if (devCur && (de
 ['selection:created', 'selection:updated'].forEach(ev => canvas.on(ev, () => { const o = canvas.getActiveObject(); if (o && o.type === 'image' && !o.placeholder) { if (devPanelOpen() && o !== devCur) { if (devCur && (devSplit || devClip)) { try { devApply(devCur); } catch (e) {} } devOpen(o); } else if (!devPanelOpen() && store.get('devAutoOpen', false)) devOpen(o); } }));
 
 /* API pública para el resto de la app */
-window.devZone = function (preset, o) { devOpen(o); if (!devCur) return; const d = dlg.querySelector('#devZones'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } if (preset) zNew(ZBEAUTY[preset] ? (ZBEAUTY[preset][1] === 'skin' ? 'skinz' : 'brush') : preset, ZBEAUTY[preset] ? preset : null); };
+window.devZone = function (preset, o) { devOpen(o); if (!devCur) return; const d = dlg.querySelector('#devZones'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } if (preset === 'autozone') zNew('brush', null, true); else if (preset) zNew(ZBEAUTY[preset] ? (ZBEAUTY[preset][1] === 'skin' ? 'skinz' : 'brush') : preset, ZBEAUTY[preset] ? preset : null); };
 window.devOpen = devOpen; window.devApply = devApply; window.devRender = devRender; window.devDefaults = devDefaults; window.DEV_PRESETS = BUILTIN_PRESETS; window.devScale = scaleDev;
 })();

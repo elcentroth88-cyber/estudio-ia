@@ -198,12 +198,12 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
   ];
   var TOOL_GROUPS = [
     ['Agregar', ['tText', 'tTexts', 'tImg', 'tSlot', 'tShapes', 'tStickers', 'tRect', 'tPill', 'tCircle']],
-    ['Editar foto', ['tCut', 'aBg', 'tWand', 'tAdj', 'tBrush', 'tPen']],
+    ['Editar foto', ['tCut', 'aBg', 'tWand', 'tFix', 'tAdj', 'tBrush', 'tPen']],
     ['Estilo', ['tFx', 'tCollage', 't3d', 'tAnim', 'tBrand']]
   ];
   var AI_IDS = [['Crear con IA', ['aDesign', 'aLetters', 'aElem', 'aBatch']], ['Arreglar fotos con IA', ['aEdit', 'aZone', 'aErase']], ['Más', ['aHist', 'aGpt']]];
   var AI_DESC = { aDesign: 'Flyer completo con tus datos, fotos y cliente', aLetters: 'Título con letras artísticas sin fondo', aElem: 'Un elemento suelto en PNG (sin fondo)', aBatch: 'Muchos diseños a partir de una plantilla', aEdit: 'Pídele un cambio a la foto seleccionada', aZone: 'Encierra un error y la IA lo corrige', aErase: 'Pinta encima de lo que quieres quitar', aHist: 'Todas las imágenes que te ha hecho la IA', aGpt: 'Arma el pedido para pegarlo en ChatGPT' };
-  var TOOL_ICON = { tText: 'type', tTexts: 'heading', tImg: 'image', tSlot: 'square-dashed', tShapes: 'shapes', tStickers: 'smile-plus', tRect: 'square', tPill: 'rectangle-horizontal', tCircle: 'circle', tCut: 'scissors', aBg: 'eraser', tWand: 'wand', tAdj: 'sliders-horizontal', tBrush: 'brush', tPen: 'pen-tool', tFx: 'blend', tCollage: 'layout-grid', t3d: 'box', tAnim: 'clapperboard', tBrand: 'palette', aDesign: 'wand-sparkles', aLetters: 'a-large-small', aElem: 'puzzle', aBatch: 'layers', aEdit: 'image-up', aZone: 'bandage', aErase: 'eraser', aHist: 'history', aGpt: 'clipboard-list' };
+  var TOOL_ICON = { tText: 'type', tTexts: 'heading', tImg: 'image', tSlot: 'square-dashed', tShapes: 'shapes', tStickers: 'smile-plus', tRect: 'square', tPill: 'rectangle-horizontal', tCircle: 'circle', tCut: 'scissors', aBg: 'eraser', tWand: 'wand', tFix: 'sparkles', tAdj: 'sliders-horizontal', tBrush: 'brush', tPen: 'pen-tool', tFx: 'blend', tCollage: 'layout-grid', t3d: 'box', tAnim: 'clapperboard', tBrand: 'palette', aDesign: 'wand-sparkles', aLetters: 'a-large-small', aElem: 'puzzle', aBatch: 'layers', aEdit: 'image-up', aZone: 'bandage', aErase: 'eraser', aHist: 'history', aGpt: 'clipboard-list' };
   var KW = {
     'ret-heal': 'manchas granos imperfecciones acne barros espinillas', 'ret-zones': 'zona zonas pincel local dientes ojos ojeras labios rubor brillos belleza parte', 'ret-skin': 'piel suavizar cara rostro', 'ret-beauty': 'embellecer belleza cara retoque maquillaje', 'ret-fix': 'corregir foto luz color mejorar',
     'dev-open': 'revelado lightroom camera raw color luz exposicion contraste curvas hsl presets maple filtro', aDesign: 'diseño completo flyer ia cliente sucursal generar', tCut: 'recortar persona quitar fondo silueta',
@@ -479,6 +479,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
       list.push(B('smile-plus', 'Retoque ▾', 'Retoque de fotos', function (btn) { ctxMenu(btn, [
         B('smile-plus', 'Suavizar piel', 'Gratis', function () { act('ret-skin'); }),
         B('bandage', 'Quitar manchas', 'Gratis: clic en cada mancha', function () { act('ret-heal'); }),
+        B('wand-sparkles', 'Corregir una zona sola', 'Pinta la parte y se corrige sola', function () { window.devZone && devZone('autozone', o); }),
         B('sparkles', 'Embellecer con IA', '', function () { act('ret-beauty'); }),
         B('aperture', 'Corregir foto con IA', '', function () { act('ret-fix'); }),
         B('smile-plus', 'Blanquear dientes', 'Pincel gratis', function () { window.devZone && devZone('teeth', o); }),
