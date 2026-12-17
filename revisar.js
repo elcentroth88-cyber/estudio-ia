@@ -91,6 +91,7 @@ function check() {
   /* fotos */
   imgs.forEach(o => { const el = o._originalElement || (o.getElement && o.getElement()); const nw = el && (el.naturalWidth || el.width); if (nw && o.width && !o.placeholder && o.scaleX > 1.7 && o.width * o.scaleX > W * 0.25) add('warn', `Foto con poca resolución (se estira ${o.scaleX.toFixed(1)}×): “${esc(o.name || 'imagen')}”. Puede verse borrosa.`, o); });
   objs().filter(o => o.placeholder).forEach(o => add('err', 'Quedó un “Espacio imagen” vacío.', o));
+  try { if (b && b.guide && b.guide.lock && window.brandGuideIssues && (!populated || q('#revCli').value === store.get('genClient', ''))) window.brandGuideIssues().slice(0, 6).forEach(i => add('warn', '🔒 ' + i.msg, i.o)); } catch (e) {}
   return out;
 }
 
