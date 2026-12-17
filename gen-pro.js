@@ -260,7 +260,6 @@ $('#gpOrderLoad').onclick = async () => {
   if (typeof busy === 'function') busy('Cargando el pedido…');
   try {
     if (o.client) { $('#genClient').value = o.client; if (typeof genClientApply === 'function') await genClientApply(); }
-    if (o.branch && $('#genBranch')) { $('#genBranch').value = o.branch; $('#genBranch').dispatchEvent(new Event('change')); }
     $('#genPrompt').value = o.prompt || ''; $('#genTexts').value = o.texts || '';
     if (o.mode) { const r = document.querySelector(`input[name=genMode][value="${o.mode}"]`); if (r) r.checked = true; }
     const card = dlg.querySelector(`[data-gv="${o.pair ? 'pairs' : o.gvar}"]`); if (card) card.click();
