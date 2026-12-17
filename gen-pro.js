@@ -253,6 +253,7 @@ function summary() {
   if (v === 'phrases' && !pl.length) warn.push('Escribe tus frases en el paso ② (una por renglón).');
   if (pair && nPairs < Math.min(pl.length, 12)) warn.push(`${Math.min(pl.length, 12) - nPairs} frase(s) no tienen foto propia: usarán las fotos generales.`);
   if (!$('#genPrompt').value.trim()) warn.push('Falta describir el diseño en el paso ②.');
+  try { const rn = typeof genRefCount === 'function' ? genRefCount() : 0; if (rn > 1 && ($('#genRefMode') || {}).value === 'each' && n < rn) warn.push(`Tienes ${rn} referencias pero pides ${n} propuesta${n > 1 ? 's' : ''}: solo se usarán las primeras ${n}. Pulsa “Hacer una propuesta por cada referencia” en el paso ③.`); } catch (e) {}
   if (cl && !(typeof genLogo !== 'undefined' && genLogo)) warn.push(cl.logo ? 'No se pondrá logo (lo quitaste o está desmarcado “logo” en ⚙ Qué datos poner).' : 'Este cliente no tiene logo guardado: súbelo en el paso ③ (Logo fijo) o en Clientes y marcas, si no, saldrá sin logo.');
   if (proTexts().length && $('#gm1').checked) warn.push('Tus textos PRO (sello, promoción, precio) no saldrán: elige "Con estos textos exactos" en el paso ②.');
   sum.innerHTML = `Vas a generar <b>${tot} diseño${tot > 1 ? 's' : ''}</b> (${n} propuesta${n > 1 ? 's' : ''}${sz.length > 1 ? ' × ' + sz.length + ' tamaños' : ''}) · ${tipo}.<br>
