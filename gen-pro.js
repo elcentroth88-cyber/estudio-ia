@@ -96,6 +96,7 @@ if (P.client) { const info = $('#genClientInfo'); P.client.insertBefore(card, $(
 const PRO = [
   { k: 'amb', t: 'Ambiente y luz', m: 0, o: [['Cálido y acogedor', 'ambiente cálido y acogedor con luz dorada suave'], ['Nocturno con neón', 'ambiente nocturno con luces de neón y reflejos'], ['Luminoso y fresco', 'ambiente luminoso, fresco y limpio con luz natural brillante'], ['Rústico de madera', 'ambiente rústico con madera, manteles de tela y aspecto artesanal'], ['Elegante oscuro', 'ambiente oscuro y elegante con acentos dorados y sombras suaves']] },
   { k: 'let', t: 'Letras del título', m: 0, o: [['3D dorado', 'título con letras 3D doradas con brillo y profundidad'], ['Neón', 'título con letras de neón brillante'], ['Fuego', 'título con letras con efecto de fuego y brasas'], ['Pintadas a mano', 'título con letras estilo rotulado a mano, de taquería tradicional'], ['Moderno limpio', 'título con tipografía moderna, limpia y muy legible']] },
+  { k: 'tip', t: 'Tipografía (para que todos tus diseños salgan iguales)', m: 0, o: [['Fuentes de mi marca', () => { const b = (typeof brandById === 'function' && brandById($('#genClient').value)) || {}; return 'tipografía de marca: los títulos con letras tipo ' + (b.fontTitle || 'Anton') + ' y todos los demás textos tipo ' + (b.fontText || 'Poppins') + ', siempre las mismas en todo el diseño'; }], ['Gruesa y condensada', 'una sola familia tipográfica: títulos en letras gruesas y condensadas estilo cartel, y datos de contacto en sans-serif condensada en negritas, nítida, sin 3D ni efectos'], ['Redondeada y amable', 'una sola familia tipográfica redondeada y amable: títulos gruesos redondeados y datos de contacto en la misma familia, nítida y muy legible'], ['Script y limpia', 'títulos en letra script rotulada y todos los demás textos en una sans-serif limpia, siempre el mismo par de tipografías']] },
   { k: 'comp', t: 'Composición', m: 0, o: [['Platillo grande al centro', 'platillo muy grande al centro como protagonista'], ['Platillo en diagonal', 'platillo en diagonal con movimiento y dinamismo'], ['Título arriba, platillo abajo', 'título grande arriba y platillo grande abajo'], ['Platillo a un lado', 'platillo a un lado y los textos en el otro lado'], ['Vista desde arriba', 'vista cenital (desde arriba) con el platillo sobre la mesa']] },
   { k: 'fon', t: 'Fondo', m: 0, o: [['Interior del local', 'fondo del interior de una taquería, desenfocado'], ['Madera', 'fondo de mesa de madera'], ['Color con degradado', 'fondo de color liso con degradado y destellos'], ['Papel picado', 'fondo festivo con papel picado mexicano'], ['Cocina difuminada', 'fondo de cocina con comal y flamas desenfocadas']] },
   { k: 'fx', t: 'Efectos (puedes marcar varios)', m: 1, o: [['Vapor', 'vapor saliendo de la comida'], ['Fuego', 'llamas y brasas alrededor'], ['Ingredientes volando', 'ingredientes volando alrededor del platillo'], ['Destellos', 'destellos y brillos dorados'], ['Listones', 'listones dorados decorativos'], ['Salpicaduras', 'salpicaduras de salsa'], ['Gotas frescas', 'gotas de agua frescas sobre los ingredientes']] },
@@ -127,9 +128,10 @@ proBox.innerHTML = `<summary>⚙ Opciones PRO · 💡 Ideas para tus diseños</s
 ${PRO.map(g => `<h5>${g.t}</h5><div class="chips" data-pg="${g.k}">${g.o.map((o, i) => `<button type="button" data-pi="${i}">${escH(o[0])}</button>`).join('')}</div>`).join('')}
 <h5>Textos que quieres que salgan (solo si usas "Con estos textos exactos")</h5>
 <div class="gpF"><label>Sello o etiqueta<input id="proSeal" placeholder="NUEVO · PROMO · SOLO HOY"></label><label>Promoción<input id="proPromo" placeholder="2x1 los martes"></label><label>Precio<input id="proPrice" placeholder="Solo $85"></label><label>Llamado a la acción<input id="proCta" placeholder="Pide por WhatsApp"></label></div>
-<div id="gpProNote"></div><div class="row" style="margin:6px 0 0"><button type="button" id="gpProClear">Quitar todas las opciones PRO</button></div>`;
+<div class="muted" style="font-size:11.5px;margin-top:4px">💡 Para que todos queden idénticos: elige una tipografía arriba (se recuerda por cliente) y, en el paso ③, guarda un diseño que te guste en “Estilo a imitar”.</div><div id="gpProNote"></div><div class="row" style="margin:6px 0 0"><button type="button" id="gpProClear">Quitar todas las opciones PRO</button></div>`;
 function proStyle() {
-  const parts = []; PRO.forEach(g => (proSel[g.k] || []).forEach(i => parts.push(g.o[i][1])));
+  const parts = []; PRO.forEach(g => (proSel[g.k] || []).forEach(i => { const t = g.o[i][1]; parts.push(typeof t === 'function' ? t() : t); }));
+  if ((proSel.tip || []).length) parts.push('IMPORTANTE: usa exactamente el mismo estilo de letras en TODOS los diseños de este cliente: nada de mezclar estilos distintos; los datos de contacto siempre con la misma tipografía y tamaño parecido');
   return parts.length ? '\nDetalles de arte que debes respetar: ' + parts.join('; ') + '.' : '';
 }
 function proTexts() { return ['proSeal', 'proPromo', 'proPrice', 'proCta'].map(id => (proBox.querySelector('#'+id).value || '').trim()).filter(Boolean); }
@@ -243,13 +245,15 @@ function summary() {
   const cl = $('#genClient').value && typeof brandById === 'function' ? brandById($('#genClient').value) : null;
   const mins = Math.max(1, Math.ceil(tot / 4) * 1);
   const tipo = { free: 'varias versiones del mismo pedido', same: 'todas con el mismo pedido', custom: 'personalizadas', phrases: pair ? 'una frase y una foto por diseño' : 'una frase por diseño' }[v] || v;
+  try { genLogoEnsure(); } catch (e) {}
   const warn = [];
   if (v === 'phrases' && !pl.length) warn.push('Escribe tus frases en el paso ② (una por renglón).');
   if (pair && nPairs < Math.min(pl.length, 12)) warn.push(`${Math.min(pl.length, 12) - nPairs} frase(s) no tienen foto propia: usarán las fotos generales.`);
   if (!$('#genPrompt').value.trim()) warn.push('Falta describir el diseño en el paso ②.');
+  if (cl && !(typeof genLogo !== 'undefined' && genLogo)) warn.push(cl.logo ? 'No se pondrá logo (lo quitaste o está desmarcado “logo” en ⚙ Qué datos poner).' : 'Este cliente no tiene logo guardado: súbelo en el paso ③ (Logo fijo) o en Clientes y marcas, si no, saldrá sin logo.');
   if (proTexts().length && $('#gm1').checked) warn.push('Tus textos PRO (sello, promoción, precio) no saldrán: elige "Con estos textos exactos" en el paso ②.');
   sum.innerHTML = `Vas a generar <b>${tot} diseño${tot > 1 ? 's' : ''}</b> (${n} propuesta${n > 1 ? 's' : ''}${sz.length > 1 ? ' × ' + sz.length + ' tamaños' : ''}) · ${tipo}.<br>
-    Cliente: <b>${cl ? escH(cl.name) : 'sin cliente'}</b> · Tamaño${sz.length > 1 ? 's' : ''}: ${sz.map(z => z[0] + '×' + z[1]).join(', ')} · Calidad: ${escH($('#genQ').selectedOptions[0] ? $('#genQ').selectedOptions[0].textContent : q)}<br>
+    Cliente: <b>${cl ? escH(cl.name) : 'sin cliente'}</b> · Logo: <b>${typeof genLogo !== 'undefined' && genLogo ? '✔ se pone solo' : 'no'}</b> · Tamaño${sz.length > 1 ? 's' : ''}: ${sz.map(z => z[0] + '×' + z[1]).join(', ')} · Calidad: ${escH($('#genQ').selectedOptions[0] ? $('#genQ').selectedOptions[0].textContent : q)}<br>
     Costo aproximado: <b>$${(tot * price).toFixed(2)} USD</b> · Tiempo aproximado: <b>${mins === 1 ? '1 a 2 min' : mins + ' a ' + (mins * 2) + ' min'}</b>
     ${warn.length ? '<br>' + warn.map(w => `<span class="warn">⚠ ${w}</span>`).join('<br>') : ''}`;
   gGo.textContent = `✨ Generar ${tot} diseño${tot > 1 ? 's' : ''} · $${(tot * price).toFixed(2)}`;
