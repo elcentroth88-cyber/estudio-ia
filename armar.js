@@ -253,5 +253,7 @@ async function build() {
 }
 q('#arGo').onclick = () => { ARM.variant = 0; build(); };
 q('#arNext').onclick = () => { ARM.variant = (ARM.variant + 1) % 3; build(); };
+window.armOpenWithDummy = null;
+window.armarOpenWith = async (list, brandId) => { await fillClients(); if (brandId) q('#arCli').value = brandId; renderFmt(); ARM.photos = list.map(p => ({ u: p.u, name: p.name || '', price: p.price || '', cut: p.cut || null })); ARM.built = false; ARM.variant = 0; renderList(); q('#arCut').checked = list.every(p => p.cut); if (!dlg.open) dlg.show(); };
 window.armarBuild = build; window.ARM = ARM;
 })();
