@@ -219,6 +219,9 @@ function clientCard() {
   if (!b) { card.style.display = 'none'; return; }
   card.style.display = 'flex'; $('#gpCName').textContent = b.name || 'Cliente';
   const lg = $('#gpCLogo'); if (b.logo) { lg.style.backgroundImage = `url('${b.logo}')`; lg.textContent = ''; } else { lg.style.backgroundImage = ''; lg.textContent = '🏪'; }
+  { let up = document.getElementById('gpLogoUp'); if (!up) { up = document.createElement('label'); up.id = 'gpLogoUp'; card.style.flexWrap = 'wrap'; up.style.cssText = 'flex-basis:100%;display:none;margin:6px 0 0;font-size:12px;color:#ff9f7a;cursor:pointer'; up.innerHTML = '⚠ Este cliente no tiene logo guardado. <u>Subir su logo ahora</u><input type="file" accept="image/*" hidden>'; card.appendChild(up);
+    up.querySelector('input').onchange = async e => { const f = e.target.files[0]; if (!f) return; const cb = brandById($('#genClient').value); if (!cb) return; try { cb.logo = await fileToDataURL(f, 1200); await saveBrands(); genLogoOwn = false; await genClientApply(); clientCard(); summary(); T('Logo guardado en ' + (cb.name || 'el cliente') + ': saldrá en todos sus diseños', 5000); } catch (err) { alertErr(err); } e.target.value = ''; }; }
+    up.style.display = b.logo ? 'none' : 'block'; }
   const info = $('#genClientInfo'); $('#gpCInfo').textContent = info ? info.textContent : '';
   if (opts && !opts.dataset.gpShown) opts.style.display = 'none';
 }
