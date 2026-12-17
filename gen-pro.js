@@ -43,6 +43,16 @@ const css = `
 #gpSugBox label:hover{background:#ffffff0a}#gpSugBox input{width:auto;margin:0}
 #genPhrPicList [data-gprow].gpOver{border-color:var(--acc)!important;background:#ffcc0014}
 #gpNav{display:flex;gap:6px;margin-right:auto}
+#gpPro{border:1px solid #ffcc0040;border-radius:12px;padding:8px 12px;margin:10px 0;background:#ffcc0008}
+#gpPro>summary{cursor:pointer;font-weight:800;font-size:13.5px}
+#gpPro h5{margin:12px 0 5px;font-size:12px;color:var(--muted);font-weight:700}
+#gpPro .chips{display:flex;flex-wrap:wrap;gap:5px}
+#gpPro .chips button{font-size:11.5px;padding:4px 10px;border-radius:20px;background:#ffffff08;border:1px solid #ffffff18;color:var(--txt)}
+#gpPro .chips button.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:700}
+#gpPro .chips.idea button{text-align:left;border-radius:10px}
+#gpPro .gpF{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+#gpPro .gpF label{margin:0;font-size:11.5px}
+#gpProNote{font-size:11.5px;color:var(--muted);margin:6px 0 0}
 `;
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -82,8 +92,86 @@ card.innerHTML = `<div class="lg" id="gpCLogo">🏪</div><div class="tx"><b id="
 put(0, head('① ¿Para qué cliente es?', 'Sus datos, logo y colores se ponen solos. Si es un pedido de cada semana, cárgalo de "Pedidos guardados".'), orders, P.client, P.fut);
 if (P.client) { const info = $('#genClientInfo'); P.client.insertBefore(card, $('#genClientOpts')); if (info) info.style.display = 'none'; }
 
+/* ---------------- ⚙ Opciones PRO + 💡 ideas ---------------- */
+const PRO = [
+  { k: 'amb', t: 'Ambiente y luz', m: 0, o: [['Cálido y acogedor', 'ambiente cálido y acogedor con luz dorada suave'], ['Nocturno con neón', 'ambiente nocturno con luces de neón y reflejos'], ['Luminoso y fresco', 'ambiente luminoso, fresco y limpio con luz natural brillante'], ['Rústico de madera', 'ambiente rústico con madera, manteles de tela y aspecto artesanal'], ['Elegante oscuro', 'ambiente oscuro y elegante con acentos dorados y sombras suaves']] },
+  { k: 'let', t: 'Letras del título', m: 0, o: [['3D dorado', 'título con letras 3D doradas con brillo y profundidad'], ['Neón', 'título con letras de neón brillante'], ['Fuego', 'título con letras con efecto de fuego y brasas'], ['Pintadas a mano', 'título con letras estilo rotulado a mano, de taquería tradicional'], ['Moderno limpio', 'título con tipografía moderna, limpia y muy legible']] },
+  { k: 'comp', t: 'Composición', m: 0, o: [['Platillo grande al centro', 'platillo muy grande al centro como protagonista'], ['Platillo en diagonal', 'platillo en diagonal con movimiento y dinamismo'], ['Título arriba, platillo abajo', 'título grande arriba y platillo grande abajo'], ['Platillo a un lado', 'platillo a un lado y los textos en el otro lado'], ['Vista desde arriba', 'vista cenital (desde arriba) con el platillo sobre la mesa']] },
+  { k: 'fon', t: 'Fondo', m: 0, o: [['Interior del local', 'fondo del interior de una taquería, desenfocado'], ['Madera', 'fondo de mesa de madera'], ['Color con degradado', 'fondo de color liso con degradado y destellos'], ['Papel picado', 'fondo festivo con papel picado mexicano'], ['Cocina difuminada', 'fondo de cocina con comal y flamas desenfocadas']] },
+  { k: 'fx', t: 'Efectos (puedes marcar varios)', m: 1, o: [['Vapor', 'vapor saliendo de la comida'], ['Fuego', 'llamas y brasas alrededor'], ['Ingredientes volando', 'ingredientes volando alrededor del platillo'], ['Destellos', 'destellos y brillos dorados'], ['Listones', 'listones dorados decorativos'], ['Salpicaduras', 'salpicaduras de salsa'], ['Gotas frescas', 'gotas de agua frescas sobre los ingredientes']] },
+  { k: 'int', t: 'Intensidad', m: 0, o: [['Sobrio', 'diseño más sobrio y limpio, con pocos adornos'], ['Muy llamativo', 'diseño muy llamativo, lleno de energía, con muchos destellos y adornos']] },
+  { k: 'real', t: 'Foto', m: 1, o: [['Foto real de estudio', 'la comida debe verse como fotografía real de estudio, nítida y apetitosa, sin aspecto de ilustración'], ['Sin personas', 'no incluyas personas']] }
+];
+const IDEAS = [
+  'Torta al pastor: pan crujiente, carne jugosa y queso derretido, con vapor y brillo',
+  'Tacos al pastor con piña, cilantro y salsa en tabla de madera, ambiente de taquería',
+  'Promo 2x1 en tacos: platillo grande y sello de oferta muy llamativo',
+  'Martes de taquiza: variedad de tacos con salsas y limones, ambiente de fiesta',
+  'Servicio a domicilio: bolsa de entrega y tacos humeantes, mensaje de "te lo llevamos"',
+  'Combo familiar: charola con tacos, refrescos y salsas para compartir',
+  'Antojo de noche: tacos con ambiente nocturno y luces, abierto hasta medianoche',
+  'Fin de semana de futbol: tacos y botanas para ver el partido con los amigos',
+  'Nuevo platillo: presentación espectacular con fuego y letras de "NUEVO"',
+  'Aniversario de la taquería: ambiente de celebración con globos, listones y destellos',
+  'Reto del picante: tacos con salsa roja y chiles, llamas y mucha energía',
+  'Menú del día: platillo del día bonito y claro, con espacio limpio para precios'
+];
+const IDEA_NAME = x => { const t = x.split(':')[0]; return t.length > 34 ? t.slice(0, 32).replace(/[ ,]+\S*$/, '') + '…' : t; };
+const proSel = {};
+const proBox = document.createElement('details'); proBox.id = 'gpPro'; proBox.open = true;
+proBox.innerHTML = `<summary>⚙ Opciones PRO · 💡 Ideas para tus diseños</summary>
+<h5>💡 Ideas (un clic las pone en "¿Qué diseño quieres?")</h5>
+<div class="chips idea" id="gpIdeas">${IDEAS.map((x, i) => `<button type="button" data-idea="${i}">${escH(IDEA_NAME(x))}</button>`).join('')}</div>
+<div class="chips idea" id="gpIdeasAI" style="margin-top:5px"></div>
+<div style="margin-top:6px"><button type="button" id="gpIdeasMore" class="ai">✨ Más ideas con IA para este cliente</button></div>
+${PRO.map(g => `<h5>${g.t}</h5><div class="chips" data-pg="${g.k}">${g.o.map((o, i) => `<button type="button" data-pi="${i}">${escH(o[0])}</button>`).join('')}</div>`).join('')}
+<h5>Textos que quieres que salgan (solo si usas "Con estos textos exactos")</h5>
+<div class="gpF"><label>Sello o etiqueta<input id="proSeal" placeholder="NUEVO · PROMO · SOLO HOY"></label><label>Promoción<input id="proPromo" placeholder="2x1 los martes"></label><label>Precio<input id="proPrice" placeholder="Solo $85"></label><label>Llamado a la acción<input id="proCta" placeholder="Pide por WhatsApp"></label></div>
+<div id="gpProNote"></div><div class="row" style="margin:6px 0 0"><button type="button" id="gpProClear">Quitar todas las opciones PRO</button></div>`;
+function proStyle() {
+  const parts = []; PRO.forEach(g => (proSel[g.k] || []).forEach(i => parts.push(g.o[i][1])));
+  return parts.length ? '\nDetalles de arte que debes respetar: ' + parts.join('; ') + '.' : '';
+}
+function proTexts() { return ['proSeal', 'proPromo', 'proPrice', 'proCta'].map(id => (proBox.querySelector('#'+id).value || '').trim()).filter(Boolean); }
+function proGet() { return { sel: JSON.parse(JSON.stringify(proSel)), f: ['proSeal', 'proPromo', 'proPrice', 'proCta'].map(id => proBox.querySelector('#'+id).value) }; }
+function proPaint() {
+  proBox.querySelectorAll('[data-pg]').forEach(box => { const s = proSel[box.dataset.pg] || []; box.querySelectorAll('[data-pi]').forEach(b => b.classList.toggle('on', s.includes(+b.dataset.pi))); });
+  const note = proBox.querySelector('#gpProNote'); const nOpt = Object.values(proSel).reduce((a, s) => a + s.length, 0);
+  note.textContent = nOpt ? nOpt + ' opción(es) PRO elegida(s): se agregan al pedido.' : 'Sin opciones PRO: la IA decide todo.';
+}
+function proSet(o) {
+  Object.keys(proSel).forEach(k => delete proSel[k]);
+  if (o && o.sel) Object.assign(proSel, o.sel);
+  ['proSeal', 'proPromo', 'proPrice', 'proCta'].forEach((id, i) => { proBox.querySelector('#'+id).value = (o && o.f && o.f[i]) || ''; });
+  proPaint();
+}
+proBox.addEventListener('click', e => {
+  const pb = e.target.closest('[data-pi]'); const idea = e.target.closest('[data-idea]'); const ai = e.target.closest('[data-aiidea]');
+  if (pb) { const k = pb.closest('[data-pg]').dataset.pg, i = +pb.dataset.pi, g = PRO.find(x => x.k === k); let s = proSel[k] || [];
+    if (s.includes(i)) s = s.filter(x => x !== i); else s = g.m ? s.concat(i) : [i]; proSel[k] = s; proPaint(); summary(); return; }
+  if (idea || ai) { const t = idea ? IDEAS[+idea.dataset.idea] : ai.dataset.aiidea; const ta = $('#genPrompt'); ta.value = t; ta.dispatchEvent(new Event('input')); T('💡 Idea puesta: puedes editarla o usar "Mejorar mi pedido"'); }
+});
+proBox.querySelectorAll('input').forEach(i => i.addEventListener('input', summary));
+proBox.querySelector('#gpProClear').onclick = () => proSet(null);
+proBox.querySelector('#gpIdeasMore').onclick = async function () {
+  if (typeof needKey === 'function' && needKey()) return;
+  const b = this; b.disabled = true; const old = b.textContent; b.textContent = '✨ Pensando…';
+  try {
+    const cl = $('#genClient').value && typeof brandById === 'function' ? brandById($('#genClient').value) : null;
+    const sys = 'Eres un director creativo mexicano de publicidad para negocios locales. Responde SOLO con ideas, una por renglón, sin numerar, sin comillas, sin explicaciones.';
+    const user = `Dame 8 ideas distintas de flyers para redes sociales. Cada idea en UN renglón, de máximo 25 palabras, describiendo qué se ve (platillo o producto, ambiente, elementos). En español de México.\nNegocio: ${cl ? cl.name : '(negocio de comida)'}${cl && cl.phrases ? '\nFrases que usa: ' + cl.phrases.replace(/\n/g, ' | ') : ''}\nNo repitas estas: ${IDEAS.map(IDEA_NAME).join(' | ')}`;
+    const out = await aiText(sys, user);
+    const list = String(out).split('\n').map(x => x.replace(/^\s*(?:[-•*]+|\d{1,2}[.)])\s+/, '').replace(/^["“”']|["“”']$/g, '').trim()).filter(x => x && x.length < 220).slice(0, 8);
+    if (!list.length) throw new Error('La IA no regresó ideas. Intenta otra vez.');
+    $('#gpIdeasAI').innerHTML = list.map(x => `<button type="button" data-aiidea="${escH(x)}">${escH(x.length > 60 ? x.slice(0, 58) + '…' : x)}</button>`).join('');
+  } catch (e) { if (typeof alertErr === 'function') alertErr(e); else T(String(e.message || e)); }
+  finally { b.disabled = false; b.textContent = old; }
+};
+proPaint();
+window.genProStyle = proStyle; window.genProTexts = proTexts;
+
 /* 2 · Contenido */
-put(1, head('② ¿Qué diseños quieres?', 'Describe la idea, elige cómo quieres las propuestas y agrega tus fotos.'), P.enhance, P.quick, P.prompt, P.gvTitle, P.gvCards, P.gvMore, P.gvSel, P.phr);
+put(1, head('② ¿Qué diseños quieres?', 'Describe la idea, elige cómo quieres las propuestas y agrega tus fotos.'), P.enhance, P.quick, P.prompt, proBox, P.gvTitle, P.gvCards, P.gvMore, P.gvSel, P.phr);
 const sug = document.createElement('div'); sug.id = 'gpSugBox';
 sug.innerHTML = `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:12.5px">✨ Frases sugeridas</b><span class="muted" style="font-size:11.5px">marca las que quieras usar</span><span style="margin-left:auto;display:flex;gap:6px"><button type="button" id="gpSugMore">Otras</button><button type="button" id="gpSugUse" class="pri">Usar las marcadas</button><button type="button" id="gpSugClose">✕</button></span></div><div class="gpSugList" id="gpSugList"></div>`;
 put(1, sug, P.phrPics, P.varBox, P.gm1, P.gm2, P.texts, P.refs, P.bgs);
@@ -159,6 +247,7 @@ function summary() {
   if (v === 'phrases' && !pl.length) warn.push('Escribe tus frases en el paso ② (una por renglón).');
   if (pair && nPairs < Math.min(pl.length, 12)) warn.push(`${Math.min(pl.length, 12) - nPairs} frase(s) no tienen foto propia: usarán las fotos generales.`);
   if (!$('#genPrompt').value.trim()) warn.push('Falta describir el diseño en el paso ②.');
+  if (proTexts().length && $('#gm1').checked) warn.push('Tus textos PRO (sello, promoción, precio) no saldrán: elige "Con estos textos exactos" en el paso ②.');
   sum.innerHTML = `Vas a generar <b>${tot} diseño${tot > 1 ? 's' : ''}</b> (${n} propuesta${n > 1 ? 's' : ''}${sz.length > 1 ? ' × ' + sz.length + ' tamaños' : ''}) · ${tipo}.<br>
     Cliente: <b>${cl ? escH(cl.name) : 'sin cliente'}</b> · Tamaño${sz.length > 1 ? 's' : ''}: ${sz.map(z => z[0] + '×' + z[1]).join(', ')} · Calidad: ${escH($('#genQ').selectedOptions[0] ? $('#genQ').selectedOptions[0].textContent : q)}<br>
     Costo aproximado: <b>$${(tot * price).toFixed(2)} USD</b> · Tiempo aproximado: <b>${mins === 1 ? '1 a 2 min' : mins + ' a ' + (mins * 2) + ' min'}</b>
@@ -171,7 +260,7 @@ dlg.querySelectorAll('[data-gv]').forEach(b => b.addEventListener('click', () =>
 { const pl = $('#genPhrPicList'); if (pl) new MutationObserver(summary).observe(pl, { childList: true }); }
 
 /* ---------------- preferencias por cliente ---------------- */
-function prefKeys() { return { genQ: $('#genQ').value, genN: $('#genN').value, logoPos: $('#genLogoPos').value, logoSize: $('#genLogoSize').value, logoBadge: $('#genLogoBadge').checked, sty: $('#genStySel') ? $('#genStySel').value : '', sizes: [...document.querySelectorAll('#gpSizes [data-gsz]')].filter(c => c.checked).map(c => c.dataset.gsz), gvar: $('#genVar').value, pair: typeof genPairMode !== 'undefined' ? genPairMode : false, mode: (document.querySelector('input[name=genMode]:checked') || {}).value }; }
+function prefKeys() { return { genQ: $('#genQ').value, genN: $('#genN').value, logoPos: $('#genLogoPos').value, logoSize: $('#genLogoSize').value, logoBadge: $('#genLogoBadge').checked, sty: $('#genStySel') ? $('#genStySel').value : '', sizes: [...document.querySelectorAll('#gpSizes [data-gsz]')].filter(c => c.checked).map(c => c.dataset.gsz), gvar: $('#genVar').value, pair: typeof genPairMode !== 'undefined' ? genPairMode : false, mode: (document.querySelector('input[name=genMode]:checked') || {}).value, pro: proGet() }; }
 window.genProSaveClientPrefs = () => { const id = $('#genClient').value; if (id) lsSet('genPrefs:' + id, prefKeys()); };
 function setSel(id, v) { const e = document.getElementById(id); if (e && v != null && [...(e.options || [])].some(o => o.value === String(v))) { e.value = String(v); e.dispatchEvent(new Event('change')); } }
 function applyClientPrefs() {
@@ -180,6 +269,7 @@ function applyClientPrefs() {
   $('#genLogoBadge').checked = !!p.logoBadge; if (p.sty) setSel('genStySel', p.sty);
   if (p.sizes) document.querySelectorAll('#gpSizes [data-gsz]').forEach(c => c.checked = p.sizes.includes(c.dataset.gsz));
   if (p.mode) { const r = document.querySelector(`input[name=genMode][value="${p.mode}"]`); if (r) r.checked = true; }
+  if (p.pro) proSet(p.pro);
   if (typeof genCostUpd === 'function') genCostUpd();
   T('Usé lo último que elegiste para ' + ((typeof brandById === 'function' && brandById(id) || {}).name || 'este cliente') + ' (calidad, logo, tamaños, estilo)', 3500);
 }
