@@ -475,6 +475,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     else if (typeof isImg === 'function' && isImg(o)) {
       list.push(SEC('sliders-horizontal', 'Editar', 'edit', 'Luz, color y retoque'));
       list.push(B('aperture', 'Revelado', 'Revelado profesional tipo Lightroom', function () { act('dev-open'); }, 'u2acc'));
+      list.push(B('wand-sparkles', 'Auto', 'Corrección automática de luz, color y tonos (otro clic la quita)', function () { if (o.autoFxOn) { autoPhotoOff(o); toast('Corrección automática quitada'); } else if (!autoPhotoFix(o, false, true)) toast('No pude analizar esta imagen'); try { renderProps(); } catch (e) {} }, 'u2acc'));
       list.push(B('smile-plus', 'Retoque ▾', 'Retoque de fotos', function (btn) { ctxMenu(btn, [
         B('smile-plus', 'Suavizar piel', 'Gratis', function () { act('ret-skin'); }),
         B('bandage', 'Quitar manchas', 'Gratis: clic en cada mancha', function () { act('ret-heal'); }),
