@@ -194,7 +194,8 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
   var HEADER_MENUS = [
     { id: 'u2File', label: 'Archivo', items: [['h', 'Diseño'], 'bNew', 'bDesigns', 'bSave'], absorbFile: true },
     { id: 'u2Create', label: 'Crear', items: [['h', 'Empezar de'], 'bTpl', 'bRecipes', ['h', 'Muchos a la vez'], 'bSerie', 'bBatchFolder'] },
-    { id: 'u2Sizes', label: 'Tamaños', items: ['bResize', 'bAllSizes', ['h', 'Presentar al cliente'], 'bMockup'] }
+    { id: 'u2Sizes', label: 'Tamaños', items: ['bResize', 'bAllSizes', ['h', 'Presentar al cliente'], 'bMockup'] },
+    { id: 'u2Pro', label: 'Pro', items: [['h', 'Calidad'], 'bCheck', ['h', 'Tus platillos'], 'bBank', ['h', 'Publicaciones'], 'bWeek', ['h', 'Marca y clientes'], 'bBrandG', 'bVers'] }
   ];
   var TOOL_GROUPS = [
     ['Agregar', ['tText', 'tTexts', 'tImg', 'tSlot', 'tShapes', 'tStickers', 'tRect', 'tPill', 'tCircle']],
