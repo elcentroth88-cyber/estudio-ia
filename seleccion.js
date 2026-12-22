@@ -70,7 +70,7 @@ function setMode(m) {
 }
 
 /* ---- selección ---- */
-const isBackground = o => { const r = o.getBoundingRect(true, true); return isImg(o) && canvas.getObjects().find(x => !x.temp && x.visible) === o && r.left <= W * 0.03 && r.top <= H * 0.03 && r.left + r.width >= W * 0.97 && r.top + r.height >= H * 0.97; };
+const isBackground = o => { if (window.esFondo) return window.esFondo(o); const r = o.getBoundingRect(true, true); return isImg(o) && canvas.getObjects().find(x => !x.temp && x.visible) === o && r.left <= W * 0.03 && r.top <= H * 0.03 && r.left + r.width >= W * 0.97 && r.top + r.height >= H * 0.97; };
 const candidates = () => canvas.getObjects().filter(o => o.visible !== false && !o.temp && o.selectable !== false && !o.lockedLayer && !isBackground(o));
 const inPoly = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
 function select(list, add) {
