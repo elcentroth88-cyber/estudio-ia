@@ -7,6 +7,10 @@
 'use strict';
 const stage = document.getElementById('stage'); if (!stage || typeof canvas === 'undefined') return;
 
+/* esquinas grandes, fáciles de atinar con el ratón o el dedo */
+fabric.Object.prototype.set({ cornerSize: 18, touchCornerSize: 40 });
+canvas.getObjects().forEach(o => { o.setCoords(); });
+
 const css = document.createElement('style');
 css.textContent = `#sizeBar{position:fixed;z-index:28;display:none;align-items:center;gap:2px;padding:3px;background:#2b2f39;border:1px solid #ffffff2e;border-radius:10px;box-shadow:0 8px 24px #000a;user-select:none;white-space:nowrap}
 #sizeBar button{height:30px;min-width:32px;padding:0 8px;border:0;background:transparent;border-radius:7px;font-size:17px;line-height:1}
