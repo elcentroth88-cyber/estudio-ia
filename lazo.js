@@ -28,6 +28,7 @@ win.innerHTML = `<div class="bar">
 <b>➰ Lazo</b><span class="sep"></span>
 <button type="button" data-tool="letters" title="Encierra unas letras o un objeto plano: se selecciona lo que es distinto del fondo (T)">🔤 Letras u objetos</button>
 <button type="button" data-tool="free" title="Dibuja el contorno sin soltar el clic (L)">✏️ Lazo libre</button>
+<button type="button" data-tool="mag" title="Como el lazo magnético de Photoshop: se pega solo a la orilla (M)">🧲 Magnético</button>
 <button type="button" data-tool="poly" title="Clic punto por punto; doble clic o Enter para cerrar (P)">📐 Poligonal</button>
 <button type="button" data-tool="obj" title="Encierra un objeto en un rectángulo y se busca su contorno solo (O)">🎯 Contorno del objeto</button>
 <button type="button" data-tool="wand" title="Clic en un color parecido y junto (W)">🪄 Varita</button>
@@ -40,12 +41,17 @@ win.innerHTML = `<div class="bar">
 <button type="button" id="lzInv" title="Ctrl+Shift+I">🔁 Invertir</button>
 <button type="button" id="lzNone" title="Ctrl+D">✖ Deseleccionar</button>
 <button type="button" id="lzUndo" title="Ctrl+Z">↶ Deshacer</button>
+<span title="Hasta qué distancia busca la orilla">Imán <input type="range" id="lzMag" min="4" max="80" value="26"></span>
+<label id="lzAutoBox" style="display:inline-flex;gap:4px;align-items:center;margin:0" title="Al soltar el lazo libre, el trazo se pega solo a la orilla"><input type="checkbox" id="lzStick" checked style="width:auto;margin:0">Pegar a la orilla</label>
 <span>Orilla suave <input type="range" id="lzFeather" min="0" max="20" value="1"></span>
 </div>
 <div class="bar">
 <button type="button" id="lzDel" title="Tecla Supr">🗑 Borrar lo seleccionado</button>
 <button type="button" id="lzKeep">✂️ Borrar lo NO seleccionado</button>
 <button type="button" id="lzCopy">📄 Copiar a capa nueva</button>
+<span class="sep"></span>
+<button type="button" id="lzSnap" title="Corrige la selección que ya tienes y la pega a la orilla más cercana (R)">🧲 Ajustar a la orilla</button>
+<button type="button" id="lzLess" title="Mete la selección 1 punto">Orilla −</button><button type="button" id="lzMore" title="Saca la selección 1 punto">Orilla ＋</button>
 <span class="sep"></span>
 <span>Zoom</span><button type="button" id="lzZm">－</button><button type="button" id="lzZp">＋</button><button type="button" id="lzFit">Ajustar</button>
 <span style="flex:1"></span>
@@ -62,9 +68,9 @@ let S = null; /* {obj, iw, ih, work, mask, undo, copies, k, tool, op, pts, drag,
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const ctx2 = c => c.getContext('2d', { willReadFrequently: true });
 const say = m => { q('#lzMsg').textContent = m; };
-const HELP = { letters: 'Arrastra un rectángulo alrededor de las letras o del objeto, dejando un poco de fondo alrededor. Repite para sumar. Ajusta la tolerancia si toma de más o de menos. Si es un objeto con muchos colores, usa “Contorno del objeto”.', free: 'Mantén el clic y rodea el objeto. Puedes marcar varios: se van sumando. Alt = restar.', poly: 'Haz clic punto por punto alrededor del objeto. Doble clic, Enter o clic en el primer punto para cerrar. Esc cancela el trazo.', obj: 'Arrastra un rectángulo alrededor de un objeto y busco su contorno. Repite con cada objeto.', wand: 'Haz clic sobre un color: se selecciona lo parecido que está junto. Sube la tolerancia para abarcar más.' };
+const HELP = { letters: 'Arrastra un rectángulo alrededor de las letras o del objeto, dejando un poco de fondo alrededor. Repite para sumar. Ajusta la tolerancia si toma de más o de menos. Si es un objeto con muchos colores, usa “Contorno del objeto”.', free: 'Mantén el clic y rodea el objeto; al soltar, el trazo se pega a la orilla. Se van sumando. Alt = restar.', mag: 'Haz clic en la orilla y mueve el ratón despacio alrededor: el trazo se pega solo. Clic = fijar un punto, Retroceso = quitarlo. Doble clic, Enter o clic en el inicio para cerrar.', poly: 'Haz clic punto por punto alrededor del objeto. Doble clic, Enter o clic en el primer punto para cerrar. Esc cancela el trazo.', obj: 'Arrastra un rectángulo alrededor de un objeto y busco su contorno. Repite con cada objeto.', wand: 'Haz clic sobre un color: se selecciona lo parecido que está junto. Sube la tolerancia para abarcar más.' };
 
-function setTool(t) { if (!S) return; S.tool = t; S.pts = null; S.drag = null; win.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); q('#lzTolBox').style.display = t === 'wand' || t === 'letters' ? '' : 'none'; say(HELP[t]); paint(); }
+function setTool(t) { if (!S) return; S.tool = t; S.pts = null; S.mag = null; S.drag = null; win.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); q('#lzTolBox').style.display = t === 'wand' || t === 'letters' ? '' : 'none'; say(HELP[t]); paint(); }
 function setOp(op) { if (!S) return; S.op = op; win.querySelectorAll('[data-op]').forEach(b => b.classList.toggle('on', b.dataset.op === op)); }
 function snap() { S.undo.push({ mask: S.mask.getContext('2d').getImageData(0, 0, S.iw, S.ih), work: null }); if (S.undo.length > 15) S.undo.shift(); }
 function snapWork() { S.undo.push({ mask: S.mask.getContext('2d').getImageData(0, 0, S.iw, S.ih), work: S.work.getContext('2d').getImageData(0, 0, S.iw, S.ih) }); if (S.undo.length > 15) S.undo.shift(); }
@@ -87,7 +93,7 @@ function paint() {
   if (S.tint) x.drawImage(S.tint, 0, 0);
   const e = S.edge || [], ph = S.phase || 0; x.fillStyle = '#fff'; for (let i = 0; i < e.length; i += 2) if (((e[i] + e[i + 1] + ph) >> 2) & 1) x.fillRect(e[i] - 1, e[i + 1] - 1, 2, 2); x.fillStyle = '#000'; for (let i = 0; i < e.length; i += 2) if (!(((e[i] + e[i + 1] + ph) >> 2) & 1)) x.fillRect(e[i] - 1, e[i + 1] - 1, 2, 2);
   const k = S.k; x.lineWidth = 1.5; x.strokeStyle = '#ffd23f'; x.setLineDash([6, 4]);
-  if (S.pts && S.pts.length) { x.beginPath(); S.pts.forEach((p, i) => i ? x.lineTo(p.x * k, p.y * k) : x.moveTo(p.x * k, p.y * k)); if (S.tool === 'poly' && S.hover) x.lineTo(S.hover.x * k, S.hover.y * k); x.stroke(); if (S.tool === 'poly') { x.setLineDash([]); x.strokeRect(S.pts[0].x * k - 4, S.pts[0].y * k - 4, 8, 8); } }
+  if (S.pts && S.pts.length) { x.beginPath(); S.pts.forEach((p, i) => i ? x.lineTo(p.x * k, p.y * k) : x.moveTo(p.x * k, p.y * k)); if (S.mag) S.mag.live.forEach(p => x.lineTo(p.x * k, p.y * k)); if (S.tool === 'poly' && S.hover) x.lineTo(S.hover.x * k, S.hover.y * k); x.stroke(); if (S.tool === 'poly') { x.setLineDash([]); x.strokeRect(S.pts[0].x * k - 4, S.pts[0].y * k - 4, 8, 8); } if (S.mag) { x.setLineDash([]); x.fillStyle = '#ffd23f'; S.mag.anc.forEach((a, i) => { const p = i ? S.pts[a] : S.pts[0], z = i ? 5 : 9; if (p) { x.fillRect(p.x * k - z / 2, p.y * k - z / 2, z, z); } }); } }
   if (S.drag && S.drag.box) { const { a, b } = S.drag; x.strokeRect(Math.min(a.x, b.x) * k, Math.min(a.y, b.y) * k, Math.abs(b.x - a.x) * k, Math.abs(b.y - a.y) * k); }
   x.setLineDash([]);
 }
@@ -95,6 +101,27 @@ function paint() {
 /* ---- selección ---- */
 function combine(shape, sub) { snap(); const x = ctx2(S.mask); x.save(); x.globalCompositeOperation = sub ? 'destination-out' : 'source-over'; x.drawImage(shape, 0, 0); x.restore(); edges(); paint(); }
 function fillPoly(pts, sub) { if (pts.length < 3) return; const c = mk(S.iw, S.ih), x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)); x.closePath(); x.fill(); combine(c, sub); }
+/* ---- imán: orillas de la foto ---- */
+function mapa() { if (!S.map || S.mapOf !== S.undo.filter(u => u.work).length) { S.map = imanLib.mapa(S.work); S.mapOf = S.undo.filter(u => u.work).length; } return S.map; }
+const radio = () => +q('#lzMag').value * Math.max(S.iw, S.ih) / 1400;
+function stick() { /* pega a la orilla lo que ya está seleccionado */
+  if (!S || S.busy) return; if (!hasSel()) return T('Primero selecciona algo');
+  const m = mapa(), r = radio(), c = mk(S.iw, S.ih), x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath();
+  imanLib.contornos(S.mask).forEach(l => { const xs = l.map(p => p.x), ys = l.map(p => p.y), sz = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)); const p = sz > r * 1.5 ? imanLib.ajustar(m, l, Math.min(r, sz / 3)) : l; p.forEach((a, i) => i ? x.lineTo(a.x, a.y) : x.moveTo(a.x, a.y)); x.closePath(); });
+  x.fill('evenodd'); snap(); const y = ctx2(S.mask); y.clearRect(0, 0, S.iw, S.ih); y.drawImage(c, 0, 0); edges(); paint(); say('Pegué la selección a la orilla. Si se fue a otra línea, baja “Imán” y usa Deshacer; si no alcanzó, súbelo y repite.');
+}
+function grow(n) { if (!S || !hasSel()) return T('Primero selecciona algo'); snap(); const s = Math.max(1, Math.max(S.iw, S.ih) / 1400), dil = c => { const o = mk(S.iw, S.ih), x = o.getContext('2d'); x.drawImage(c, 0, 0); for (let i = 0; i < 16; i++) x.drawImage(c, Math.cos(i * Math.PI / 8) * s, Math.sin(i * Math.PI / 8) * s); return o; }, inv = c => { const o = mk(S.iw, S.ih), x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, S.iw, S.ih); x.globalCompositeOperation = 'destination-out'; x.drawImage(c, 0, 0); return o; }; const r = n > 0 ? dil(S.mask) : inv(dil(inv(S.mask))), y = ctx2(S.mask); y.clearRect(0, 0, S.iw, S.ih); y.drawImage(r, 0, 0); edges(); paint(); }
+/* lazo magnético: S.pts = trazo ya fijo, S.mag.live = tramo que sigue al cursor */
+function magStart(p, sub) { S.pts = [imanLib.iman(mapa(), p, radio() * .6)]; S.sub = sub; S.mag = { anc: [0], live: [], at: S.pts[0], run: 0 }; }
+function magMove(p) {
+  const g = S.mag, m = mapa(), a = S.pts[S.pts.length - 1]; if (Math.hypot(p.x - g.at.x, p.y - g.at.y) * S.k < 2) return; g.run += Math.hypot(p.x - g.at.x, p.y - g.at.y) * S.k; g.at = p; const t = imanLib.iman(m, p, radio() * .6);
+  g.live = imanLib.camino(m, a, t); /* cuando el tramo ya es largo, la parte lejana queda fija */
+  if (g.run > 36 && g.live.length > 6) { const c = Math.max(2, Math.floor(g.live.length * .6)); g.run *= .4; S.pts.push(...g.live.slice(1, c)); g.anc.push(S.pts.length - 1); g.live = g.live.slice(c - 1); }
+  paint();
+}
+function magFix() { const g = S.mag; if (g.live.length > 1) { S.pts.push(...g.live.slice(1)); g.anc.push(S.pts.length - 1); g.live = []; } g.run = 0; paint(); }
+function magBack() { const g = S.mag; if (g.anc.length < 2) { S.pts = null; S.mag = null; } else { g.anc.pop(); S.pts.length = g.anc[g.anc.length - 1] + 1; g.live = []; } paint(); }
+function magClose(e) { magFix(); const p = S.pts; if (p.length > 2) { const a = p[p.length - 1], b = p[0]; if (Math.hypot(a.x - b.x, a.y - b.y) > 2) p.push(...imanLib.camino(mapa(), a, b).slice(1)); } S.mag = null; S.pts = null; fillPoly(p.length > 20 ? imanLib.ajustar(mapa(), p, radio() * .45) : p, S.sub || !!(e && isSub(e))); paint(); }
 function wand(p, sub) {
   const w = S.iw, h = S.ih, px = Math.floor(p.x), py = Math.floor(p.y); if (px < 0 || py < 0 || px >= w || py >= h) return;
   const d = ctx2(S.work).getImageData(0, 0, w, h).data, tol = +q('#lzTol').value, t2 = tol * tol * 3, s = (py * w + px) * 4, r = d[s], g = d[s + 1], b = d[s + 2], a = d[s + 3];
@@ -188,34 +215,40 @@ over.addEventListener('pointerdown', e => {
   if (!S || S.busy || e.button !== 0) return; e.preventDefault(); const p = pos(e);
   if (S.tool === 'wand') return wand(p, isSub(e));
   if (S.tool === 'poly') { if (!S.pts) { S.pts = [p]; S.sub = isSub(e); } else if (S.pts.length > 2 && Math.hypot(p.x - S.pts[0].x, p.y - S.pts[0].y) * S.k < 9) return closePoly(e); else S.pts.push(p); return paint(); }
+  if (S.tool === 'mag') { if (!S.mag) { magStart(p, isSub(e)); S.mag.press = p; } else if (S.pts.length > 8 && Math.hypot(p.x - S.pts[0].x, p.y - S.pts[0].y) * S.k < 11) return magClose(e); else { magMove(p); magFix(); } over.setPointerCapture(e.pointerId); return paint(); }
   over.setPointerCapture(e.pointerId);
   if (S.tool === 'obj' || S.tool === 'letters') S.drag = { box: true, a: p, b: p, sub: isSub(e) }; else { S.pts = [p]; S.drag = { sub: isSub(e) }; }
 });
 over.addEventListener('pointermove', e => {
   if (!S) return; const p = pos(e);
   if (S.tool === 'poly') { if (S.pts) { S.hover = p; paint(); } return; }
+  if (S.tool === 'mag') { if (S.mag) magMove(p); return; }
   if (!S.drag) return; if (S.drag.box) S.drag.b = p; else { const l = S.pts[S.pts.length - 1]; if (Math.hypot(p.x - l.x, p.y - l.y) * S.k > 2) S.pts.push(p); } paint();
 });
-over.addEventListener('pointerup', () => {
+over.addEventListener('pointerup', e => {
+  if (S && S.mag && S.mag.press) { const a = S.mag.press, p = pos(e); S.mag.press = null; if (S.mag.anc.length > 1 || Math.hypot(p.x - a.x, p.y - a.y) * S.k > 40) return magClose(e); }
   if (!S || !S.drag) return; const d = S.drag; S.drag = null;
-  if (d.box) { paint(); if (S.tool === 'letters') lettersBox(d.a, d.b, d.sub); else objectBox(d.a, d.b, d.sub); } else { const pts = S.pts; S.pts = null; fillPoly(pts, d.sub); paint(); }
+  if (d.box) { paint(); if (S.tool === 'letters') lettersBox(d.a, d.b, d.sub); else objectBox(d.a, d.b, d.sub); } else { let pts = S.pts; S.pts = null; if (q('#lzStick').checked && pts.length > 5) { const xs = pts.map(p => p.x), ys = pts.map(p => p.y), sz = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)); if (sz * S.k > 14) pts = imanLib.ajustar(mapa(), pts, Math.min(radio(), sz / 3)); } fillPoly(pts, d.sub); paint(); }
 });
-over.addEventListener('dblclick', e => { if (S && S.tool === 'poly' && S.pts) closePoly(e); });
+over.addEventListener('dblclick', e => { if (S && S.tool === 'poly' && S.pts) closePoly(e); else if (S && S.mag && S.pts.length > 8) magClose(e); });
+stage.addEventListener('wheel', e => { if (!S || !(e.ctrlKey || e.altKey)) return; e.preventDefault(); const r = over.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height; zoomTo(S.k * (e.deltaY < 0 ? 1.2 : 1 / 1.2)); const n = over.getBoundingClientRect(); stage.scrollLeft += n.left + u * n.width - e.clientX; stage.scrollTop += n.top + v * n.height - e.clientY; }, { passive: false });
 window.addEventListener('keydown', e => {
   if (!S) return; e.stopImmediatePropagation(); const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey;
-  if (k === 'escape') { e.preventDefault(); if (S.pts) { S.pts = null; S.drag = null; paint(); } else if (!S.changed && !S.copies.length || confirm('¿Salir sin aplicar los cambios?')) close(); }
-  else if (k === 'enter') { e.preventDefault(); if (S.pts && S.tool === 'poly') closePoly(); }
-  else if (k === 'delete' || k === 'backspace') { e.preventDefault(); if (S.tool === 'poly' && S.pts) { S.pts.pop(); if (!S.pts.length) S.pts = null; paint(); } else erase(false); }
+  if (k === 'escape') { e.preventDefault(); if (S.pts) { S.pts = null; S.mag = null; S.drag = null; paint(); } else if (!S.changed && !S.copies.length || confirm('¿Salir sin aplicar los cambios?')) close(); }
+  else if (k === 'enter') { e.preventDefault(); if (S.mag) magClose(); else if (S.pts && S.tool === 'poly') closePoly(); }
+  else if (k === 'delete' || k === 'backspace') { e.preventDefault(); if (S.mag) magBack(); else if (S.tool === 'poly' && S.pts) { S.pts.pop(); if (!S.pts.length) S.pts = null; paint(); } else erase(false); }
   else if (c && k === 'z') { e.preventDefault(); undo(); }
   else if (c && e.shiftKey && k === 'i') { e.preventDefault(); invert(); }
+  else if (!c && k === 'r') stick();
   else if (c && k === 'd') { e.preventDefault(); none(); }
-  else if (!c && { t: 'letters', l: 'free', p: 'poly', o: 'obj', w: 'wand' }[k]) setTool({ t: 'letters', l: 'free', p: 'poly', o: 'obj', w: 'wand' }[k]);
+  else if (!c && { t: 'letters', m: 'mag', l: 'free', p: 'poly', o: 'obj', w: 'wand' }[k]) setTool({ t: 'letters', m: 'mag', l: 'free', p: 'poly', o: 'obj', w: 'wand' }[k]);
 }, true);
 win.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 win.querySelectorAll('[data-op]').forEach(b => b.onclick = () => setOp(b.dataset.op));
 q('#lzAuto').onclick = subjectAuto; q('#lzInv').onclick = invert; q('#lzNone').onclick = none; q('#lzUndo').onclick = undo;
 q('#lzDel').onclick = () => erase(false); q('#lzKeep').onclick = () => erase(true); q('#lzCopy').onclick = copy;
 q('#lzZm').onclick = () => zoomTo(S.k / 1.35); q('#lzZp').onclick = () => zoomTo(S.k * 1.35); q('#lzFit').onclick = () => zoomTo(fitK());
+q('#lzSnap').onclick = stick; q('#lzLess').onclick = () => grow(-1); q('#lzMore').onclick = () => grow(1);
 q('#lzCancel').onclick = close; q('#lzOk').onclick = apply;
 btn.onclick = () => open();
 const bl = document.getElementById('tCutLet'); if (bl) bl.onclick = () => open('letters');
