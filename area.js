@@ -50,17 +50,17 @@ function paint() {
   x.globalAlpha = .34; x.drawImage(c, 0, 0); x.globalAlpha = 1; x.scale(k, k); x.lineJoin = 'round';
   all.forEach(s => { if (s.t === 'b') return; trace(x, s); x.lineWidth = 2.5 * r / k; x.setLineDash([9 * r / k, 6 * r / k]); x.strokeStyle = '#fff'; x.stroke(); });
 }
-function bbox() {
+function bbox(L) {
   let a = 1e9, b = 1e9, c = -1e9, d = -1e9; const add = (x, y, m) => { a = Math.min(a, x - m); b = Math.min(b, y - m); c = Math.max(c, x + m); d = Math.max(d, y + m); };
-  S.shapes.forEach(s => { if (s.t === 'r') { add(s.x, s.y, 0); add(s.x + s.w, s.y + s.h, 0); } else s.p.forEach(p => add(p.x, p.y, s.t === 'b' ? s.s / 2 : 0)); });
+  (L || S.shapes).forEach(s => { if (s.t === 'r') { add(s.x, s.y, 0); add(s.x + s.w, s.y + s.h, 0); } else s.p.forEach(p => add(p.x, p.y, s.t === 'b' ? s.s / 2 : 0)); });
   a = Math.max(0, a); b = Math.max(0, b); c = Math.min(W, c); d = Math.min(H, d); return { x: a, y: b, w: c - a, h: d - b };
 }
 /* la imagen que está debajo de lo marcado */
-function target() {
-  const b = bbox(), A = b.w * b.h; if (b.w < 4 || b.h < 4) return null;
+function target(L) {
+  const b = bbox(L), A = b.w * b.h; if (b.w < 4 || b.h < 4) return null;
   const l = canvas.getObjects().filter(o => isImg(o) && o.visible !== false && !o.temp).map(o => { const r = o.getBoundingRect(true, true); return { o, v: Math.max(0, Math.min(b.x + b.w, r.left + r.width) - Math.max(b.x, r.left)) * Math.max(0, Math.min(b.y + b.h, r.top + r.height) - Math.max(b.y, r.top)) / A }; }).filter(x => x.v > 0);
   if (!l.length) return null;
-  const p = l.find(x => x.o === S.pref); if (p && p.v >= .5) return p.o;
+  const p = l.find(x => x.o === (L ? null : S.pref)); if (p && p.v >= .5) return p.o;
   const top = l.slice().reverse().find(x => x.v >= .6); return (top || l.sort((m, n) => n.v - m.v)[0]).o;
 }
 
@@ -117,6 +117,33 @@ function cropFor(b, iw, ih, fixed) {
 }
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
+/* motor: cambia solo las zonas (shapes) de una imagen; lo de afuera y lo protegido (protect) queda idéntico */
+async function edit(o) {
+  const { img, shapes, txt, n = 1, qual } = o, pics = o.pics || [], sty = o.sty || [], protect = o.protect || [];
+  const model = settings.model, el = o.el || img._originalElement || img.getElement(), iw = el.naturalWidth || el.width, ih = el.naturalHeight || el.height, m = fabric.util.invertTransform(img.calcTransformMatrix()), k = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1;
+  const exact = shapes.every(s => s.t === 'l' && s.ex), mask = (grow, L) => { const c = mk(iw, ih), x = c.getContext('2d'); x.setTransform(m[0], m[1], m[2], m[3], m[4] + img.width / 2 + (img.cropX || 0), m[5] + img.height / 2 + (img.cropY || 0)); x.fillStyle = x.strokeStyle = '#fff'; (L || shapes).forEach(s => fillShape(x, s, grow / k)); return c; };
+  const base = mask(0), pro = protect.length ? mask(1.5, protect) : null, sinPro = x => { if (pro) { x.save(); x.filter = 'none'; x.globalCompositeOperation = 'destination-out'; x.drawImage(pro, 0, 0); x.restore(); } };
+  sinPro(base.getContext('2d')); const d = base.getContext('2d').getImageData(0, 0, iw, ih).data; let a = iw, b = ih, c = -1, e = -1;
+  for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) if (d[(y * iw + x) * 4 + 3] > 100) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > e) e = y; }
+  if (c - a < 4 || e - b < 4) throw new Error('Lo marcado no cae sobre la imagen.');
+  let txt2 = txt; const cr = cropFor({ x: a, y: b, w: c - a, h: e - b }, iw, ih, !isG2(model)), src = mk(cr.w, cr.h); src.getContext('2d').drawImage(el, -cr.x, -cr.y, iw, ih);
+  const hole = mk(cr.w, cr.h), hx = hole.getContext('2d'); hx.fillStyle = '#000'; hx.fillRect(0, 0, cr.w, cr.h); hx.globalCompositeOperation = 'destination-out'; hx.drawImage(base, -cr.x, -cr.y);
+  const images = [await canvasToBlob(src)]; for (const r of pics.concat(sty)) images.push(dataURLtoBlob(r.url));
+  if (pro) txt2 += '. Los objetos que quedan fuera de la máscara dentro de la zona (comida, logotipos, personas, textos) se conservan en su lugar: no los repitas ni los muevas';
+  let p = `La primera imagen es parte de un diseño publicitario. Cambia SOLAMENTE la zona marcada por la máscara. Instrucción: ${txt2}. Llena toda la zona marcada y haz que la unión con lo de alrededor no se note: misma perspectiva, luz y estilo. Todo lo que está fuera de la zona debe quedar exactamente igual, en el mismo lugar y tamaño. Si hay texto, escríbelo con ortografía perfecta en español. No dejes marcas, bordes ni recuadros de la selección.`;
+  if (pics.length) p += ` ${pics.length > 1 ? 'Las ' + pics.length + ' fotos reales' : 'La foto real'} para esa zona ${pics.length > 1 ? 'van adjuntas' : 'va adjunta'} ${sty.length ? 'antes de las de estilo' : 'al final'}: respeta fielmente su contenido, sus letreros y sus colores, sin inventar otra.`;
+  if (sty.length) p += ` ${sty.length > 1 ? `Las últimas ${sty.length} imágenes son solo ejemplos` : 'La última imagen es solo un ejemplo'} de estilo: no copies su contenido.`;
+  const one = async () => {
+    const res = await loadImg(await aiEdit({ prompt: p, model, images, mask: await canvasToBlob(hole), size: apiSize(model, cr.w, cr.h, qual), quality: qual }));
+    const out = elToCanvas(el, iw, ih), pad = exact ? 1.2 : Math.max(2, Math.min(iw, ih) * .004), soft = mk(iw, ih), sx = soft.getContext('2d'); sx.filter = `blur(${pad}px)`; sx.drawImage(mask(exact ? .5 : o.justo ? 0 : pad), 0, 0); sinPro(sx);
+    const t = mk(iw, ih), tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(res, cr.x, cr.y, cr.w, cr.h); tx.globalCompositeOperation = 'destination-in'; tx.drawImage(soft, 0, 0);
+    const g = mk(24, 24), gx = g.getContext('2d'); gx.drawImage(el, 0, 0, 24, 24); const gd = gx.getImageData(0, 0, 24, 24).data; let hol = 0; for (let i = 3; i < gd.length; i += 4) if (gd[i] < 40) hol++;
+    const ox = out.getContext('2d'); if (hol > 12) ox.globalCompositeOperation = 'source-atop'; ox.drawImage(t, 0, 0); return out.toDataURL('image/png');
+  };
+  const rs = await Promise.allSettled(Array.from({ length: n }, one)), ok = rs.filter(r => r.status === 'fulfilled').map(r => r.value); if (!ok.length) throw rs[0].reason;
+  return o.full ? { ok } : ok;
+}
+
 async function send(over) {
   if (aib.busy || chat.busy) return T('Espera, la IA está trabajando…');
   if (!S.shapes.length) return T('Primero marca en el diseño la zona que quieres cambiar');
@@ -126,28 +153,10 @@ async function send(over) {
   if (!txt) { q('#aibIn').focus(); return T('Escribe qué quieres cambiar en lo marcado'); }
   if (S.W !== W || S.H !== H) { stop(); return T('Cambió el tamaño del diseño. Marca el área otra vez'); }
   const img = target(); if (!img) return T('Lo marcado no cae sobre ninguna imagen'); if (needKey()) return;
-  const el = img._originalElement || img.getElement(), iw = el.naturalWidth || el.width, ih = el.naturalHeight || el.height, m = fabric.util.invertTransform(img.calcTransformMatrix()), k = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1;
-  const shapes = S.shapes.slice(), exact = shapes.every(s => s.t === 'l' && s.ex), mask = grow => { const c = mk(iw, ih), x = c.getContext('2d'); x.setTransform(m[0], m[1], m[2], m[3], m[4] + img.width / 2 + (img.cropX || 0), m[5] + img.height / 2 + (img.cropY || 0)); x.fillStyle = x.strokeStyle = '#fff'; shapes.forEach(s => fillShape(x, s, grow / k)); return c; };
-  const base = mask(0), d = base.getContext('2d').getImageData(0, 0, iw, ih).data; let a = iw, b = ih, c = -1, e = -1;
-  for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) if (d[(y * iw + x) * 4 + 3] > 100) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > e) e = y; }
-  if (c - a < 4 || e - b < 4) return T('Lo marcado no cae sobre la imagen');
-  const n = +q('#aibN').value || 1, qual = q('#aibQ').value, model = settings.model;
+  const shapes = S.shapes.slice(), n = +q('#aibN').value || 1, qual = q('#aibQ').value;
   aibState(true, n > 1 ? `⏳ ${n} propuestas del área…` : '⏳ Cambiando el área…'); busy(`Cambiando solo el área marcada${n > 1 ? ` (${n} propuestas)` : ''}… (30 s a 2 min)`);
   try {
-    const cr = cropFor({ x: a, y: b, w: c - a, h: e - b }, iw, ih, !isG2(model)), src = mk(cr.w, cr.h); src.getContext('2d').drawImage(el, -cr.x, -cr.y, iw, ih);
-    const hole = mk(cr.w, cr.h), hx = hole.getContext('2d'); hx.fillStyle = '#000'; hx.fillRect(0, 0, cr.w, cr.h); hx.globalCompositeOperation = 'destination-out'; hx.drawImage(base, -cr.x, -cr.y);
-    const images = [await canvasToBlob(src)]; for (const r of pics.concat(sty)) images.push(dataURLtoBlob(r.url));
-    let p = `La primera imagen es parte de un diseño publicitario. Cambia SOLAMENTE la zona marcada por la máscara. Instrucción: ${txt}. Llena toda la zona marcada y haz que la unión con lo de alrededor no se note: misma perspectiva, luz y estilo. Todo lo que está fuera de la zona debe quedar exactamente igual, en el mismo lugar y tamaño. Si hay texto, escríbelo con ortografía perfecta en español. No dejes marcas, bordes ni recuadros de la selección.`;
-    if (pics.length) p += ` ${pics.length > 1 ? 'Las ' + pics.length + ' fotos reales' : 'La foto real'} para esa zona ${pics.length > 1 ? 'van adjuntas' : 'va adjunta'} ${sty.length ? 'antes de las de estilo' : 'al final'}: respeta fielmente su contenido, sus letreros y sus colores, sin inventar otra.`;
-    if (sty.length) p += ` ${sty.length > 1 ? `Las últimas ${sty.length} imágenes son solo ejemplos` : 'La última imagen es solo un ejemplo'} de estilo: no copies su contenido.`;
-    const one = async () => {
-      const res = await loadImg(await aiEdit({ prompt: p, model, images, mask: await canvasToBlob(hole), size: apiSize(model, cr.w, cr.h, qual), quality: qual }));
-      const out = elToCanvas(el, iw, ih), pad = exact ? 1.2 : Math.max(2, Math.min(iw, ih) * .004), soft = mk(iw, ih), sx = soft.getContext('2d'); sx.filter = `blur(${pad}px)`; sx.drawImage(mask(exact ? .5 : pad), 0, 0);
-      const t = mk(iw, ih), tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(res, cr.x, cr.y, cr.w, cr.h); tx.globalCompositeOperation = 'destination-in'; tx.drawImage(soft, 0, 0);
-      const g = mk(24, 24), gx = g.getContext('2d'); gx.drawImage(el, 0, 0, 24, 24); const gd = gx.getImageData(0, 0, 24, 24).data; let hol = 0; for (let i = 3; i < gd.length; i += 4) if (gd[i] < 40) hol++;
-      const ox = out.getContext('2d'); if (hol > 12) ox.globalCompositeOperation = 'source-atop'; ox.drawImage(t, 0, 0); return out.toDataURL('image/png');
-    };
-    const rs = await Promise.allSettled(Array.from({ length: n }, one)), ok = rs.filter(r => r.status === 'fulfilled').map(r => r.value); if (!ok.length) throw rs[0].reason;
+    const { ok } = await edit({ img, shapes, txt, pics, sty, n, qual, full: true });
     ok.forEach(u => histAdd(u, { label: 'Área con IA', prompt: txt }));
     if (busyCancelled) { const x = new Error('Operación cancelada.'); x.aborted = true; throw x; }
     if (!canvas.getObjects().includes(img)) throw new Error('La imagen ya no está en el diseño. El resultado quedó guardado en el historial de IA.');
@@ -159,6 +168,6 @@ async function send(over) {
   } catch (x) { alertErr(x); } finally { aibState(false); }
 }
 q('#pgList') && q('#pgList').addEventListener('click', stop, true);
-window.areaIA = { start, stop, send, ui, on: () => !!S, _s: () => S, _crop: cropFor };
+window.areaIA = { start, stop, send, ui, on: () => !!S, _s: () => S, _crop: cropFor, edit, target };
 aibUpd();
 })();
