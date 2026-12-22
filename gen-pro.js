@@ -250,7 +250,7 @@ function summary() {
   const tipo = { free: 'varias versiones del mismo pedido', same: 'todas con el mismo pedido', custom: 'personalizadas', phrases: pair ? 'una frase y una foto por diseño' : 'una frase por diseño' }[v] || v;
   try { genLogoEnsure(); } catch (e) {}
   const warn = [];
-  if (v === 'phrases' && !pl.length) warn.push('Escribe tus frases en el paso ② (una por renglón).');
+  if (v === 'phrases' && !pl.length) warn.push('Escribe tus frases en el paso ②.');
   if (pair && nPairs < Math.min(pl.length, 12)) warn.push(`${Math.min(pl.length, 12) - nPairs} frase(s) no tienen foto propia: usarán las fotos generales.`);
   if (!$('#genPrompt').value.trim()) warn.push('Falta describir el diseño en el paso ②.');
   try { const rn = typeof genRefCount === 'function' ? genRefCount() : 0; if (rn > 1 && ($('#genRefMode') || {}).value === 'each' && n < rn) warn.push(`Tienes ${rn} referencias pero pides ${n} propuesta${n > 1 ? 's' : ''}: solo se usarán las primeras ${n}. Pulsa “Hacer una propuesta por cada referencia” en el paso ③.`); } catch (e) {}
