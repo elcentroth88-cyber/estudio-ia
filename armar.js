@@ -133,16 +133,18 @@ async function addPhoto(p, c, useCut) {
   }
   canvas.add(img); return img;
 }
-function addLabel(p, c, pal, fonts) {
+function addLabel(p, c, pal, fonts, im) {
+  /* se acomoda junto a la foto real (recortada puede ocupar menos que su espacio) */
+  let pb = { left: c.x, top: c.y, right: c.x + c.w, bottom: c.y + c.h }; if (im) { const g = im.getCoords(true), xs = g.map(k => k.x), ys = g.map(k => k.y); pb = { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) }; }
   const nm = (p.name || '').trim(), pr = (p.price || '').trim(); if (!nm && !pr) return;
   const fs = Math.round(W * 0.03), cx = c.x + c.w / 2;
   if (nm) {
-    const t = newText(nm, { left: c.x, top: c.y + c.h + W * 0.008, width: c.w, fontSize: fs, fontFamily: fonts.text, fontWeight: 700, textAlign: 'center', fill: '#ffffff', name: 'Nombre ' + nm });
+    const t = newText(nm, { left: c.x, top: Math.min(c.y + c.h, pb.bottom + W * 0.012) + W * 0.008, width: c.w, fontSize: fs, fontFamily: fonts.text, fontWeight: 700, textAlign: 'center', fill: '#ffffff', name: 'Nombre ' + nm });
     t.autofit = true; t.maxLines = 2; t.boxW = c.w; t.baseFont = fs; runAutofit(t); setShadow(t, true, '#000000', 8, 3); canvas.add(t);
   }
   if (pr) {
     const pf = Math.round(W * 0.034), pw = Math.max(W * 0.13, pr.length * pf * 0.62 + W * 0.04), ph = pf * 1.7;
-    const px = c.x + c.w - pw * 0.7, py = c.y - ph * 0.35;
+    const px = Math.max(W * 0.02, Math.min(W * 0.98 - pw, pb.right - pw * 0.8)), py = Math.max(H * 0.01, pb.top - ph * 0.1);
     const r = new fabric.Rect({ left: px, top: py, width: pw, height: ph, rx: ph / 2, ry: ph / 2, fill: pal.accent, name: 'Precio ' + pr, shadow: new fabric.Shadow({ color: 'rgba(0,0,0,.45)', blur: 12, offsetX: 0, offsetY: 4 }) });
     const t = newText(pr, { left: px, top: py + (ph - pf * 1.1) / 2, width: pw, fontSize: pf, fontFamily: fonts.title, textAlign: 'center', fill: shade(pal.dark, 0.5), name: 'Texto precio' });
     canvas.add(r); canvas.add(t);
@@ -229,13 +231,13 @@ async function build() {
     const list = ARM.photos.slice(0, 7); const cells = list.length ? cellsFor(fmt, v, list.length, X, Y, AW, AH, labelH, cutOk) : [];
     /* en combo las laterales primero y la principal al final (queda al frente) */
     const seq = fmt === 'combo' ? [...list.keys()].filter(i => i > 0).concat([0]) : [...list.keys()];
-    for (const i of seq) { if (!cells[i]) continue; await addPhoto(list[i], cells[i], cutOk); }
+    const im = []; for (const i of seq) { if (!cells[i]) continue; im[i] = await addPhoto(list[i], cells[i], cutOk); im[i].setCoords(); }
     const prTxt = (q('#arPrice').value || '').trim(), bAvoid = prTxt && v % 3 !== 2 ? W * (prTxt.length > 5 ? 0.17 : 0.14) * 2.1 : 0;
     if (fmt === 'combo') {
-      addLabel(list[0], cells[0], pal, fonts);
+      addLabel(list[0], cells[0], pal, fonts, im[0]);
       const rest = list.slice(1).map(p => (p.name || '').trim()).filter(Boolean);
       if (rest.length) { const fs2 = Math.round(W * 0.03); const inc = newText('Incluye: ' + rest.join(' · '), { left: X + (v % 3 === 1 ? bAvoid : 0), top: bandTop - H * 0.02 - fs2 * 2.4, width: AW - bAvoid, fontSize: fs2, fontFamily: fonts.text, fontWeight: 700, textAlign: 'center', fill: '#ffffff', name: 'Incluye' }); inc.autofit = true; inc.maxLines = 2; inc.boxW = AW - bAvoid; inc.baseFont = fs2; runAutofit(inc); setShadow(inc, true, '#000000', 8, 3); canvas.add(inc); }
-    } else for (const i of seq) if (cells[i]) addLabel(list[i], cells[i], pal, fonts);
+    } else for (const i of seq) if (cells[i]) addLabel(list[i], cells[i], pal, fonts, im[i]);
     /* precio grande */
     const pr = (q('#arPrice').value || '').trim();
     if (pr) {

@@ -22,13 +22,15 @@ const texts = () => walk(canvas.getObjects(), []).filter(o => isText(o) && o.vis
 const palette = b => (b.colors || []).map(rgbOf).filter(Boolean);
 function nearest(rgb, pal) { let best = pal[0], d = Infinity; pal.forEach(p => { const x = dist(rgb, p); if (x < d) { d = x; best = p; } }); return { c: best, d }; }
 function wantFont(b, o) { const big = (o.fontSize || 0) * (o.scaleY || 1) >= W * 0.055; return big ? b.fontTitle : b.fontText; }
+/* blanco, negro y grises casi puros siempre se permiten: son neutros */
+const neutral = c => { const a = Math.max(...c), z = Math.min(...c); return a - z < 14 && (z > 225 || a < 40); };
 function issuesFor(b) {
   const out = []; if (!b) return out; const ok = new Set([fams(b.fontTitle), fams(b.fontText)].filter(Boolean)); const pal = palette(b);
   texts().forEach(o => {
     const nm = String(o.text || '').replace(/\s+/g, ' ').slice(0, 26);
     if (ok.size && !ok.has(fams(o.fontFamily))) out.push({ o, kind: 'font', msg: `La letra “${String(o.fontFamily || '').split(',')[0]}” no es de la guía de ${b.name || 'la marca'} (${b.fontTitle} / ${b.fontText}): “${nm}”.` });
     const f = typeof o.fill === 'string' ? rgbOf(o.fill) : null;
-    if (f && pal.length) { const n = nearest(f, pal); if (n.d > 60) out.push({ o, kind: 'color', msg: `El color ${toHex(f)} no está en la paleta de ${b.name || 'la marca'}: “${nm}”.` }); }
+    if (f && pal.length && !neutral(f)) { const n = nearest(f, pal); if (n.d > 60) out.push({ o, kind: 'color', msg: `El color ${toHex(f)} no está en la paleta de ${b.name || 'la marca'}: “${nm}”.` }); }
   });
   return out;
 }

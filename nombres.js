@@ -21,6 +21,8 @@ window.parseFileName = function (file) {
   const raw = String(file || '').replace(/\.[^.\\/]+$/, '');
   let s = raw.replace(/_+/g, ' ').replace(/\s+-\s+|\s*\|\s*/g, ' | ').replace(/\s+/g, ' ').trim();
   const out = { name: '', price: '', day: '', main: false, brandId: '', generic: false };
+  s = s.replace(/(\d),(\d{3})(?!\d)/g, '$1$2'); /* 1,200 = 1200 */
+  if (/^(whatsapp (image|video|imagen)|captura de pantalla|screen ?shot|chatgpt image|gemini generated|imagen de whatsapp|image|imagen|foto|photo|sin titulo|untitled)\b[^a-z]*(\b(at|a las|de|el|copia|copy|pm|am|p m|a m)\b|[^a-z])*$/i.test(norm(s)) || /^(whatsapp|chatgpt|gemini|(imagen|foto|video) de whatsapp)\b/i.test(s)) { out.generic = true; return out; }
   if (/^(img|dsc|dscn|dscf|pxl|photo|foto|image|imagen|whatsapp|screenshot|captura|wa|mvimg|pic)[\s\-]*[\d]/i.test(s) || /^[\d\s\-.]+$/.test(s)) { out.generic = true; return out; }
   if (/\b(principal|estrella|portada|main)\b/i.test(norm(s))) { out.main = true; s = s.replace(/\b(principal|estrella|portada|main)\b/ig, ' '); }
   const nd = norm(s);
@@ -29,7 +31,7 @@ window.parseFileName = function (file) {
   if (br) { out.brandId = br.b.id; br.hit.forEach(w => { s = s.split(/\s+/).filter(t => norm(t).replace(/[^a-z0-9]/g, '') !== w).join(' '); }); }
   let m = /\$\s?(\d+(?:[.,]\d{1,2})?)/.exec(s);
   if (m) { out.price = '$' + m[1].replace(',', '.'); s = s.replace(m[0], ' '); }
-  else { const toks = s.split(/[\s|]+/); for (let i = toks.length - 1; i >= 0; i--) { if (/^\d{1,4}(?:\.\d{1,2})?$/.test(toks[i]) && !/^\d+\s*x\s*\d+$/i.test(toks[i + 1] || '') && !/^(x|por)$/i.test(toks[i - 1] || '') && !/^(x|por)$/i.test(toks[i + 1] || '')) { out.price = '$' + toks[i]; toks.splice(i, 1); s = toks.join(' '); break; } } }
+  else { const toks = s.split(/[\s|]+/); for (let i = toks.length - 1; i >= 0; i--) { if (i === 0 && toks.length > 1 && !/^(pesos|mxn)$/i.test(toks[1])) break; /* "3 leches" no es un precio */ if (/^\d{1,4}(?:\.\d{1,2})?$/.test(toks[i]) && !/^\d+\s*x\s*\d+$/i.test(toks[i + 1] || '') && !/^(x|por)$/i.test(toks[i - 1] || '') && !/^(x|por)$/i.test(toks[i + 1] || '')) { out.price = '$' + toks[i]; toks.splice(i, 1); s = toks.join(' '); break; } } }
   s = s.replace(/\|/g, ' ').replace(/\b(pesos|mxn)\b/ig, ' ').replace(/[\s\-–]+/g, ' ').trim();
   s = s.replace(/^[\s\-]+|[\s\-]+$/g, '');
   out.name = s ? s.charAt(0).toUpperCase() + s.slice(1) : '';

@@ -160,7 +160,7 @@ function open(tool) {
   let work; try { const el = o._originalElement || o.getElement(); work = elToCanvas(el, el.naturalWidth || el.width, el.naturalHeight || el.height); ctx2(work).getImageData(0, 0, 1, 1); } catch (e) { return T('No pude leer esa imagen'); }
   canvas.discardActiveObject(); canvas.requestRenderAll();
   S = { obj: o, iw: work.width, ih: work.height, work, mask: mk(work.width, work.height), undo: [], copies: [], tool: 'free', op: 'add', phase: 0, edge: [] };
-  win.classList.add('show'); zoomTo(fitK()); setOp('add'); setTool(typeof tool === 'string' ? tool : 'free'); win.focus();
+  win.classList.add('show'); setOp('add'); setTool(typeof tool === 'string' ? tool : 'free'); zoomTo(fitK()); win.focus();
   S.timer = setInterval(() => { if (S && S.edge.length && !S.drag) { S.phase = (S.phase + 2) % 8; paint(); } }, 140);
 }
 function close() { if (!S) return; clearInterval(S.timer); const o = S.obj; S = null; win.classList.remove('show'); if (canvas.getObjects().includes(o)) canvas.setActiveObject(o); canvas.requestRenderAll(); }
