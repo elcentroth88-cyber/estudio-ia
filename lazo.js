@@ -26,6 +26,7 @@ document.head.appendChild(st);
 const win = document.createElement('div'); win.id = 'lzWin'; win.tabIndex = -1;
 win.innerHTML = `<div class="bar">
 <b>➰ Lazo</b><span class="sep"></span>
+<button type="button" data-tool="letters" title="Encierra unas letras o un objeto plano: se selecciona lo que es distinto del fondo (T)">🔤 Letras u objetos</button>
 <button type="button" data-tool="free" title="Dibuja el contorno sin soltar el clic (L)">✏️ Lazo libre</button>
 <button type="button" data-tool="poly" title="Clic punto por punto; doble clic o Enter para cerrar (P)">📐 Poligonal</button>
 <button type="button" data-tool="obj" title="Encierra un objeto en un rectángulo y se busca su contorno solo (O)">🎯 Contorno del objeto</button>
@@ -61,9 +62,9 @@ let S = null; /* {obj, iw, ih, work, mask, undo, copies, k, tool, op, pts, drag,
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const ctx2 = c => c.getContext('2d', { willReadFrequently: true });
 const say = m => { q('#lzMsg').textContent = m; };
-const HELP = { free: 'Mantén el clic y rodea el objeto. Puedes marcar varios: se van sumando. Alt = restar.', poly: 'Haz clic punto por punto alrededor del objeto. Doble clic, Enter o clic en el primer punto para cerrar. Esc cancela el trazo.', obj: 'Arrastra un rectángulo alrededor de un objeto y busco su contorno. Repite con cada objeto.', wand: 'Haz clic sobre un color: se selecciona lo parecido que está junto. Sube la tolerancia para abarcar más.' };
+const HELP = { letters: 'Arrastra un rectángulo alrededor de las letras o del objeto, dejando un poco de fondo alrededor. Repite para sumar. Ajusta la tolerancia si toma de más o de menos. Si es un objeto con muchos colores, usa “Contorno del objeto”.', free: 'Mantén el clic y rodea el objeto. Puedes marcar varios: se van sumando. Alt = restar.', poly: 'Haz clic punto por punto alrededor del objeto. Doble clic, Enter o clic en el primer punto para cerrar. Esc cancela el trazo.', obj: 'Arrastra un rectángulo alrededor de un objeto y busco su contorno. Repite con cada objeto.', wand: 'Haz clic sobre un color: se selecciona lo parecido que está junto. Sube la tolerancia para abarcar más.' };
 
-function setTool(t) { if (!S) return; S.tool = t; S.pts = null; S.drag = null; win.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); q('#lzTolBox').style.display = t === 'wand' ? '' : 'none'; say(HELP[t]); paint(); }
+function setTool(t) { if (!S) return; S.tool = t; S.pts = null; S.drag = null; win.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); q('#lzTolBox').style.display = t === 'wand' || t === 'letters' ? '' : 'none'; say(HELP[t]); paint(); }
 function setOp(op) { if (!S) return; S.op = op; win.querySelectorAll('[data-op]').forEach(b => b.classList.toggle('on', b.dataset.op === op)); }
 function snap() { S.undo.push({ mask: S.mask.getContext('2d').getImageData(0, 0, S.iw, S.ih), work: null }); if (S.undo.length > 15) S.undo.shift(); }
 function snapWork() { S.undo.push({ mask: S.mask.getContext('2d').getImageData(0, 0, S.iw, S.ih), work: S.work.getContext('2d').getImageData(0, 0, S.iw, S.ih) }); if (S.undo.length > 15) S.undo.shift(); }
@@ -102,6 +103,23 @@ function wand(p, sub) {
     if (cx > 0 && !seen[i - 1]) { seen[i - 1] = 1; stack.push(i - 1); } if (cx < w - 1 && !seen[i + 1]) { seen[i + 1] = 1; stack.push(i + 1); } if (i >= w && !seen[i - w]) { seen[i - w] = 1; stack.push(i - w); } if (i < w * (h - 1) && !seen[i + w]) { seen[i + w] = 1; stack.push(i + w); } }
   const c = mk(w, h); c.getContext('2d').putImageData(out, 0, 0); combine(c, sub);
 }
+/* letras u objetos planos: dentro del rectángulo, lo que no se parece a los colores de la orilla (sin buscar personas) */
+function lettersBox(a, b, sub) {
+  const x0 = Math.max(0, Math.floor(Math.min(a.x, b.x))), y0 = Math.max(0, Math.floor(Math.min(a.y, b.y))), x1 = Math.min(S.iw, Math.ceil(Math.max(a.x, b.x))), y1 = Math.min(S.ih, Math.ceil(Math.max(a.y, b.y)));
+  const w = x1 - x0, h = y1 - y0; if (w < 8 || h < 8) return say(HELP.letters);
+  const d = ctx2(S.work).getImageData(x0, y0, w, h).data, ring = Math.max(2, Math.round(Math.min(w, h) * 0.02)), bins = new Map(); let total = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (x >= ring && x < w - ring && y >= ring && y < h - ring) continue; const i = (y * w + x) * 4; if (d[i + 3] < 20) continue; const k = (d[i] >> 4) << 8 | (d[i + 1] >> 4) << 4 | (d[i + 2] >> 4); let c = bins.get(k); if (!c) bins.set(k, c = [0, 0, 0, 0]); c[0] += d[i]; c[1] += d[i + 1]; c[2] += d[i + 2]; c[3]++; total++; }
+  const bg = []; let cum = 0; for (const c of [...bins.values()].sort((p, n) => n[3] - p[3])) { bg.push([c[0] / c[3], c[1] / c[3], c[2] / c[3]]); cum += c[3]; if (cum >= total * 0.97 || bg.length >= 40) break; }
+  const tol = +q('#lzTol').value * 1.6, on = new Uint8Array(w * h);
+  for (let p = 0; p < w * h; p++) { const i = p * 4; if (d[i + 3] < 20) continue; let far = true; for (const c of bg) { const r = d[i] - c[0], g = d[i + 1] - c[1], bl = d[i + 2] - c[2]; if (r * r + g * g + bl * bl <= tol * tol) { far = false; break; } } if (far) on[p] = 1; }
+  /* quitar motitas sueltas */
+  const seen = new Uint8Array(w * h), min = Math.max(6, Math.round(w * h * 0.0004)), out = new ImageData(w, h); let kept = 0;
+  for (let s = 0; s < w * h; s++) { if (!on[s] || seen[s]) continue; const st2 = [s], comp = []; seen[s] = 1; while (st2.length) { const i = st2.pop(); comp.push(i); const cx = i % w; for (const n of [cx > 0 ? i - 1 : -1, cx < w - 1 ? i + 1 : -1, i - w, i + w]) if (n >= 0 && n < w * h && on[n] && !seen[n]) { seen[n] = 1; st2.push(n); } }
+    if (comp.length >= min) { kept++; for (const i of comp) { out.data[i * 4] = out.data[i * 4 + 1] = out.data[i * 4 + 2] = out.data[i * 4 + 3] = 255; } } }
+  if (!kept) return say('No encontré nada distinto del fondo. Baja la tolerancia o deja más fondo alrededor.');
+  const part = mk(w, h); part.getContext('2d').putImageData(out, 0, 0); const full = mk(S.iw, S.ih); full.getContext('2d').drawImage(part, x0, y0); combine(full, sub);
+  say('Listo. “Copiar a capa nueva” las saca para moverlas; “Borrar lo NO seleccionado” deja solo eso. Encierra más para sumar.');
+}
 function alphaShape(data, w, h) { const o = new ImageData(w, h); for (let i = 0; i < w * h; i++) { const on = data[i * 4 + 3] > 110 ? 255 : 0; o.data[i * 4] = o.data[i * 4 + 1] = o.data[i * 4 + 2] = 255; o.data[i * 4 + 3] = on ? data[i * 4 + 3] : 0; } return o; }
 async function objectBox(a, b, sub) {
   const x0 = Math.max(0, Math.floor(Math.min(a.x, b.x))), y0 = Math.max(0, Math.floor(Math.min(a.y, b.y))), x1 = Math.min(S.iw, Math.ceil(Math.max(a.x, b.x))), y1 = Math.min(S.ih, Math.ceil(Math.max(a.y, b.y)));
@@ -137,12 +155,12 @@ function copy() {
 
 /* ---- abrir, aplicar, cerrar ---- */
 function target() { const a = canvas.getActiveObject(); if (a && isImg(a) && !a.placeholder) return a; const l = canvas.getObjects().filter(o => isImg(o) && !o.placeholder && o.visible !== false && !o.temp); return l.length ? l.sort((p, n) => n.getScaledWidth() * n.getScaledHeight() - p.getScaledWidth() * p.getScaledHeight())[0] : null; }
-function open() {
+function open(tool) {
   const o = target(); if (!o) return T('Primero pon una foto en el diseño y selecciónala');
   let work; try { const el = o._originalElement || o.getElement(); work = elToCanvas(el, el.naturalWidth || el.width, el.naturalHeight || el.height); ctx2(work).getImageData(0, 0, 1, 1); } catch (e) { return T('No pude leer esa imagen'); }
   canvas.discardActiveObject(); canvas.requestRenderAll();
   S = { obj: o, iw: work.width, ih: work.height, work, mask: mk(work.width, work.height), undo: [], copies: [], tool: 'free', op: 'add', phase: 0, edge: [] };
-  win.classList.add('show'); zoomTo(fitK()); setOp('add'); setTool('free'); win.focus();
+  win.classList.add('show'); zoomTo(fitK()); setOp('add'); setTool(typeof tool === 'string' ? tool : 'free'); win.focus();
   S.timer = setInterval(() => { if (S && S.edge.length && !S.drag) { S.phase = (S.phase + 2) % 8; paint(); } }, 140);
 }
 function close() { if (!S) return; clearInterval(S.timer); const o = S.obj; S = null; win.classList.remove('show'); if (canvas.getObjects().includes(o)) canvas.setActiveObject(o); canvas.requestRenderAll(); }
@@ -171,7 +189,7 @@ over.addEventListener('pointerdown', e => {
   if (S.tool === 'wand') return wand(p, isSub(e));
   if (S.tool === 'poly') { if (!S.pts) { S.pts = [p]; S.sub = isSub(e); } else if (S.pts.length > 2 && Math.hypot(p.x - S.pts[0].x, p.y - S.pts[0].y) * S.k < 9) return closePoly(e); else S.pts.push(p); return paint(); }
   over.setPointerCapture(e.pointerId);
-  if (S.tool === 'obj') S.drag = { box: true, a: p, b: p, sub: isSub(e) }; else { S.pts = [p]; S.drag = { sub: isSub(e) }; }
+  if (S.tool === 'obj' || S.tool === 'letters') S.drag = { box: true, a: p, b: p, sub: isSub(e) }; else { S.pts = [p]; S.drag = { sub: isSub(e) }; }
 });
 over.addEventListener('pointermove', e => {
   if (!S) return; const p = pos(e);
@@ -180,7 +198,7 @@ over.addEventListener('pointermove', e => {
 });
 over.addEventListener('pointerup', () => {
   if (!S || !S.drag) return; const d = S.drag; S.drag = null;
-  if (d.box) { paint(); objectBox(d.a, d.b, d.sub); } else { const pts = S.pts; S.pts = null; fillPoly(pts, d.sub); paint(); }
+  if (d.box) { paint(); if (S.tool === 'letters') lettersBox(d.a, d.b, d.sub); else objectBox(d.a, d.b, d.sub); } else { const pts = S.pts; S.pts = null; fillPoly(pts, d.sub); paint(); }
 });
 over.addEventListener('dblclick', e => { if (S && S.tool === 'poly' && S.pts) closePoly(e); });
 window.addEventListener('keydown', e => {
@@ -191,7 +209,7 @@ window.addEventListener('keydown', e => {
   else if (c && k === 'z') { e.preventDefault(); undo(); }
   else if (c && e.shiftKey && k === 'i') { e.preventDefault(); invert(); }
   else if (c && k === 'd') { e.preventDefault(); none(); }
-  else if (!c && { l: 'free', p: 'poly', o: 'obj', w: 'wand' }[k]) setTool({ l: 'free', p: 'poly', o: 'obj', w: 'wand' }[k]);
+  else if (!c && { t: 'letters', l: 'free', p: 'poly', o: 'obj', w: 'wand' }[k]) setTool({ t: 'letters', l: 'free', p: 'poly', o: 'obj', w: 'wand' }[k]);
 }, true);
 win.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 win.querySelectorAll('[data-op]').forEach(b => b.onclick = () => setOp(b.dataset.op));
@@ -199,6 +217,7 @@ q('#lzAuto').onclick = subjectAuto; q('#lzInv').onclick = invert; q('#lzNone').o
 q('#lzDel').onclick = () => erase(false); q('#lzKeep').onclick = () => erase(true); q('#lzCopy').onclick = copy;
 q('#lzZm').onclick = () => zoomTo(S.k / 1.35); q('#lzZp').onclick = () => zoomTo(S.k * 1.35); q('#lzFit').onclick = () => zoomTo(fitK());
 q('#lzCancel').onclick = close; q('#lzOk').onclick = apply;
-btn.onclick = open;
+btn.onclick = () => open();
+const bl = document.getElementById('tCutLet'); if (bl) bl.onclick = () => open('letters');
 window.lazoOpen = open;
 })();
