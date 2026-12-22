@@ -533,14 +533,9 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     var c = cv(), x = byId('u2Ctx'); if (!c || !x || !x.classList.contains('show')) return;
     var o = c.getActiveObject(); if (!o) return ctxHide();
     if (anyModeBar() || o.isEditing) return ctxHide();
-    var el = c.upperCanvasEl, r = el.getBoundingClientRect(), k = r.width / (c.getWidth() || r.width);
-    var br; try { br = o.getBoundingRect(); } catch (e) { return; }
-    var st = byId('stage').getBoundingClientRect();
-    var w = x.offsetWidth, h = x.offsetHeight;
-    var cx = r.left + (br.left + br.width / 2) * k, top = r.top + br.top * k - h - 14;
-    if (top < st.top + 6) top = r.top + (br.top + br.height) * k + 14;
-    if (top + h > st.bottom - 6) top = Math.max(st.top + 6, r.top + br.top * k + 8);
-    var left = Math.max(st.left + 6, Math.min(st.right - w - 6, cx - w / 2));
+    /* fija arriba, como en Canva: no tapa el diseño ni estorba al arrastrar */
+    var st = byId('stage').getBoundingClientRect(); x.style.maxWidth = (st.width - 12) + 'px'; x.style.overflowX = 'auto'; x.style.scrollbarWidth = 'none';
+    var left = st.left + Math.max(6, (st.width - x.offsetWidth) / 2), top = st.top + 5;
     x.style.left = left + 'px'; x.style.top = top + 'px';
   }
 

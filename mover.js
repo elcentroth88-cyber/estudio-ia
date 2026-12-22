@@ -9,7 +9,8 @@
 if (typeof canvas === 'undefined') return;
 canvas.targetFindTolerance = 8;
 
-const isBg = o => { if (!o || !isImg(o) || o.placeholder) return false; const r = o.getBoundingRect(true, true); return r.width >= W * 0.95 && r.height >= H * 0.95; };
+const isBg = o => { if (!o || !isImg(o) || o.placeholder) return false; if (canvas._objects.find(x => !x.temp && x.visible) !== o) return false; /* solo la capa de hasta abajo puede ser fondo */
+  const r = o.getBoundingRect(true, true); return r.left <= W * 0.03 && r.top <= H * 0.03 && r.left + r.width >= W * 0.97 && r.top + r.height >= H * 0.97; };
 
 const find = canvas.findTarget;
 canvas.findTarget = function (e, skipGroup) {

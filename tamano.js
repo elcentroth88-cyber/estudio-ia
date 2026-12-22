@@ -1,5 +1,5 @@
 /* =========================================================
-   Agrandar y achicar fácil: barra − % + ⤢ junto a lo elegido,
+   Agrandar y achicar fácil: barra − % + ⤢ en la orilla,
    Ctrl/Alt + rueda del ratón, y en imágenes pequeñas se esconden
    las barras de recorte para que queden libres las esquinas.
    ========================================================= */
@@ -12,14 +12,14 @@ fabric.Object.prototype.set({ cornerSize: 14, touchCornerSize: 40 });
 canvas.getObjects().forEach(o => { o.setCoords(); });
 
 const css = document.createElement('style');
-css.textContent = `#sizeBar{position:fixed;z-index:28;display:none;align-items:center;gap:2px;padding:3px;background:#2b2f39;border:1px solid #ffffff2e;border-radius:10px;box-shadow:0 8px 24px #000a;user-select:none;white-space:nowrap}
+css.textContent = `#sizeBar{position:fixed;z-index:28;display:none;flex-direction:column;align-items:center;gap:2px;padding:3px;background:#2b2f39;border:1px solid #ffffff2e;border-radius:10px;box-shadow:0 8px 24px #000a;user-select:none;white-space:nowrap}
 #sizeBar button{height:30px;min-width:32px;padding:0 8px;border:0;background:transparent;border-radius:7px;font-size:17px;line-height:1}
 #sizeBar button:hover{background:#ffffff1c}
 #sizeBar span{min-width:46px;text-align:center;font-size:11.5px;color:var(--muted)}
-#sizeBar .full{font-size:12px}`;
+#sizeBar .full{font-size:16px}`;
 document.head.appendChild(css);
 const bar = document.createElement('div'); bar.id = 'sizeBar';
-bar.innerHTML = `<button type="button" data-z="0.8" title="Achicar (Ctrl + rueda)">−</button><span></span><button type="button" data-z="1.25" title="Agrandar (Ctrl + rueda)">＋</button><button type="button" class="full" data-z="fit" title="Hacerlo tan grande como el diseño">⤢ Grande</button>`;
+bar.innerHTML = `<button type="button" data-z="0.8" title="Achicar (Ctrl + rueda)">−</button><span></span><button type="button" data-z="1.25" title="Agrandar (Ctrl + rueda)">＋</button><button type="button" class="full" data-z="fit" title="Hacerlo tan grande como el diseño">⤢</button>`;
 document.body.appendChild(bar);
 const lbl = bar.querySelector('span');
 
@@ -50,12 +50,11 @@ let busyDrag = false;
 function place() {
   const o = target(), blocked = busyDrag || !o || !!document.querySelector('dialog:modal') || !!document.querySelector('#lzWin.show,#busy.show');
   if (blocked) { bar.style.display = 'none'; return; }
-  o.setCoords(); const r = o.getBoundingRect(), cr = canvas.upperCanvasEl.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+  const sr = stage.getBoundingClientRect();
   lbl.textContent = Math.round(Math.max(o.getScaledWidth() / W, o.getScaledHeight() / H) * 100) + '%';
   bar.style.display = 'flex';
-  const bw = bar.offsetWidth, x = cr.left + r.left + r.width / 2 - bw / 2, y = cr.top + r.top + r.height + 16;
-  bar.style.left = Math.max(sr.left + 4, Math.min(sr.right - bw - 4, x)) + 'px';
-  bar.style.top = Math.max(sr.top + 4, Math.min(sr.bottom - 44, y)) + 'px';
+  /* fija en la orilla derecha, fuera del diseño, para no tapar lo que se mueve */
+  bar.style.left = (sr.right - bar.offsetWidth - 14) + 'px'; bar.style.top = (sr.top + sr.height * 0.36 - bar.offsetHeight / 2) + 'px';
 }
 
 /* como Canva: barras de recorte en imágenes grandes; en las chicas solo esquinas, para que no estorben */
