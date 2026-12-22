@@ -24955,6 +24955,11 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
 
 <!-- Ajustes -->
 <dialog id="dlgSettings"><div class="dh"><h2>Ajustes de IA</h2><button data-close>✕</button></div><div class="db">
+  <fieldset><legend>Editor sin conexión</legend>
+    <p id="offlineState" role="status">Preparando el editor…</p>
+    <button type="button" id="offlineCheck">Comprobar descarga</button>
+    <p class="tip">En iPhone, abre desde el icono con internet la primera vez. Guarda una copia de tus proyectos en Archivos. La generación con IA, los recursos externos y algunos modelos opcionales necesitan conexión.</p>
+  </fieldset>
   <label>Motor de imágenes<select id="setEngine"><option value="openai">OpenAI (gpt-image) · se paga con tu saldo de API</option><option value="gemini">Google Gemini (Nano Banana) · usa los créditos de tu Google AI Pro</option></select></label>
   <fieldset id="gemBox" style="margin:8px 0"><legend>Google Gemini</legend>
     <div class="tip">1. Entra a <b>aistudio.google.com</b> con la misma cuenta de tu Google AI Pro.<br>2. En <b>Obtener clave de API</b> (aistudio.google.com/apikey) pica <b>Crear clave de API</b>.<br>3. Activa tus créditos mensuales: en AI Studio, en facturación o créditos, conecta la cuenta de facturación y reclama los créditos de tu plan.<br>4. Pega la clave aquí.</div>
@@ -25066,7 +25071,7 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
     <div id="genStyPrev" style="display:flex;gap:6px;margin:6px 0 0"></div>
     <p class="muted" style="margin:6px 0 0;font-size:11.5px">Un estilo copia solo letras, listones, adornos, colores y acomodo. No copia la comida, el producto, las personas ni los logos del flyer.</p>
   </fieldset>
-  <label>🎨 Estilo a imitar (sube los flyers de ejemplo que quieras, hasta 8; copia colores, letras y acomodo, no sus textos) — opcional<input id="genStyle" type="file" accept="image/*" multiple></label>
+  <label>🎨 Referencia de acabado (hasta 8 ejemplos de color, lettering, material y luz; composición independiente) — opcional<input id="genStyle" type="file" accept="image/*" multiple></label>
   <div class="row"><button id="genStySave" type="button">💾 Guardar lo de "Estilo a imitar" como estilo</button></div>
   <div id="genRefModeBox" style="display:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0"><label style="margin:0">Cómo usar tus <b id="genRefCnt">0</b> referencias<select id="genRefMode"><option value="each">Una referencia por propuesta (cada propuesta imita un flyer distinto)</option><option value="mix">Mezclar todas las referencias en cada propuesta</option></select></label><div class="row" style="margin:6px 0 0"><button id="genRefEach" type="button">🎯 Hacer una propuesta por cada referencia</button></div></div>
   <div class="grid2">
@@ -28362,7 +28367,16 @@ const norm=s=>String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').trim(
 const store={get(k,d){try{const v=localStorage.getItem('eia_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('eia_'+k,JSON.stringify(v))}catch(e){}}};
 const FONTS=['Anton','Bebas Neue','Montserrat','Poppins','Oswald','Archivo Black','Russo One','Bangers','Lobster','Pacifico','Playfair Display','Roboto','Arial','Impact'];
 const EXTRA=['outlineW','outlineColor','gfx','adj','persp','anim','vector','fit','name','campo','placeholder','slot','selectable','evented','lockedLayer','temp','baseFont','boxW','radius','shape','borderW','borderC','borderP','fx','autoFxOn','fxPrev'];
-let settings=Object.assign({key:'',model:'gpt-image-2',quality:'medium'},store.get('settings',{}));if(settings.model==='gpt-image-1')settings.model='gpt-image-2';
+let settings=Object.assign({key:'',model:'gpt-image-2',quality:'high'},store.get('settings',{}));
+// Actualizar una vez el antiguo valor medio y respetar selecciones posteriores.
+if(!store.get('qualityHighV5',false)){
+  if(settings.quality==='medium'){
+    settings.quality='high';
+    store.set('settings',settings);
+  }
+  store.set('qualityHighV5',true);
+}
+if(settings.model==='gpt-image-1')settings.model='gpt-image-2';
 let W=1080,H=1350,zoom=1,restoring=false,DPI=72;
 
 if(!window.fabric){document.body.innerHTML='<div style="padding:40px;font:16px sans-serif;color:#fff">No se pudieron cargar los componentes. Vuelve a abrir el archivo en Google Chrome.</div>';throw new Error('fabric no cargó');}
@@ -29662,7 +29676,7 @@ function openSettings(){$('#setBudget').value=store.get('budget',0)||'';renderSp
 $('#bSettings').onclick=openSettings;$('#aiBadge').onclick=openSettings;
 $('#setSave').onclick=()=>{settings={key:$('#setKey').value.trim(),model:$('#setModel').value,quality:$('#setQuality').value,engine:$('#setEngine').value,gemKey:$('#setGemKey').value.trim(),gemModel:$('#setGemModel').value,gemFallback:$('#setGemFallback').checked};store.set('settings',settings);store.set('autoPhoto',$('#setAutoPhoto').checked);store.set('budget',Math.max(0,parseFloat($('#setBudget').value)||0));updBadge();updSpend();$('#dlgSettings').close();toast('Ajustes guardados');renderProps();};
 $('#setTest').onclick=async()=>{const prev=settings;settings=Object.assign({},settings,{key:$('#setKey').value.trim(),model:$('#setModel').value});try{busy('Probando conexión…');await oaiFetch('models/'+settings.model,{method:'GET'});busy();toast('✅ Conexión correcta: el modelo está disponible');}catch(e){alertErr(e);}finally{settings=prev;}};
-function needKey(){if(settings.engine==='gemini'&&settings.gemKey)return false;if(!settings.key){toast(settings.engine==='gemini'?'Primero pega tu clave de Gemini en ⚙ Ajustes':'Primero pega tu API key de OpenAI (o tu clave de Gemini) en ⚙ Ajustes');openSettings();return true;}return false;}
+function needKey(){if(!navigator.onLine){toast('La IA requiere internet. Puedes seguir editando sin conexión.');return true;}if(settings.engine==='gemini'&&settings.gemKey)return false;if(!settings.key){toast(settings.engine==='gemini'?'Primero pega tu clave de Gemini en ⚙ Ajustes':'Primero pega tu API key de OpenAI (o tu clave de Gemini) en ⚙ Ajustes');openSettings();return true;}return false;}
 const round16=v=>Math.max(256,Math.round(v/16)*16);
 const isG2=m=>/^gpt-image-2/.test(m||'');
 function apiSize(model,w,h,quality){if(isG2(model)){const long=quality==='high'?2048:1536;const sw=w>=h?long:long*w/h,sh=w>=h?long*h/w:long;return round16(sw)+'x'+round16(sh);}const r=w/h;return r>1.2?'1536x1024':r<0.83?'1024x1536':'1024x1024';}
@@ -29670,11 +29684,11 @@ async function timedFetch(url,opts,ms=120000){const ac=new AbortController();act
   try{return await fetch(url,Object.assign({},opts,{signal:ac.signal}));}
   catch(e){if(ac.signal.aborted){const err=new Error(timedOut?'El servidor de IA tardó demasiado en responder (más de '+Math.round(ms/1000)+' s). Intenta de nuevo.':'Operación cancelada.');err.aborted=!timedOut;throw err;}throw e;}
   finally{clearTimeout(t);activeAborts.delete(ac);}}
-async function oaiFetch(path,opts){const r=await timedFetch('https://api.openai.com/v1/'+path,Object.assign({},opts,{headers:Object.assign({'Authorization':'Bearer '+settings.key},opts.headers||{})}),120000);let j=null;try{j=await r.json()}catch(e){}if(!r.ok){const err=new Error((j&&j.error&&j.error.message)||('Error '+r.status));err.status=r.status;throw err;}try{trackSpend(path,opts)}catch(e){}return j;}
+async function oaiFetch(path,opts){if(window.daLog)window.daLog(path,opts.body);const r=await timedFetch('https://api.openai.com/v1/'+path,Object.assign({},opts,{headers:Object.assign({'Authorization':'Bearer '+settings.key},opts.headers||{})}),120000);let j=null;try{j=await r.json()}catch(e){}if(!r.ok){const err=new Error((j&&j.error&&j.error.message)||('Error '+r.status));err.status=r.status;throw err;}try{trackSpend(path,opts)}catch(e){}return j;}
 function aiErrorMsg(e){const m=(e&&e.message)||String(e);if(e&&e.status===401)return 'La API key no es válida. Revísala en ⚙ Ajustes.';if(/verif/i.test(m))return 'OpenAI pide verificar tu organización para usar este modelo: platform.openai.com → Settings → Organization → Verify.\n\n'+m;if(/billing|quota|insufficient/i.test(m))return 'Tu cuenta de OpenAI no tiene saldo: carga créditos en platform.openai.com → Billing.';if(/safety|moderation|rejected/i.test(m))return 'OpenAI rechazó la petición por sus filtros. Cambia la descripción.\n\n'+m;if(e instanceof TypeError&&/fetch/i.test(m))return 'No hay conexión con OpenAI. Revisa tu internet.';return m;}
 function b64url(j){const d=j&&j.data&&j.data[0];if(!d)throw new Error('OpenAI no devolvió imagen');if(d.b64_json)return 'data:image/png;base64,'+d.b64_json;if(d.url)return d.url;throw new Error('Respuesta sin imagen');}
 const modelMissing=e=>e&&(e.status===404||/model.*(not found|does not exist|invalid|not available|no access|unsupported)|invalid model|unknown model/i.test(e.message||''));
-async function withModelFallback(model,fn){try{return await fn(model);}catch(e){if(model!=='gpt-image-2'&&modelMissing(e)){toast(`Tu cuenta aún no tiene ${model}; usé gpt-image-2`,6000);return fn('gpt-image-2');}throw e;}}
+async function withModelFallback(model,fn){try{return await fn(model);}catch(e){if(model!=='gpt-image-2'&&modelMissing(e)&&confirm('¿Autorizar otro envío facturable con gpt-image-2?')){toast(`Tu cuenta aún no tiene ${model}; usé gpt-image-2`,6000);return fn('gpt-image-2');}throw e;}}
 
 /* ---------- Motor Google Gemini (Nano Banana) ---------- */
 const GEM_AR=[['1:1',1],['2:3',2/3],['3:2',1.5],['3:4',0.75],['4:3',4/3],['4:5',0.8],['5:4',1.25],['9:16',9/16],['16:9',16/9],['21:9',21/9]];
@@ -29693,10 +29707,10 @@ async function geminiImage({prompt,images=[],w=W,h=H,quality}){if(!settings.gemK
   let j=null,err=null;
   try{const input=parts.length?[...parts.map(x=>({type:'image',mime_type:x.mime,data:x.data})),{type:'text',text:prompt}]:prompt;
     const call=rf=>gemFetch('https://generativelanguage.googleapis.com/v1beta/interactions',{model,input,response_format:rf});
-    try{j=await call({type:'image',mime_type:'image/jpeg',aspect_ratio:ar,image_size:sz});}catch(e1){if(e1.status===400&&/(response_format|mime_type|image_size|aspect_ratio|not supported)/i.test(e1.message||''))j=await call({type:'image',aspect_ratio:ar});else throw e1;}}catch(e){err=e;}
+    try{j=await call({type:'image',mime_type:'image/jpeg',aspect_ratio:ar,image_size:sz});}catch(e1){if(e1.status===400&&/(response_format|mime_type|image_size|aspect_ratio|not supported)/i.test(e1.message||'')&&confirm('¿Reintentar con Gemini con posible coste?'))j=await call({type:'image',aspect_ratio:ar});else throw e1;}}catch(e){err=e;}
   let img=j&&findImageB64(j);
   /* 2) respaldo: generateContent */
-  if(!img&&(!err||err.status===404||err.status===400)){try{j=await gemFetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{contents:[{role:'user',parts:[...parts.map(x=>({inline_data:{mime_type:x.mime,data:x.data}})),{text:prompt}]}],generationConfig:{responseModalities:['IMAGE','TEXT'],imageConfig:{aspectRatio:ar,imageSize:sz}}});img=findImageB64(j);err=null;}catch(e){err=err||e;}}
+  if(!img&&(!err||err.status===404||err.status===400)&&confirm('¿Autorizar otro envío facturable a Gemini?')){try{j=await gemFetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{contents:[{role:'user',parts:[...parts.map(x=>({inline_data:{mime_type:x.mime,data:x.data}})),{text:prompt}]}],generationConfig:{responseModalities:['IMAGE','TEXT'],imageConfig:{aspectRatio:ar,imageSize:sz}}});img=findImageB64(j);err=null;}catch(e){err=err||e;}}
   if(!img){if(err)throw err;throw new Error('Gemini no devolvió imagen'+(gemText(j)?': '+gemText(j):' (puede que el pedido haya sido bloqueado; intenta decirlo de otra forma)'));}
   try{const L=spendLog();L.push({t:Date.now(),c:sz==='4K'?0.15:sz==='2K'?0.07:0.04,k:'Gemini'});store.set('spend',L);updSpend();}catch(e){}
   return `data:${img.mime};base64,${img.data}`;}
@@ -29706,24 +29720,24 @@ $('#setGemTest').onclick=async()=>{const prev=settings;settings=Object.assign({}
   try{await geminiImage({prompt:'Un círculo rojo simple sobre fondo blanco, ilustración plana.',w:1,h:1,quality:'low'});toast('✅ Gemini funciona con tu clave',6000);}catch(e){alertErr(e);}finally{busy();settings=prev;}};
 async function aiGenerateOAI(a){return withModelFallback(a.model,m=>aiGenerate0(Object.assign({},a,{model:m,size:m===a.model?a.size:apiSize(m,W,H,a.quality)})));}
 const sizeWH=(sz,dw,dh)=>{const m=/^(\d+)x(\d+)$/.exec(sz||'');return m?[+m[1],+m[2]]:[dw,dh];};
-async function aiGenerate(a){if(useGemini()&&!a.transparent){const [w,h]=sizeWH(a.size,W,H);try{return await geminiImage({prompt:a.prompt,w,h,quality:a.quality});}catch(e){if(settings.gemFallback!==false&&settings.key){toast('Gemini falló; usé OpenAI ('+(e.message||'').slice(0,60)+')',6000);return aiGenerateOAI(a);}throw e;}}
-  try{return await aiGenerateOAI(a);}catch(e){if(settings.gemFallback!==false&&settings.gemKey&&!a.transparent&&/(insufficient|quota|billing|saldo|limit|429)/i.test(e.message||'')){toast('OpenAI sin saldo; usé Gemini',6000);const [w,h]=sizeWH(a.size,W,H);return geminiImage({prompt:a.prompt,w,h,quality:a.quality});}throw e;}}
+async function aiGenerate(a){if(useGemini()&&!a.transparent){const [w,h]=sizeWH(a.size,W,H);try{return await geminiImage({prompt:a.prompt,w,h,quality:a.quality});}catch(e){if(settings.gemFallback!==false&&settings.key&&confirm('¿Autorizar otro envío facturable con OpenAI?')){toast('Gemini falló; usé OpenAI ('+(e.message||'').slice(0,60)+')',6000);return aiGenerateOAI(a);}throw e;}}
+  try{return await aiGenerateOAI(a);}catch(e){if(settings.gemFallback!==false&&settings.gemKey&&!a.transparent&&/(insufficient|quota|billing|saldo|limit|429)/i.test(e.message||'')&&confirm('¿Autorizar otro envío facturable con Gemini?')){toast('OpenAI sin saldo; usé Gemini',6000);const [w,h]=sizeWH(a.size,W,H);return geminiImage({prompt:a.prompt,w,h,quality:a.quality});}throw e;}}
 async function aiGenerate0({prompt,model,size,quality,transparent}){const body={model,prompt,size,quality,n:1};if(transparent&&!isG2(model)){body.background='transparent';body.output_format='png';}
   const go=()=>oaiFetch('images/generations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  try{return b64url(await go());}catch(e){if(/size/i.test(e.message)&&body.size!=='auto'){body.size='auto';return b64url(await go());}throw e;}}
+  try{return b64url(await go());}catch(e){if(/size/i.test(e.message)&&body.size!=='auto'&&confirm('¿Autorizar otro envío facturable con tamaño automático?')){body.size='auto';return b64url(await go());}throw e;}}
 /* Referencias: fotos para integrar + estilo a imitar. 'pre' = imágenes que van antes (ej. el diseño a editar) */
 const MAX_STYLE=2,MAXG=8;
 function refPrompt(pre,nPhotos,nStyle){if(!nPhotos&&!nStyle)return'';const parts=[];let k=pre+1;
   const rng=(a,n)=>n===1?`La imagen ${a} es`:`Las imágenes ${a} a ${a+n-1} son`;
   if(nPhotos){parts.push(`${rng(k,nPhotos)} FOTO PARA INTEGRAR (foto real del negocio, producto o logotipo): inclúyela respetándola fielmente y coloca el logotipo sin modificar su diseño.`);k+=nPhotos;}
-  if(nStyle)parts.push(`${rng(k,nStyle)} solo REFERENCIA DE ESTILO: imita su paleta de colores, tipo de letras y efectos (3D, brillos, sombras), acomodo de los elementos, fondo y ambiente general. NO copies sus textos, precios, teléfonos, logotipos, marcas, personas ni productos; el contenido debe ser el del pedido.`);
+  if(nStyle)parts.push(`${rng(k,nStyle)} solo REFERENCIA DE ESTILO: imita su paleta de colores, tipo de letras y efectos (3D, brillos, sombras), materiales y luz. Inventa otro encuadre y distribución. NO copies sus textos, precios, teléfonos, logotipos, marcas, personas ni productos; el contenido debe ser el del pedido.`);
   return ' '+parts.join(' ');}
 async function filesToBlobs(files,max){const out=[];for(const f of [...files].slice(0,max||99))out.push(dataURLtoBlob(await fileToDataURL(f,1536)));return out;}
 /* corre n trabajos de 4 en 4 para no saturar la API */
 async function runPool(n,job,onDone,limit=4){const res=new Array(n);let next=0,done=0;
   const worker=async()=>{while(next<n){const i=next++;try{res[i]={status:'fulfilled',value:await job(i)};}catch(e){res[i]={status:'rejected',reason:e};}done++;onDone&&onDone(done,n);}};
   await Promise.all(Array.from({length:Math.min(limit,n)},worker));return res;}
-function genCostUpd(){const n=+$('#genN').value,q=$('#genQ').value;const ns=(typeof window.genSizesSel==='function'&&window.genSizesSel()||[1]).length;$('#genCost').innerHTML=`Costo aproximado: <b>$${(n*ns*IMG_PRICE[q]).toFixed(2)} USD</b>.`;if(window.genProSummary)window.genProSummary();}
+function genCostUpd(){const n=+$('#genN').value,q=window.daQuality?.()||$('#genQ').value;const ns=(typeof window.genSizesSel==='function'&&window.genSizesSel()||[1]).length;$('#genCost').innerHTML=`Costo aproximado: <b>$${(n*ns*IMG_PRICE[q]).toFixed(2)} USD</b>.`;if(window.genProSummary)window.genProSummary();}
 async function aiEditOAI(a){return withModelFallback(a.model,m=>aiEdit0(Object.assign({},a,{model:m,size:m===a.model?a.size:'auto'})));}
 async function aiEditGem(a){const imgs=(a.images||[]).slice();let w=W,h=H;let im0=null;try{im0=await loadImg(URL.createObjectURL(imgs[0]));w=im0.naturalWidth||im0.width;h=im0.naturalHeight||im0.height;}catch(e){}
   let prompt=a.prompt;
@@ -29739,11 +29753,11 @@ async function aiEditGem(a){const imgs=(a.images||[]).slice();let w=W,h=H;let im
     }catch(e){prompt='Edita la PRIMERA imagen adjunta. '+prompt+' IMPORTANTE: cambia solo la zona indicada y deja todo lo demás exactamente igual (misma composición, encuadre y tamaño).';}
   }else if(imgs.length){prompt='Edita la PRIMERA imagen adjunta. '+prompt;}
   return geminiImage({prompt,images:imgs,w,h,quality:a.quality});}
-async function aiEdit(a){if(useGemini()&&!a.transparent){try{return await aiEditGem(a);}catch(e){if(settings.gemFallback!==false&&settings.key){toast('Gemini falló; usé OpenAI ('+(e.message||'').slice(0,60)+')',6000);return aiEditOAI(a);}throw e;}}
-  try{return await aiEditOAI(a);}catch(e){if(settings.gemFallback!==false&&settings.gemKey&&!a.transparent&&/(insufficient|quota|billing|saldo|limit|429)/i.test(e.message||'')){toast('OpenAI sin saldo; usé Gemini',6000);return aiEditGem(a);}throw e;}}
+async function aiEdit(a){if(useGemini()&&!a.transparent){try{return await aiEditGem(a);}catch(e){if(settings.gemFallback!==false&&settings.key&&confirm('¿Autorizar otro envío facturable con OpenAI?')){toast('Gemini falló; usé OpenAI ('+(e.message||'').slice(0,60)+')',6000);return aiEditOAI(a);}throw e;}}
+  try{return await aiEditOAI(a);}catch(e){if(settings.gemFallback!==false&&settings.gemKey&&!a.transparent&&/(insufficient|quota|billing|saldo|limit|429)/i.test(e.message||'')&&confirm('¿Autorizar otro envío facturable con Gemini?')){toast('OpenAI sin saldo; usé Gemini',6000);return aiEditGem(a);}throw e;}}
 async function aiEdit0({prompt,model,images,mask,size,quality,transparent}){
   const mk=sz=>{const fd=new FormData();fd.append('model',model);fd.append('prompt',prompt);fd.append('quality',quality);fd.append('size',sz);images.forEach((b,i)=>fd.append('image[]',b,`imagen${i}.${/jpe?g/.test(b.type)?'jpg':'png'}`));if(mask)fd.append('mask',mask,'mask.png');if(transparent&&!isG2(model)){fd.append('background','transparent');fd.append('output_format','png');}if(model==='gpt-image-1'||model==='gpt-image-1.5')fd.append('input_fidelity','high');return fd;};
-  try{return b64url(await oaiFetch('images/edits',{method:'POST',body:mk(size)}));}catch(e){if(/size/i.test(e.message)&&size!=='auto')return b64url(await oaiFetch('images/edits',{method:'POST',body:mk('auto')}));throw e;}}
+  try{return b64url(await oaiFetch('images/edits',{method:'POST',body:mk(size)}));}catch(e){if(/size/i.test(e.message)&&size!=='auto'&&confirm('¿Autorizar otro envío facturable con tamaño automático?'))return b64url(await oaiFetch('images/edits',{method:'POST',body:mk('auto')}));throw e;}}
 const transpModel=()=>isG2(settings.model)?'gpt-image-1.5':settings.model;
 function selImage(){const o=canvas.getActiveObject();if(isImg(o))return o;toast('Primero selecciona una imagen (haz clic en ella o en su capa)');return null;}
 
@@ -29910,7 +29924,7 @@ $('#genGo').onclick=async()=>{genLogoEnsure();
   if($('#genVar').value==='phrases'){const pl=$('#genPhrLines').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!pl.length)return toast('Escribe al menos una frase');$('#genN').value=String(Math.min(12,pl.length));if(pl.length>12)toast('Se usan las primeras 12 frases');if($('#gm1').checked)$('#gm2').checked=true;}
   if(!$('#gm1').checked&&brandById($('#genClient').value))await genClientApply();/* asegura los datos de la sucursal elegida */
   const mode=document.querySelector('input[name=genMode]:checked').value;const texts=$('#genTexts').value.split('\n').map(s=>s.trim()).filter(Boolean).concat(mode==='exact'&&window.genProTexts?window.genProTexts():[]);
-  const n=+$('#genN').value,quality=$('#genQ').value,model=settings.model,size=apiSize(model,W,H,quality);const refs=[...$('#genRefs').files],bgFiles=[...$('#genBgs').files].slice(0,2),styleFiles=[...$('#genStyle').files],elemFiles=[...$('#genElems').files].slice(0,3),savedSt=genStyCur();if(styleFiles.length+(savedSt?savedSt.imgs.length:0)>MAXG)toast(`Se usarán solo ${MAXG} referencias de estilo`);
+  const art=direccion.options(),designs=[];const n=+$('#genN').value,quality=direccion.quality(),model=settings.model,size=apiSize(model,W,H,quality);const refs=[...$('#genRefs').files],bgFiles=[...$('#genBgs').files].slice(0,2),styleFiles=[...$('#genStyle').files],elemFiles=[...$('#genElems').files].slice(0,3),savedSt=genStyCur();if(styleFiles.length+(savedSt?savedSt.imgs.length:0)>MAXG)toast(`Se usarán solo ${MAXG} referencias de estilo`);
   const nStyAll=Math.min(styleFiles.length+(savedSt?savedSt.imgs.length:0),MAXG),perRef=nStyAll>1&&(($('#genRefMode')||{}).value==='each');
   const SZ=(typeof window.genSizesSel==='function'&&window.genSizesSel())||[[W,H,'actual']];
   const mkPrompt=(NR,ow=W,oh=H,ns)=>{const nSty=ns==null?nStyAll:ns;const orient=ow>oh*1.1?'horizontal':oh>ow*1.1?'vertical':'cuadrado';let prompt=`Diseño gráfico publicitario profesional para redes sociales, formato ${orient}. Calidad de agencia publicitaria. ${dsty().a}`;
@@ -29919,27 +29933,41 @@ $('#genGo').onclick=async()=>{genLogoEnsure();
    if(NR)prompt+=' Las FOTOS PARA INTEGRAR son lo PRINCIPAL del diseño: colócalas al frente, grandes y protagonistas, bien iluminadas, sin deformarlas.';
    if(bgFiles.length)prompt+=` ${bgFiles.length===1?'La imagen '+(nBefore+1)+' es':'Las imágenes '+(nBefore+1)+' a '+(nBefore+bgFiles.length)+' son'} FOTO DE FONDO: úsala solo como fondo/ambiente detrás de todo (puede ir un poco desenfocada u oscurecida para que resalten los textos y las fotos principales); no la pongas al frente ni la recortes como elemento.`;}
   {const cc=window.genProPalette&&window.genProPalette()?'':genClientColors();if(cc)prompt+=' Usa como colores principales los de la marca del cliente: '+cc+'.';if(genLogo){const P={tr:'superior derecha',tl:'superior izquierda',tc:'superior al centro',br:'inferior derecha',bl:'inferior izquierda',bc:'inferior al centro'}[$('#genLogoPos').value];prompt+=' MUY IMPORTANTE: NO dibujes ningún logotipo, marca ni emblema. Deja la zona '+P+' (aproximadamente '+$('#genLogoSize').value+'% del ancho) limpia y despejada, sin textos ni elementos importantes, porque ahí se colocará después el logotipo real del cliente.';}}
-  if(mode==='none')prompt+=' MUY IMPORTANTE: no incluyas ningún texto, letras, números ni logotipos inventados. Deja espacios limpios en la parte superior e inferior para colocar textos después.';
+  if(mode==='none')prompt+=' MUY IMPORTANTE: no incluyas ningún texto, letras, números ni logotipos inventados. Integra espacio negativo donde la composición lo justifique para añadir textos después.';
   else if(texts.length)prompt+=' Incluye EXACTAMENTE estos textos, con esta ortografía y acentos, sin agregar otros textos:\n'+texts.map(t=>'- "'+t+'"').join('\n')+'\n'+dtipo();
   if(window.genProStyle)prompt+=window.genProStyle();
   prompt+='\nDescripción: '+desc;return prompt;};
   const PR=SZ.map(([w,h])=>({p:mkPrompt(refs.length,w,h),pp:mkPrompt(refs.length+1,w,h),p1:mkPrompt(refs.length,w,h,1),pp1:mkPrompt(refs.length+1,w,h,1)}));
   try{if(window.genProSaveClientPrefs)window.genProSaveClientPrefs();}catch(e){}
-  const NT=n*SZ.length;$('#dlgGen').close();busy(`Generando ${NT} diseño(s) con IA… (30 s a 2 min)`);
+  const NT=n*SZ.length;
+  if(art.mode!=='classic'&&!confirm('Preparar '+NT+' propuesta(s) con IA visual y enviar las referencias al proveedor de IA configurado. El análisis tiene coste incluso si cancelas la imagen. Revisarás cada prompt antes de pagar la generación. ¿Continuar?'))return;
+  $('#dlgGen').close();busy(`Generando ${NT} diseño(s) con IA… (30 s a 2 min)`);
   try{
     const preB=(await filesToBlobs(refs)).concat(await filesToBlobs(elemFiles,3)),styleB=(savedSt?savedSt.imgs.map(dataURLtoBlob):[]).concat(await filesToBlobs(styleFiles,MAXG)).slice(0,MAXG),bgB=await filesToBlobs(bgFiles,2);const blobs=preB.concat(styleB,bgB);
     const vmode=$('#genVar').value,vlines=$('#genVarLines').value.split('\n').map(x=>x.trim()).filter(Boolean);
     const plines=$('#genPhrLines').value.split('\n').map(x=>x.trim()).filter(Boolean);
-    const vtxt=i=>{if(vmode==='phrases'&&plines.length)return '\nTÍTULO PRINCIPAL de ESTA propuesta (grande y protagonista), escrito EXACTAMENTE así, con esta ortografía y acentos: "'+plines[i%plines.length]+'". Cada propuesta tiene una frase distinta; usa solo la de esta. '+genVary(i);if(n<2||vmode==='same')return '';if(vmode==='custom'&&vlines.length)return '\nIndicación especial para ESTA propuesta: '+vlines[i%vlines.length]+'.';if(perRef)return '\nEsta propuesta debe imitar fielmente SOLO la referencia de estilo indicada, para que se distinga de las demás propuestas.';return '\nDirección de arte para ESTA propuesta (hazla claramente distinta a las demás): '+genVary(i);};
+    const varyArt=i=>art.mesa&&art.structure==='free'&&art.mode!=='classic'?'Mantén el acabado elegido. Desarrolla otro concepto visual con encuadre y composición propios, sin heredar la distribución de ejemplos.':genVary(i);
+    const vtxt=i=>{if(vmode==='phrases'&&plines.length)return '\nTÍTULO PRINCIPAL de ESTA propuesta (grande y protagonista), escrito EXACTAMENTE así, con esta ortografía y acentos: "'+plines[i%plines.length]+'". Cada propuesta tiene una frase distinta; usa solo la de esta. '+varyArt(i);if(n<2||vmode==='same')return '';if(vmode==='custom'&&vlines.length)return '\nIndicación especial para ESTA propuesta: '+vlines[i%vlines.length]+'.';if(perRef)return '\nExtrae solo el acabado de la referencia de estilo correspondiente y crea una composición propia.';return '\nDirección de arte para ESTA propuesta (hazla claramente distinta a las demás): '+varyArt(i);};
     const pairOn=vmode==='phrases'&&genPhrFiles.length>0;const pairBlobs=pairOn?await Promise.all(plines.slice(0,12).map(async(_,i)=>{const j=genPhrMap[i];return j>=0&&genPhrFiles[j]?(await filesToBlobs([genPhrFiles[j]]))[0]:null;})):[];
-    const job=k=>{const i=Math.floor(k/SZ.length),si=k%SZ.length,size=apiSize(model,SZ[si][0],SZ[si][1],quality),prompt=PR[si][perRef?'p1':'p'],promptP=PR[si][perRef?'pp1':'pp'];const bl=perRef?preB.concat([styleB[i%styleB.length]],bgB):blobs;const pb=pairOn?pairBlobs[i%Math.max(1,pairBlobs.length)]:null;const pr=(pb?promptP+'\nLa imagen 1 es la FOTO PRINCIPAL de ESTA propuesta: es la que va con su frase; ponla grande y protagonista.':prompt)+vtxt(i),hp=desc+(vtxt(i)?' · '+vtxt(i).replace(/^\n[^:]*: /,''):'');const imgs=pb?[pb].concat(bl):bl;return imgs.length?aiEdit({prompt:pr,model,images:imgs,mask:null,size,quality,histLabel:'Diseño completo',histPrompt:hp}):aiGenerate({prompt:pr,model,size,quality,histLabel:'Diseño completo',histPrompt:hp});};
+    const job=async k=>{const i=Math.floor(k/SZ.length),si=k%SZ.length,size=apiSize(model,SZ[si][0],SZ[si][1],quality),prompt=PR[si][perRef?'p1':'p'],promptP=PR[si][perRef?'pp1':'pp'];const bl=perRef?preB.concat([styleB[i%styleB.length]],bgB):blobs;const pb=pairOn?pairBlobs[i%Math.max(1,pairBlobs.length)]:null;const pr=(pb?promptP+'\nLa imagen 1 es la FOTO PRINCIPAL de ESTA propuesta: es la que va con su frase; ponla grande y protagonista.':prompt)+vtxt(i),hp=desc+(vtxt(i)?' · '+vtxt(i).replace(/^\n[^:]*: /,''):'');const imgs=pb?[pb].concat(bl):bl;
+    if(art.mode!=='classic'){
+      const [w,h]=SZ[si], pair=pb?[genPhrFiles[genPhrMap[i%pairBlobs.length]]]:[];
+      const photos=pair.concat(refs);
+      const roles=[...photos.map(()=>'producto'),...elemFiles.map(()=>'elemento'),...(perRef?[1]:styleB).map(()=>'estilo'),...bgFiles.map(()=>'local')];
+      const originals=[...photos.map(file=>({kind:'producto',file})),...elemFiles.map(file=>({kind:'elemento',file})),...bgFiles.map(file=>({kind:'local',file}))];
+      const lines=mode==='exact'?texts.slice():[];
+      if(vmode==='phrases'&&plines.length)lines.unshift(plines[i%plines.length]);
+      const result=await direccion.run(art,{number:'Propuesta '+(i+1)+' · '+w+'×'+h,index:i,images:imgs.slice(),roles,originals,lines,w,h,base:pr,description:hp,model,size,quality});
+      designs[k]=result.data;return result.url;
+    }
+    return imgs.length?aiEdit({prompt:pr,model,images:imgs,mask:null,size,quality,histLabel:'Diseño completo',histPrompt:hp}):aiGenerate({prompt:pr,model,size,quality,histLabel:'Diseño completo',histPrompt:hp});};
     const rs=await runPool(NT,job,(d,t)=>{if(t>1)busy(`Generando propuestas con IA… ${d} de ${t} listas`);});
-    const items=[];rs.forEach((r,k)=>{if(r.status==='fulfilled'){const si=k%SZ.length;items.push({url:r.value,k,i:Math.floor(k/SZ.length),w:SZ[si][0],h:SZ[si][1],label:SZ[si][2]||'',phrase:vmode==='phrases'&&plines.length?plines[Math.floor(k/SZ.length)%plines.length]:''});}});
+    const items=[];rs.forEach((r,k)=>{if(r.status==='fulfilled'){const si=k%SZ.length;items.push({url:r.value,art:designs[k],k,i:Math.floor(k/SZ.length),w:SZ[si][0],h:SZ[si][1],label:SZ[si][2]||'',phrase:vmode==='phrases'&&plines.length?plines[Math.floor(k/SZ.length)%plines.length]:''});}});
     const ok=items.map(x=>x.url);
     if(!ok.length)throw rs[0].reason;busy();
     if(ok.length<NT)toast(`${NT-ok.length} propuesta(s) fallaron: ${aiErrorMsg(rs.find(r=>r.status==='rejected').reason)}`,7000);
-    const lg=genLogoSnap();const place=async(u,it)=>{if(it&&(it.w!==W||it.h!==H)){await genToPages([it],lg);return;}await placeDesign(u);if(lg)await addFixedLogo(lg);};
-    if(ok.length===1&&items[0].w===W&&items[0].h===H)await place(ok[0],items[0]);else{/* las propuestas que ves y descargas ya llevan el logo puesto (en el lienzo se vuelve a poner editable) */let shown=ok;const rawOf=new Map();if(lg){try{shown=await Promise.all(ok.map(u=>bakeLogo(u,lg)));shown.forEach((s,i)=>{rawOf.set(s,ok[i]);histAdd(s,{label:'Diseño con logo',prompt:desc});});}catch(e){console.warn('logo en propuestas',e);shown=ok;}}pickResult(shown,(u,it)=>place(rawOf.get(u)||u,it),{items,retry:async it=>{busy('Repitiendo esta propuesta…');try{const u=await job(it.k);if(!lg)return u;const s=await bakeLogo(u,lg);rawOf.set(s,u);return s;}finally{busy();}},toPages:()=>genToPages(items,lg)});const pn=$('#pickNote');if(pn&&lg)pn.textContent='Estas propuestas ya llevan tu logo puesto. '+pn.textContent;}
+    const lg=art.logo;const place=async(u,it)=>{if(it&&(it.w!==W||it.h!==H)){await genToPages([it],lg);return;}await direccion.place(u,it?.art);if(lg)await addFixedLogo(lg);};
+    if(ok.length===1&&items[0].w===W&&items[0].h===H)await place(ok[0],items[0]);else{/* las propuestas que ves y descargas ya llevan el logo puesto (en el lienzo se vuelve a poner editable) */let shown=ok;const rawOf=new Map();if(lg){try{shown=await Promise.all(ok.map(u=>bakeLogo(u,lg)));shown.forEach((s,i)=>{rawOf.set(s,ok[i]);histAdd(s,{label:'Diseño con logo',prompt:desc});});}catch(e){console.warn('logo en propuestas',e);shown=ok;}}pickResult(shown,(u,it)=>place(rawOf.get(u)||u,it),{items,retry:async it=>{busy('Repitiendo esta propuesta…');try{if(!confirm('¿Autorizar otra propuesta con coste adicional?'))return;const u=await job(it.k);it.art=designs[it.k];if(!lg)return u;const s=await bakeLogo(u,lg);rawOf.set(s,u);return s;}finally{busy();}},toPages:()=>genToPages(items,lg)});const pn=$('#pickNote');if(pn&&lg)pn.textContent='Estas propuestas ya llevan tu logo puesto. '+pn.textContent;}
   }catch(e){alertErr(e)}};
 
 /* ---------- Estilos guardados para "Diseño completo" ---------- */
@@ -29947,7 +29975,7 @@ function refPrompt3(nP,nE,nS){if(!nP&&!nE&&!nS)return'';const parts=[];let k=1;
   const rng=(a,n)=>n===1?`La imagen ${a} es`:`Las imágenes ${a} a ${a+n-1} son`;
   if(nP){parts.push(`${rng(k,nP)} FOTO PARA INTEGRAR (foto real del negocio, producto o logotipo): inclúyela respetándola fielmente y coloca el logotipo sin modificar su diseño.`);k+=nP;}
   if(nE){parts.push(`${rng(k,nE)} REFERENCIA DE ELEMENTOS: toma de ahí solo los elementos de contenido que pida el pedido (por ejemplo escudos, trofeos, estadios, personajes o producto) y reprodúcelos fielmente. NO copies su tipografía, sus colores, su acomodo ni sus textos.`);k+=nE;}
-  if(nS)parts.push(`${rng(k,nS)} solo REFERENCIA DE ESTILO: imita su paleta de colores, tipo de letras y efectos (3D, brillos, sombras), listones y adornos, acomodo de los elementos, fondo y ambiente general. NO copies sus textos, precios, teléfonos, logotipos, marcas, personas, comida ni productos; el contenido debe ser el del pedido y el de las referencias de elementos.`);
+  if(nS)parts.push(`${rng(k,nS)} solo REFERENCIA DE ESTILO: imita su paleta de colores, tipo de letras y efectos (3D, brillos, sombras), materiales, textura, volumen y calidad de luz. Inventa una composición independiente sin calcar posiciones ni encuadre. NO copies sus textos, precios, teléfonos, logotipos, marcas, personas, comida ni productos; el contenido debe ser el del pedido y el de las referencias de elementos.`);
   return ' '+parts.join(' ');}
 /* varias referencias: elegir si cada propuesta imita una distinta o se mezclan */
 function genRefCount(){const st=genStyCur();return Math.min(MAXG,[...$('#genStyle').files].length+(st?st.imgs.length:0));}
@@ -29993,7 +30021,7 @@ $('#futGo').onclick=()=>{
 };
 async function genToPages(items,lg){if(!items||!items.length)return;busy('Creando páginas…');const snap=JSON.stringify(project());const keepU=undoStack.slice(),keepR=redoStack.slice();const W0=W,H0=H;const made=[];const prevSw=pgSwitching;
   try{if(typeof pgSyncCur==='function')pgSyncCur();pgSwitching=true;
-    for(let k=0;k<items.length;k++){const it=items[k];busy(`Creando página ${k+1} de ${items.length}…`);resetCanvas(it.w,it.h,'#ffffff');await placeDesign(it.url);if(lg)await addFixedLogo(lg);canvas.discardActiveObject();await new Promise(r=>setTimeout(r,60));made.push({id:pgId(),w:it.w,h:it.h,json:JSON.stringify(project()),thumb:pgThumb()});}
+    for(let k=0;k<items.length;k++){const it=items[k];busy(`Creando página ${k+1} de ${items.length}…`);resetCanvas(it.w,it.h,'#ffffff');await direccion.place(it.url,it.art);if(lg)await addFixedLogo(lg);canvas.discardActiveObject();await new Promise(r=>setTimeout(r,60));made.push({id:pgId(),w:it.w,h:it.h,json:JSON.stringify(project()),thumb:pgThumb()});}
     await new Promise(r=>loadProject(JSON.parse(snap),r));W=W0;H=H0;fit();undoStack=keepU;redoStack=keepR;pgSwitching=prevSw;
     const at=pg.cur+1;pg.list.splice(at,0,...made);for(const m of made){try{await idb.set('page_'+m.id,m.json);}catch(e){}}pgRender();pgSave(true);busy();
     toast(`📄 ${made.length} página(s) nuevas abajo en Páginas: ábrelas para poner textos o ajustar`,8000);
@@ -32137,7 +32165,44 @@ $('#serGo').onclick=async()=>{const f=templateFields();if(!f.length)return toast
 $('#serZip').onclick=async()=>{if(!serie.zip)return;busy('Armando ZIP…');try{download(await serie.zip.generateAsync({type:'blob'}),`serie-${stamp()}.zip`);}finally{busy();}};
 
 /* ---------- inicio ---------- */
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+(()=>{
+  const state=document.getElementById('offlineState'),button=document.getElementById('offlineCheck');
+  async function check(manual=false){
+    if(button.disabled)return;
+    button.disabled=true;
+    state.textContent='Comprobando recursos locales…';
+    let timer,port;
+    try{
+      if(!navigator.serviceWorker)throw Error();
+      const timeout=new Promise((_,reject)=>{timer=setTimeout(reject,60000)});
+      const verify=async()=>{
+        const sw=navigator.serviceWorker;
+        const registration=await sw.getRegistration('./')||await sw.register('./sw.js');
+        if(registration.active&&navigator.onLine)registration.update().catch(()=>{});
+        const worker=(await sw.ready).active;
+        const channel=new MessageChannel();
+        port=channel.port1;
+        return new Promise(resolve=>{
+          port.onmessage=e=>resolve(e.data===true);
+          worker.postMessage('offline-check',[channel.port2]);
+        });
+      };
+      if(!await Promise.race([verify(),timeout]))throw Error();
+      state.textContent='Editor listo sin conexión. Puedes editar por capas, guardar y exportar.';
+      if(manual||!store.get('offlineReady1',false)){
+        toast('Editor listo sin conexión',5000);store.set('offlineReady1',true);
+      }
+    }catch{
+      state.textContent='Descarga sin confirmar. Conéctate, revisa el espacio disponible y vuelve a comprobar. Si actualizaste la app, ciérrala y ábrela de nuevo.';
+    }finally{
+      clearTimeout(timer);port?.close();button.disabled=false;
+    }
+  }
+  button.onclick=()=>check(true);
+  window.addEventListener('offline',()=>toast('Sin internet. Puedes seguir editando. La IA en línea está pausada.',6000));
+  window.addEventListener('online',()=>check());
+  check();
+})();
 updBadge();fit();renderProps();renderLayers();
 (async()=>{if(window.splashStep)splashStep('Abriendo tu último diseño…',55);let s=null;try{s=await idb.get('autosave');}catch(e){}
   if(s){try{const p=JSON.parse(s);loadProject(p,()=>{undoStack=[s];});}catch(e){tplNegocio();}}else tplNegocio();
@@ -32396,5 +32461,8 @@ aibUpd();setTimeout(()=>{fit();aibPos();},300);
 <script src="mover.js"></script>
 <script src="impacto.js"></script>
 <script src="ui2.js"></script>
+<script src="campana.js"></script>
+<script src="estilos.js"></script>
+<script src="direccion.js"></script>
 </body>
 </html>

@@ -1,5 +1,48 @@
-const C='diseno-centro-v136';
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./manifest.json','./icon-192.png','./icon-512.png'])));self.skipWaiting();});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim();});
-self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(u.origin!==location.origin||e.request.method!=='GET'||/\/(models|vendor)\//.test(u.pathname))return;
- e.respondWith(fetch(e.request,{cache:'no-store'}).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r;}).catch(()=>caches.match(e.request).then(r=>r||caches.match('./index.html')||caches.match('./'))));});
+// Cambiar la versión al publicar una nueva colección de recursos.
+const prefix='diseno-centro-offline-'+self.registration.scope+'-';
+const cacheName=prefix+'1';
+const urls=new Set([
+  'index.html','manifest.json','icon-192.png','icon-512.png',
+  'revelado.js','gen-pro.js','frases.js','nombres.js','armar.js','revisar.js',
+  'banco.js','semana.js','brandg.js','versiones.js','stickers.js','iman.js',
+  'lazo.js','seleccion.js','titulos.js','tamano.js','fondo.js','area.js',
+  'partes.js','mover.js','impacto.js','ui2.js','campana.js','estilos.js','direccion.js',
+  'people-cut.js','upscaler.bundle.js'
+].map(file=>new URL(file,self.registration.scope).href));
+const home=new URL('index.html',self.registration.scope).href;
+async function prepare(){
+  const cache=await caches.open(cacheName);
+  await cache.addAll([...urls].map(url=>new Request(url,{cache:'reload'})));
+}
+self.addEventListener('install',event=>event.waitUntil(prepare()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  for(const key of await caches.keys()){
+    if(key.startsWith(prefix)&&key!==cacheName)await caches.delete(key);
+  }
+  await self.clients.claim();
+})()));
+self.addEventListener('message',event=>{
+  if(event.data!=='offline-check')return;
+  event.waitUntil((async()=>{
+    const cache=await caches.open(cacheName);
+    const stored=new Set((await cache.keys()).map(r=>r.url));
+    if(![...urls].every(url=>stored.has(url)))await prepare();
+    event.ports[0].postMessage(true);
+  })().catch(()=>event.ports[0].postMessage(false)));
+});
+self.addEventListener('fetch',event=>{
+  const req=event.request;
+  if(req.method!=='GET')return;
+  const url=new URL(req.url);
+  url.search='';url.hash='';
+  const key=url.href===self.registration.scope?home:url.href;
+  if(!urls.has(key))return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(cacheName);
+    const saved=await cache.match(key);
+    if(saved)return saved;
+    const response=await fetch(req);
+    if(response.ok)await cache.put(key,response.clone()).catch(()=>{});
+    return response;
+  })());
+});
