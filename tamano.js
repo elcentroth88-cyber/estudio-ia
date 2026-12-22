@@ -58,11 +58,11 @@ function place() {
   bar.style.top = Math.max(sr.top + 4, Math.min(sr.bottom - 44, y)) + 'px';
 }
 
-/* imagen pequeña en pantalla: solo las esquinas, para agrandar sin recortar */
+/* como Photoshop: las imágenes se agrandan desde las esquinas; las barras de recorte salen solo al recortar */
 const SIDES = ['ml', 'mr', 'mt', 'mb'];
 canvas.on('before:render', () => {
   const o = canvas.getActiveObject(); if (!o || !isImg(o)) return;
-  const small = !o.__crop && Math.min(o.getScaledWidth(), o.getScaledHeight()) * zoom < 130;
+  const small = !o.__crop;
   if (!!o.__smallCtl === small) return;
   o.__smallCtl = small; const v = {}; SIDES.forEach(k => { v[k] = !small; }); o.setControlsVisibility(v);
 });
