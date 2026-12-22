@@ -58,11 +58,11 @@ function place() {
   bar.style.top = Math.max(sr.top + 4, Math.min(sr.bottom - 44, y)) + 'px';
 }
 
-/* como Photoshop: las imágenes se agrandan desde las esquinas; las barras de recorte salen solo al recortar */
+/* como Canva: barras de recorte en imágenes grandes; en las chicas solo esquinas, para que no estorben */
 const SIDES = ['ml', 'mr', 'mt', 'mb'];
 canvas.on('before:render', () => {
   const o = canvas.getActiveObject(); if (!o || !isImg(o)) return;
-  const small = !o.__crop;
+  const small = !o.__crop && Math.min(o.getScaledWidth(), o.getScaledHeight()) * zoom < 130;
   if (!!o.__smallCtl === small) return;
   o.__smallCtl = small; const v = {}; SIDES.forEach(k => { v[k] = !small; }); o.setControlsVisibility(v);
 });
