@@ -28538,7 +28538,7 @@ function isImg(o){return o&&o.type==='image';}
 function makeGrad(colors,horiz){return new fabric.Gradient({type:'linear',gradientUnits:'percentage',coords:horiz?{x1:0,y1:0,x2:1,y2:0}:{x1:0,y1:0,x2:0,y2:1},colorStops:colors.map((c,i)=>({offset:colors.length===1?0:i/(colors.length-1),color:c}))});}
 
 /* ---------- lienzo / zoom ---------- */
-function fit(){const st=$('#stage');const ch=$('#chat');const pr=ch&&ch.classList.contains('show')&&!ch.classList.contains('floatWin')?ch.offsetWidth:0;const ie=$('#imgEd');const pl=ie&&ie.classList.contains('show')?340:0;st.style.paddingRight=pr+'px';st.style.paddingLeft=pl+'px';const ab=$('#aiBar');let pb=0;try{pb=ab&&!ab.classList.contains('min')&&!localStorage.getItem('aibPos')?ab.offsetHeight+16:0;}catch(e){}const pgs=$('#pages');if(document.body.classList.contains('mob')){pb=0;}else if(pgs)pb+=pgs.offsetHeight+12;st.style.setProperty('--zb',(pgs?pgs.offsetHeight+22:12)+'px');st.style.paddingBottom=pb+'px';let pt=document.body.classList.contains('mob')?0:50;['#eraseBar','#drawBar','#wandBar','#cutBar'].forEach(id=>{const b=document.querySelector(id);if(b&&b.classList.contains('show'))pt=Math.max(pt,b.offsetHeight+14);});st.style.paddingTop=pt?pt+'px':'';const z=Math.min((st.clientWidth-pr-pl-60)/W,(st.clientHeight-pb-pt-60)/H);setZoom(z);}
+function fit(){const st=$('#stage');const ch=$('#chat');const pr=ch&&ch.classList.contains('show')&&!ch.classList.contains('floatWin')?ch.offsetWidth:0;const ie=$('#imgEd');const pl=ie&&ie.classList.contains('show')?340:0;st.style.paddingRight=pr+'px';st.style.paddingLeft=pl+'px';const ab=$('#aiBar');let pb=0;try{pb=ab&&!ab.classList.contains('min')&&!localStorage.getItem('aibPos')?ab.offsetHeight+16:0;}catch(e){}const pgs=$('#pages');if(document.body.classList.contains('mob')){pb=0;}else if(pgs)pb+=pgs.offsetHeight+12;st.style.setProperty('--zb',(pgs?pgs.offsetHeight+22:12)+'px');st.style.paddingBottom=pb+'px';let pt=document.body.classList.contains('mob')?0:50;['#eraseBar','#drawBar','#wandBar','#cutBar'].forEach(id=>{const b=document.querySelector(id);if(b&&b.classList.contains('show'))pt=Math.max(pt,b.offsetHeight+14);});st.style.paddingTop=pt?pt+'px':'';const phone=document.body.classList.contains("mob")&&document.body.classList.contains("phoneReady");const z=phone?Math.min((st.clientWidth-28)/W,(st.clientHeight-pt-108)/H):Math.min((st.clientWidth-pr-pl-60)/W,(st.clientHeight-pb-pt-60)/H);setZoom(z);}
 function setZoom(z){zoom=Math.max(0.05,Math.min(z,4));canvas.setDimensions({width:Math.round(W*zoom),height:Math.round(H*zoom)});canvas.setViewportTransform([zoom,0,0,zoom,0,0]);$('#zoomLbl').textContent=Math.round(zoom*100)+'%';}
 window.addEventListener('resize',()=>fit());
 $('#zIn').onclick=()=>setZoom(zoom*1.2);$('#zOut').onclick=()=>setZoom(zoom/1.2);$('#zFit').onclick=fit;
@@ -32560,5 +32560,7 @@ body.mob dialog{padding-bottom:env(safe-area-inset-bottom,0px)}
 }
 </style>
 
+<link rel="stylesheet" href="movil.css">
+<script src="movil.js"></script>
 </body>
 </html>

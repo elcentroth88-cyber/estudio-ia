@@ -1,0 +1,58 @@
+#phoneTop,#phoneDock,#phoneRail{display:none}
+body.mob.phoneReady{--navH:calc(78px + env(safe-area-inset-bottom,0px));--topH:calc(56px + env(safe-area-inset-top,0px));--desk:#f0f2f7;--surface:#fff;--ink:#232837;--hair:#dce0e9;--accent:#6342df;background:var(--desk)}
+body.mob.phoneDark{--desk:#11131a;--surface:#1d212c;--ink:#f2f4fc;--hair:#333849;--accent:#beaaff}
+body.mob.phoneReady header,body.mob.phoneReady #mobNav{display:none!important}
+body.mob.phoneReady #stage{background:var(--desk)!important;margin-bottom:calc(var(--panelH,0px) + 40px);padding:8px!important}
+body.mob.phoneReady #stage .canvas-container{box-shadow:0 3px 18px #1823451c,0 0 0 1px #14224d0b}
+.mob #phoneTop,.mob #phoneDock,.mob #phoneRail:not([hidden]){
+ display:flex;align-items:center;font-family:-apple-system,BlinkMacSystemFont,'Poppins',sans-serif;box-sizing:border-box
+}
+.mob #phoneTop{grid-area:top;padding:env(safe-area-inset-top,0px) var(--rightPad) 0 var(--leftPad);background:linear-gradient(106deg,#006e82,#3755c7 55%,#713bd5);z-index:92}
+.mob #phoneDock{grid-area:nav;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;z-index:91;background:var(--surface);border-top:1px solid var(--hair);padding:4px var(--rightPad) calc(4px + env(safe-area-inset-bottom,0px)) var(--leftPad)}
+.mob #phoneDock::-webkit-scrollbar,.mob #mobSel::-webkit-scrollbar{display:none}
+.mob :is(#phoneTop,#phoneDock,#phoneRail) button,body.mob.phoneReady #mobSel button{
+ display:inline-flex;align-items:center;justify-content:center;background:transparent;box-shadow:none;border:0;color:var(--ink);border-radius:12px;padding:0;min-height:44px;min-width:44px;font:600 11px/1.2 -apple-system,BlinkMacSystemFont,Arial,sans-serif;touch-action:manipulation;transition:background .12s
+}
+.mob #phoneTop button{color:white;flex:0 0 clamp(44px,12vw,52px)}
+.mob #phoneTop button[data-action=menu]{margin-left:auto}
+.mob #phoneTop button[data-action=share]{background:#ffffff24}
+.mob #phoneTop button:disabled{opacity:.45}
+.mob #phoneDock button{flex:1 0 auto;height:64px;min-width:62px;padding:0 9px;gap:7px;flex-direction:column;white-space:nowrap}
+.mob #phoneDock button[data-action=ai]{color:var(--accent)}
+.mob #phoneDock button[data-action=ai] svg{fill:currentColor}
+.mob #phoneDock button.chosen,.mob #phoneDock button:active,body.mob.phoneReady #mobSel button:active{background:#8667ed22;color:var(--accent)}
+.mob #phoneTop button:active{background:#ffffff40}
+.mob #phoneRail{position:fixed;bottom:calc(var(--navH) + var(--panelH,0px));left:var(--leftPad);right:var(--rightPad);justify-content:space-between;z-index:25}
+.mob #phoneRail button{font-size:12px;min-width:56px;color:var(--ink)}
+body.mob.phoneReady #mobSel.show{background:var(--surface);border-color:var(--hair);box-shadow:0 2px 10px #16204410;overflow-x:auto;scrollbar-width:none;gap:0;bottom:calc(var(--navH) + 3px)!important}
+body.mob.phoneReady #mobSel button{flex:1 0 44px}
+body.mob.phoneReady #mobSel button svg{width:20px}
+body.mob.phoneReady #mobSel button[data-ms=del]{color:#dd3448}
+body.mob.phoneReady #mobSel button[data-action=done]{background:var(--accent);color:var(--surface)}
+body.mob.phoneReady #u2Ctx.show{background:var(--surface);color:var(--ink);border:1px solid var(--hair);box-shadow:0 3px 12px #15283c12;padding:1px 4px}
+body.mob.phoneReady #u2Ctx button{color:var(--ink);height:44px;min-width:44px;flex-shrink:0}
+body.mob.phoneReady:not(.phoneSize) #sizeBar,body.mob.phoneReady:not(.phoneZoom) #zoomBar{display:none!important}
+body.mob.phoneSize #sizeBar,body.mob.phoneZoom #zoomBar{position:fixed!important;bottom:calc(var(--navH) + var(--panelH,0px) + 44px)!important;top:auto!important;z-index:76;border-radius:14px}
+body.mob.phoneReady #sizeBar button,body.mob.phoneReady #zoomBar button{min-height:44px;min-width:44px}
+body.mob.phoneReady #mobMoreGrid button{min-height:66px}
+body.mob.phoneReady :is(#mobMore,#tools,#side){padding-bottom:16px}
+@media(orientation:landscape) and (max-height:480px){
+ body.mob.phoneReady{--navH:calc(60px + env(safe-area-inset-bottom,0px));--topH:calc(48px + env(safe-area-inset-top,0px))}
+ body.mob.phoneReady #stage{margin-bottom:var(--selectionH,0px)}
+ .mob #phoneDock button{height:50px;gap:3px}
+ .mob #phoneRail{left:auto;bottom:calc(var(--navH) + var(--selectionH,0px))}
+ body.mob.phoneSize #sizeBar,body.mob.phoneZoom #zoomBar{bottom:calc(var(--navH) + var(--selectionH,0px) + 6px)!important}
+}
+/* En teléfonos estrechos, el desplazamiento conserva el tamaño de cada acción. */
+body.mob.phoneReady #mobSel button{min-width:clamp(36px,calc((100vw - 20px)/9),44px);flex:1 0 clamp(36px,calc((100vw - 20px)/9),44px)}
+body.mob.phoneReady #mobSel button[data-ms=del]{color:#d61c3b}
+body.mob.phoneReady #selBox{display:none!important}
+body.mob.phoneReady.phoneSelection #selBox{display:block!important;top:calc(var(--topH) + 4px)!important;left:var(--leftPad)!important;max-height:calc(100dvh - var(--topH) - var(--navH) - var(--selectionH,0px) - 12px);overflow:auto;z-index:78}
+#phoneSelection{display:none}
+@media(min-width:801px){body.mob.phoneReady #phoneSelection{display:flex!important}}
+body.mob.phoneReady #pages{background:var(--surface)!important;border-color:var(--hair)!important;box-shadow:0 4px 16px #15284914}
+body.mob.phoneReady #pages :is(#pgToggle,#pgZip,#pgCount,.pgAdd){color:var(--ink)!important}
+body.mob.phoneReady #pages .pgAdd{background:#8a89a51f}
+body.mob.phoneReady #u2CtxMenu{max-width:calc(100vw - 16px);max-height:55dvh;overflow:auto}
+body.mob.phoneReady #u2CtxMenu button{min-height:44px}
+body.mob.phoneReady #phoneDock button:focus-visible,body.mob.phoneReady #phoneTop button:focus-visible{outline:2px solid #ffbf36;outline-offset:-3px}

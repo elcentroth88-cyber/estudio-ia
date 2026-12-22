@@ -433,6 +433,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     if (!keepScroll) pr.scrollTop = 0;
   }
   function openSec(k) {
+    if(document.body.classList.contains('mob')&&typeof mobSide==='function')mobSide('props');
     setTab('props');
     var pr = byId('props'), root = pr && pr.querySelector('.u2secRoot');
     if (root && root.querySelector('.u2sec[data-sec="' + k + '"]')) showSec(k);
@@ -525,7 +526,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
   function ctxMenu(btn, items) {
     var m = byId('u2CtxMenu'); m.innerHTML = '';
     items.forEach(function (a) { var b = document.createElement('button'); b.innerHTML = ic(a.icon, 16) + '<span>' + a.label + (a.title ? ' <small style="color:var(--muted)">· ' + a.title + '</small>' : '') + '</span>'; b.onclick = function (e) { e.stopPropagation(); m.classList.remove('show'); a.fn(); }; m.appendChild(b); });
-    var r = btn.getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px'; m.classList.add('show');
+    var r = btn.getBoundingClientRect(); m.classList.add('show'); m.style.left = Math.max(8, Math.min(r.left, innerWidth-m.offsetWidth-8)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   }
   function anyModeBar() { return ['#cutBar', '#wandBar', '#drawBar', '#eraseBar'].some(function (s) { var b = $(s); return b && b.classList.contains('show'); }) || (byId('eraseHint') && getComputedStyle(byId('eraseHint')).display !== 'none'); }
   function ctxHide() { var x = byId('u2Ctx'); if (x) x.classList.remove('show'); var m = byId('u2CtxMenu'); if (m) m.classList.remove('show'); }

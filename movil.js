@@ -1,0 +1,95 @@
+// Superficie táctil. Las acciones de edición siguen delegadas al editor.
+(()=>{
+ const get=id=>document.getElementById(id);
+ const body=document.body;
+ const paths={
+  home:'M15 5l-7 7 7 7', undo:'M9 4 3 10l6 6M3 10h11a6 6 0 0 1 0 12',redo:'M15 4l6 6-6 6m6-6H10a6 6 0 0 0 0 12',
+  menu:'M5 12h.1m6.9 0h.1m6.9 0h.1',pages:'M8 7h12v14H8zM4 17V3h12',
+  save:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4', share:'M12 15V2M7 7l5-5 5 5M7 10H4v11h16V10h-3',
+  ai:'M10 3C9 10 8 11 2 13c6 1 7 3 8 9 2-6 3-8 9-9-6-2-7-3-9-10Zm9-2v6m-3-3h6',
+  tpl:'M3 4h18v16H3zM10 4v16m0-10h11', elem:'M7 2l5 9H2zM3 15h7v7H3zM20 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm-3 7 5 5-5 5-5-5z',
+  text:'M4 7V4h16v3m-8-3v16m-4 0h8',img:'M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M17 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
+  brand:'M3 7l5 4 4-7 4 7 5-4-2 10H5zM6 21h12',
+  layers:'M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  tools:'M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6m-8 0v6',
+  edit:'M4 20l4-1L21 6l-3-3L5 16zM14 7l3 3',dup:'M8 8h12v13H8zM4 16V3h12',fwd:'M12 20V5m-6 6 6-6 6 6',bwd:'M12 4v15m-6-6 6 6 6-6',
+  del:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',size:'M4 10V4h6m4 16h6v-6M4 4l16 16',done:'M5 12l5 5L20 6'
+ };
+ const icon=k=>'<svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='menu'?3.5:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
+ function button(k,label,fn,caption=false){
+   const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.dataset.action=k;
+   b.innerHTML=icon(k)+(caption?'<span>'+label+'</span>':'');b.onclick=fn;return b;
+ }
+ const top=document.createElement('nav');top.id='phoneTop';top.setAttribute('aria-label','Acciones del proyecto');
+ const bottom=document.createElement('nav');bottom.id='phoneDock';bottom.setAttribute('aria-label','Herramientas');
+ const rail=document.createElement('div');rail.id='phoneRail';
+ body.append(top,bottom,rail);
+ function close(){
+   mobCloseAll();
+   if(get('chat').classList.contains('show'))get('bChat').click();
+   body.classList.remove('phoneSize','phoneZoom');
+ }
+ function run(id){close();get(id).click()}
+ async function share(){
+   close();
+   try{
+     if(!navigator.share||!navigator.canShare)return run('bDownload');
+     const url=withHidden(()=>canvas.toDataURL({format:'png',multiplier:1/zoom}));
+     const file=new File([dataURLtoBlob(await applyWatermark(url,'png'))],'Diseño.png',{type:'image/png'});
+     const data={files:[file]};
+     if(!navigator.canShare(data))return run('bDownload');
+     await navigator.share(data);
+   }catch(err){if(err.name!=='AbortError')run('bDownload')}
+ }
+ for(const [k,label,id] of [['home','Mis diseños','bDesigns'],['undo','Deshacer','bUndo'],['redo','Rehacer','bRedo'],['menu','Menú','mobMenuBtn'],['pages','Páginas','mobPagesBtn'],['save','Descargar','bDownload'],['share','Compartir']]){
+   const b=button(k,label,!id?share:k==='menu'?()=>get(id).click():()=>run(id));top.append(b);
+   if(k==='undo'||k==='redo'){
+     const sync=()=>b.disabled=get(id).disabled;
+     new MutationObserver(sync).observe(get(id),{attributes:true,attributeFilter:['disabled']});sync();
+   }
+ }
+ const selection=button('elem','Selección',()=>{
+   mobCloseAll();body.classList.toggle('phoneSelection');
+ },true);
+ selection.id='phoneSelection';get('tools').append(selection);
+ const nav=get('mobNav');
+ for(const [k,label] of [['ai','IA'],['tpl','Plantillas'],['elem','Elementos'],['text','Texto'],['img','Fotos'],['brand','Marca'],['layers','Capas'],['tools','Más']]){
+   const orig=nav.querySelector('[data-mn="'+k+'"]');
+   const b=button(k,label,()=>{
+     body.classList.remove('phoneZoom','phoneSize');
+     if(k!=='tools')body.classList.remove('phoneSelection');
+     if(k!=='ai'&&get('chat').classList.contains('show'))get('bChat').click();
+     if(k==='brand')run('tBrand');else orig.click();
+   },true);
+   bottom.append(b);
+   if(orig)new MutationObserver(()=>b.classList.toggle('chosen',orig.classList.contains('on'))).observe(orig,{attributes:true,attributeFilter:['class']});
+ }
+ const sel=get('mobSel');
+ for(const [k,l] of Object.entries({edit:'Editar',text:'Texto',ai:'IA',dup:'Duplicar',fwd:'Adelante',bwd:'Atrás',del:'Eliminar'})){
+   const b=sel.querySelector('[data-ms="'+k+'"]');b.innerHTML=icon(k);b.title=l;b.setAttribute('aria-label',l);
+ }
+ sel.prepend(button('done','Terminar edición',()=>{canvas.discardActiveObject();canvas.requestRenderAll()}));
+ sel.querySelector('[data-ms="ai"]').after(button('size','Tamaño del objeto',()=>{body.classList.remove('phoneZoom');body.classList.toggle('phoneSize')}));
+ const pages=button('pages','Páginas',()=>run('mobPagesBtn'));
+ const zoomBtn=button('size','Zoom del lienzo',()=>{body.classList.remove('phoneSize');body.classList.toggle('phoneZoom')});
+ const theme=button('tpl','Cambiar fondo del espacio de trabajo',()=>{
+   store.set('phoneDark',body.classList.toggle('phoneDark'));
+ });
+ theme.innerHTML='<svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>';
+ body.classList.toggle('phoneDark',!!store.get('phoneDark',false));
+ rail.append(theme,pages,zoomBtn);
+ function update(){
+   pages.textContent='Página '+(get('pgCount').textContent.trim()||'1 de 1');
+   zoomBtn.textContent=get('zoomLbl').textContent;
+   rail.hidden=get('pages').classList.contains('mShow');
+   if(!sel.classList.contains('show'))body.classList.remove('phoneSize');
+   bottom.querySelector('[data-action=ai]').classList.toggle('chosen',get('chat').classList.contains('show'));
+ }
+ window.addEventListener('resize',()=>{if(innerWidth<=800)body.classList.remove('phoneSelection')});
+ const watcher=new MutationObserver(update);
+ for(const id of ['pgCount','zoomLbl','pages','mobSel','chat'])watcher.observe(get(id),{attributes:true,attributeFilter:['class'],childList:true});
+ update();
+ get('stage').addEventListener('pointerdown',e=>{if(!e.target.closest('#zoomBar'))body.classList.remove('phoneZoom','phoneSize')});
+ body.classList.add('phoneReady');
+ if(isMob())requestAnimationFrame(fit);
+})();
