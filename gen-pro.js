@@ -43,6 +43,7 @@ const css = `
 #gpSugBox label:hover{background:#ffffff0a}#gpSugBox input{width:auto;margin:0}
 #genPhrPicList [data-gprow].gpOver{border-color:var(--acc)!important;background:#ffcc0014}
 #gpNav{display:flex;gap:6px;margin-right:auto}
+#gpSea{border:1px solid #2fbf7155;border-radius:12px;padding:8px 12px;margin:10px 0;background:#2fbf7108}#gpSea>summary{cursor:pointer;font-weight:800;font-size:13.5px}#gpSea h5{margin:12px 0 5px;font-size:12px;color:var(--muted);font-weight:700}#gpSea .chips{display:flex;flex-wrap:wrap;gap:5px}#gpSea .chips button{font-size:11.5px;padding:4px 10px;border-radius:20px;background:#ffffff08;border:1px solid #ffffff18;color:var(--txt);display:inline-flex;align-items:center;gap:6px}#gpSea .chips button.rec{border-color:#2fbf71}#gpSea .chips button.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:700}#gpSea .sw{display:inline-flex;border-radius:6px;overflow:hidden;border:1px solid #ffffff30}#gpSea .sw i{width:13px;height:16px}
 #gpPro{border:1px solid #ffcc0040;border-radius:12px;padding:8px 12px;margin:10px 0;background:#ffcc0008}
 #gpPro>summary{cursor:pointer;font-weight:800;font-size:13.5px}
 #gpPro h5{margin:12px 0 5px;font-size:12px;color:var(--muted);font-weight:700}
@@ -129,24 +130,88 @@ ${PRO.map(g => `<h5>${g.t}</h5><div class="chips" data-pg="${g.k}">${g.o.map((o,
 <h5>Textos que quieres que salgan (solo si usas "Con estos textos exactos")</h5>
 <div class="gpF"><label>Sello o etiqueta<input id="proSeal" placeholder="NUEVO · PROMO · SOLO HOY"></label><label>Promoción<input id="proPromo" placeholder="2x1 los martes"></label><label>Precio<input id="proPrice" placeholder="Solo $85"></label><label>Llamado a la acción<input id="proCta" placeholder="Pide por WhatsApp"></label></div>
 <div class="muted" style="font-size:11.5px;margin-top:4px">💡 Para que todos queden idénticos: elige una tipografía arriba (se recuerda por cliente) y, en el paso ③, guarda un diseño que te guste en “Estilo a imitar”.</div><div id="gpProNote"></div><div class="row" style="margin:6px 0 0"><button type="button" id="gpProClear">Quitar todas las opciones PRO</button></div>`;
+/* ---------------- 🎄 Temporada y 🎨 colores ---------------- */
+/* n nombre · m meses en que toca · s escena · a adornos · c paletas que mejor le van (índices de PALS) */
+const SEAS = [
+  { n: '🎄 Navidad', m: [12], s: 'temática navideña cálida y elegante', c: [0, 1, 2, 3], a: [['Esferas', 'esferas navideñas brillantes'], ['Ramas de pino', 'ramas de pino con piñas en las esquinas'], ['Luces', 'series de luces cálidas desenfocadas al fondo'], ['Nochebuenas', 'flores de nochebuena rojas'], ['Nieve', 'copos de nieve cayendo suavemente'], ['Moños y regalos', 'regalos con moños de listón'], ['Bastones de dulce', 'bastones de caramelo'], ['Piñata y ponche', 'piñata de siete picos y ponche navideño mexicano'], ['Gorro de Santa', 'un gorro de Santa Claus colocado con gracia sobre un elemento'], ['Estrella dorada', 'una estrella dorada luminosa']] },
+  { n: '🎆 Año Nuevo', m: [12, 1], s: 'celebración elegante de Año Nuevo', c: [4, 0, 5], a: [['Fuegos artificiales', 'fuegos artificiales dorados en el cielo'], ['Confeti', 'confeti dorado y serpentinas'], ['Copas de brindis', 'copas de brindis con burbujas'], ['Reloj', 'un reloj cerca de la medianoche'], ['Doce uvas', 'racimos de uvas'], ['Globos', 'globos dorados y negros']] },
+  { n: '👑 Día de Reyes', m: [1], s: 'temática de Día de Reyes', c: [0, 5, 2], a: [['Rosca de Reyes', 'una rosca de Reyes con fruta cristalizada'], ['Coronas', 'tres coronas doradas'], ['Estrella de Belén', 'una estrella brillante en el cielo nocturno'], ['Chocolate caliente', 'tazas de chocolate caliente con vapor'], ['Regalos', 'regalos envueltos']] },
+  { n: '💘 Amor y amistad', m: [2], s: 'temática romántica de Día del Amor y la Amistad', c: [6, 7], a: [['Corazones', 'corazones de distintos tamaños'], ['Rosas', 'rosas rojas y pétalos'], ['Velas', 'velas encendidas de cena romántica'], ['Globos de corazón', 'globos en forma de corazón'], ['Listones', 'listones de satín']] },
+  { n: '🌸 Primavera', m: [3, 4], s: 'temática primaveral fresca y alegre', c: [8, 7, 9], a: [['Flores', 'flores de colores en las orillas'], ['Mariposas', 'mariposas'], ['Hojas verdes', 'hojas verdes frescas'], ['Luz de sol', 'rayos suaves de sol']] },
+  { n: '🎈 Día del Niño', m: [4], s: 'temática infantil divertida de Día del Niño', c: [9, 8], a: [['Globos', 'globos de colores'], ['Confeti', 'confeti de colores'], ['Juguetes', 'juguetes tradicionales mexicanos'], ['Dulces', 'dulces y paletas'], ['Papalotes', 'papalotes en el cielo']] },
+  { n: '💐 Día de las Madres', m: [5], s: 'temática tierna y elegante de Día de las Madres', c: [7, 6, 0], a: [['Ramo de flores', 'un ramo de flores elegante'], ['Pétalos', 'pétalos cayendo'], ['Corazones', 'corazones delicados'], ['Listón y regalo', 'un regalo con moño'], ['Perlas y brillos', 'brillos suaves y perlas']] },
+  { n: '👔 Día del Padre', m: [6], s: 'temática sobria y varonil de Día del Padre', c: [10, 4], a: [['Tarro de cerveza', 'tarros de cerveza fría'], ['Parrilla', 'parrilla con carne y brasas'], ['Bigote y sombrero', 'íconos de bigote y sombrero'], ['Corbata', 'una corbata']] },
+  { n: '🏖 Verano', m: [6, 7, 8], s: 'temática de verano fresca y soleada', c: [9, 11], a: [['Palmeras', 'hojas de palmera'], ['Hielos y gotas', 'hielos y gotas de agua fresca'], ['Fruta fresca', 'rebanadas de fruta fresca'], ['Sol', 'sol brillante con destellos'], ['Aguas frescas', 'aguas frescas de colores']] },
+  { n: '🎒 Regreso a clases', m: [8], s: 'temática de regreso a clases', c: [9, 10], a: [['Lápices de colores', 'lápices de colores'], ['Pizarrón', 'fondo de pizarrón con dibujos de gis'], ['Mochila y cuadernos', 'mochila y cuadernos'], ['Manzana', 'una manzana roja']] },
+  { n: '🇲🇽 Fiestas Patrias', m: [9], s: 'temática de Fiestas Patrias mexicanas, noche del Grito', c: [12, 0], a: [['Papel picado', 'papel picado verde, blanco y rojo'], ['Banderas', 'banderas de México'], ['Fuegos artificiales', 'fuegos artificiales tricolores'], ['Sombrero de charro', 'sombreros de charro'], ['Rehiletes', 'rehiletes y listones tricolores'], ['Trompetas', 'trompetas de fiesta']] },
+  { n: '🍂 Otoño', m: [10, 11], s: 'temática otoñal cálida', c: [13, 10], a: [['Hojas secas', 'hojas de otoño cayendo'], ['Calabazas', 'calabazas'], ['Canela y café', 'rajas de canela y café caliente'], ['Mantas tejidas', 'texturas de tejido cálido']] },
+  { n: '🎃 Halloween', m: [10], s: 'temática de Halloween divertida, no sangrienta', c: [14, 13], a: [['Calabazas', 'calabazas talladas iluminadas'], ['Murciélagos', 'murciélagos volando'], ['Telarañas', 'telarañas en las esquinas'], ['Luna llena', 'luna llena con niebla'], ['Fantasmitas', 'fantasmitas simpáticos'], ['Dulces', 'dulces de Halloween']] },
+  { n: '💀 Día de Muertos', m: [10, 11], s: 'temática mexicana de Día de Muertos, colorida y respetuosa', c: [15, 14], a: [['Cempasúchil', 'flores y pétalos de cempasúchil'], ['Calaveritas', 'calaveritas de azúcar decoradas'], ['Velas', 'velas encendidas'], ['Papel picado', 'papel picado morado, rosa y naranja'], ['Catrina', 'una catrina elegante'], ['Pan de muerto', 'pan de muerto'], ['Mariposas monarca', 'mariposas monarca']] },
+  { n: '🛍 Buen Fin', m: [11], s: 'temática de grandes ofertas de Buen Fin', c: [4, 12], a: [['Etiquetas', 'etiquetas de oferta sin texto'], ['Bolsas', 'bolsas de compras'], ['Confeti', 'confeti cayendo'], ['Rayos de energía', 'rayos y destellos de energía']] },
+  { n: '❄ Invierno', m: [12, 1, 2], s: 'temática invernal acogedora', c: [3, 1], a: [['Nieve', 'copos de nieve'], ['Bebida caliente', 'tazas humeantes'], ['Ramas nevadas', 'ramas con nieve'], ['Escarcha', 'bordes con escarcha']] }
+];
+const PALS = [
+  ['Rojo, verde y oro', ['#b3121d', '#0f5a2e', '#e8b84a', '#fff4dc'], 'rojo profundo, verde pino, dorado y crema'],
+  ['Verde esmeralda y oro', ['#063b2c', '#0f6b4c', '#e3b54a', '#f8f1df'], 'verde esmeralda oscuro, verde medio, dorado y marfil'],
+  ['Vino y oro rosa', ['#4a0a1e', '#8d1f3c', '#e0a899', '#fdf0ea'], 'vino profundo, rojo cereza, oro rosa y blanco cálido'],
+  ['Azul noche y plata', ['#0a1c3f', '#2a5b9c', '#c9d6e4', '#ffffff'], 'azul noche, azul invierno, plata y blanco'],
+  ['Negro y oro', ['#0b0b0d', '#2b2420', '#d9a634', '#fff0c2'], 'negro, café muy oscuro, dorado brillante y crema'],
+  ['Morado real y oro', ['#2b0f52', '#6a2bb0', '#f0b83b', '#fff3d6'], 'morado real, violeta, dorado y crema'],
+  ['Rojo pasión y rosa', ['#a80d2b', '#e8375b', '#ffb3c4', '#fff5f6'], 'rojo intenso, rosa fuerte, rosa claro y blanco'],
+  ['Rosa pastel y dorado', ['#f7b9c8', '#fde4e4', '#d6a24c', '#8a4a5c'], 'rosa pastel, rosa muy claro, dorado suave y ciruela'],
+  ['Pastel fresco', ['#a8dcc0', '#ffd9a8', '#ffb6b9', '#fffdf2'], 'verde menta, durazno, coral claro y blanco cálido'],
+  ['Fiesta de colores', ['#ff3d7f', '#ffb400', '#00b8a9', '#5b3df5'], 'rosa mexicano, amarillo, turquesa y morado vivos'],
+  ['Madera y crema', ['#2d1b12', '#7a4a26', '#d9a066', '#f7ead7'], 'café oscuro, madera, caramelo y crema'],
+  ['Tropical', ['#ff6b35', '#ffd23f', '#06b6a4', '#0b4f6c'], 'naranja, amarillo sol, turquesa y azul mar'],
+  ['Tricolor mexicano', ['#006847', '#ffffff', '#ce1126', '#d9a634'], 'verde bandera, blanco, rojo bandera y acentos dorados'],
+  ['Otoño cálido', ['#5c1f0e', '#c4501b', '#f0a030', '#fbeccb'], 'terracota oscuro, naranja quemado, mostaza y crema'],
+  ['Noche de Halloween', ['#1a0b2e', '#5b1d8c', '#ff7a00', '#b6ff3b'], 'morado muy oscuro, violeta, naranja y verde neón'],
+  ['Cempasúchil', ['#ff8c00', '#e0177d', '#5b1a7a', '#1d0b2b'], 'naranja cempasúchil, rosa mexicano, morado y morado oscuro'],
+  ['Rojo y amarillo antojo', ['#c5121b', '#ff8a00', '#ffd400', '#2a0a06'], 'rojo, naranja, amarillo y café casi negro'],
+  ['Neón nocturno', ['#0d0221', '#ff2a9d', '#00e5ff', '#ffe600'], 'azul noche casi negro, rosa neón, cian y amarillo neón']
+];
+const seaBox = document.createElement('details'); seaBox.id = 'gpSea'; seaBox.open = true;
+seaBox.innerHTML = `<summary>🎄 Temporada y 🎨 colores</summary><h5>Temporada (⭐ = va con este mes)</h5>
+<div class="chips" data-pg="tem">${SEAS.map((s, i) => `<button type="button" data-pi="${i}">${s.m.includes(new Date().getMonth() + 1) ? '⭐ ' : ''}${s.n}</button>`).join('')}</div>
+<div id="gpAdo"></div>
+<h5>Colores del diseño <span style="font-weight:400">(si no eliges, se usan los del cliente)</span></h5>
+<div class="chips pals" data-pg="col">${PALS.map((p, i) => `<button type="button" data-pi="${i}" title="${escH(p[2])}"><span class="sw">${p[1].map(c => `<i style="background:${c}"></i>`).join('')}</span>${p[0]}</button>`).join('')}</div>
+<div class="row" style="margin:8px 0 0"><button type="button" id="gpSeaClear">Quitar temporada y colores</button></div>`;
+function seaPaint() {
+  const t = (proSel.tem || [])[0], s = SEAS[t], ad = seaBox.querySelector('#gpAdo'), rec = s ? s.c : [];
+  if (ad.dataset.t !== String(t)) { ad.dataset.t = String(t); ad.innerHTML = s ? `<h5>Adornos de ${escH(s.n)} (marca los que quieras; si no, la IA elige)</h5><div class="chips" data-pg="ado">${s.a.map((a, i) => `<button type="button" data-pi="${i}">${escH(a[0])}</button>`).join('')}</div>` : ''; }
+  seaBox.querySelectorAll('.pals [data-pi]').forEach(b => { b.classList.toggle('rec', rec.includes(+b.dataset.pi)); b.style.order = rec.includes(+b.dataset.pi) ? -1 : 0; });
+}
+function seaStyle() {
+  const s = SEAS[(proSel.tem || [])[0]], p = PALS[(proSel.col || [])[0]]; let out = '';
+  if (s) { const a = (proSel.ado || []).map(i => s.a[i]).filter(Boolean).map(x => x[1]); out += '\nTEMPORADA: ' + s.s + '. ' + (a.length ? 'Incluye estos adornos: ' + a.join(', ') : 'Incluye algunos adornos propios de la temporada') + '. Intégralos con buen gusto en las orillas, las esquinas y el fondo, con luz y perspectiva coherentes; no deben tapar el producto, los textos ni la zona del logotipo, y no llevan letras.'; }
+  if (p) out += '\nPALETA DE COLOR OBLIGATORIA: ' + p[2] + ' (' + p[1].join(', ') + '). Úsala en fondo, títulos y adornos, con buen contraste para que los textos se lean; la comida y los productos conservan sus colores naturales.';
+  return out;
+}
+window.genProPalette = () => !!PALS[(proSel.col || [])[0]];
+window.genProSeason = () => { const s = SEAS[(proSel.tem || [])[0]], p = PALS[(proSel.col || [])[0]]; return [s && s.n, p && p[0]].filter(Boolean).join(' · '); };
+seaBox.querySelector('#gpSeaClear').onclick = () => { delete proSel.tem; delete proSel.ado; delete proSel.col; proPaint(); summary(); };
+
 function proStyle() {
   const parts = []; PRO.forEach(g => (proSel[g.k] || []).forEach(i => { const t = g.o[i][1]; parts.push(typeof t === 'function' ? t() : t); }));
   if ((proSel.tip || []).length) parts.push('IMPORTANTE: usa exactamente el mismo estilo de letras en TODOS los diseños de este cliente: nada de mezclar estilos distintos; los datos de contacto siempre con la misma tipografía y tamaño parecido');
-  return parts.length ? '\nDetalles de arte que debes respetar: ' + parts.join('; ') + '.' : '';
+  return (parts.length ? '\nDetalles de arte que debes respetar: ' + parts.join('; ') + '.' : '') + seaStyle();
 }
 function proTexts() { return ['proSeal', 'proPromo', 'proPrice', 'proCta'].map(id => (proBox.querySelector('#'+id).value || '').trim()).filter(Boolean); }
 function proGet() { return { sel: JSON.parse(JSON.stringify(proSel)), f: ['proSeal', 'proPromo', 'proPrice', 'proCta'].map(id => proBox.querySelector('#'+id).value) }; }
 function proPaint() {
-  proBox.querySelectorAll('[data-pg]').forEach(box => { const s = proSel[box.dataset.pg] || []; box.querySelectorAll('[data-pi]').forEach(b => b.classList.toggle('on', s.includes(+b.dataset.pi))); });
-  const note = proBox.querySelector('#gpProNote'); const nOpt = Object.values(proSel).reduce((a, s) => a + s.length, 0);
+  seaPaint();
+  [proBox, seaBox].forEach(r => r.querySelectorAll('[data-pg]').forEach(box => { const s = proSel[box.dataset.pg] || []; box.querySelectorAll('[data-pi]').forEach(b => b.classList.toggle('on', s.includes(+b.dataset.pi))); }));
+  const note = proBox.querySelector('#gpProNote'); const nOpt = PRO.reduce((a, g) => a + (proSel[g.k] || []).length, 0);
   note.textContent = nOpt ? nOpt + ' opción(es) PRO elegida(s): se agregan al pedido.' : 'Sin opciones PRO: la IA decide todo.';
 }
 function proSet(o) {
   Object.keys(proSel).forEach(k => delete proSel[k]);
-  if (o && o.sel) Object.assign(proSel, o.sel);
+  if (o && o.sel) Object.entries(o.sel).forEach(([k, v]) => { if (Array.isArray(v)) proSel[k] = v; });
   ['proSeal', 'proPromo', 'proPrice', 'proCta'].forEach((id, i) => { proBox.querySelector('#'+id).value = (o && o.f && o.f[i]) || ''; });
   proPaint();
 }
+seaBox.addEventListener('click', e => { const pb = e.target.closest('[data-pi]'); if (!pb) return; const k = pb.closest('[data-pg]').dataset.pg, i = +pb.dataset.pi, s = proSel[k] || []; proSel[k] = s.includes(i) ? s.filter(x => x !== i) : k === 'ado' ? s.concat(i) : [i]; if (k === 'tem') delete proSel.ado; proPaint(); summary(); });
 proBox.addEventListener('click', e => {
   const pb = e.target.closest('[data-pi]'); const idea = e.target.closest('[data-idea]'); const ai = e.target.closest('[data-aiidea]');
   if (pb) { const k = pb.closest('[data-pg]').dataset.pg, i = +pb.dataset.pi, g = PRO.find(x => x.k === k); let s = proSel[k] || [];
@@ -154,7 +219,7 @@ proBox.addEventListener('click', e => {
   if (idea || ai) { const t = idea ? IDEAS[+idea.dataset.idea] : ai.dataset.aiidea; const ta = $('#genPrompt'); ta.value = t; ta.dispatchEvent(new Event('input')); T('💡 Idea puesta: puedes editarla o usar "Mejorar mi pedido"'); }
 });
 proBox.querySelectorAll('input').forEach(i => i.addEventListener('input', summary));
-proBox.querySelector('#gpProClear').onclick = () => proSet(null);
+proBox.querySelector('#gpProClear').onclick = () => proSet({ sel: { tem: proSel.tem, ado: proSel.ado, col: proSel.col } });
 proBox.querySelector('#gpIdeasMore').onclick = async function () {
   if (typeof needKey === 'function' && needKey()) return;
   const b = this; b.disabled = true; const old = b.textContent; b.textContent = '✨ Pensando…';
@@ -173,7 +238,7 @@ proPaint();
 window.genProStyle = proStyle; window.genProTexts = proTexts;
 
 /* 2 · Contenido */
-put(1, head('② ¿Qué diseños quieres?', 'Describe la idea, elige cómo quieres las propuestas y agrega tus fotos.'), P.enhance, P.quick, P.prompt, proBox, P.gvTitle, P.gvCards, P.gvMore, P.gvSel, P.phr);
+put(1, head('② ¿Qué diseños quieres?', 'Describe la idea, elige cómo quieres las propuestas y agrega tus fotos.'), P.enhance, P.quick, P.prompt, seaBox, proBox, P.gvTitle, P.gvCards, P.gvMore, P.gvSel, P.phr);
 const sug = document.createElement('div'); sug.id = 'gpSugBox';
 sug.innerHTML = `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:12.5px">✨ Frases sugeridas</b><span class="muted" style="font-size:11.5px">marca las que quieras usar</span><span style="margin-left:auto;display:flex;gap:6px"><button type="button" id="gpSugMore">Otras</button><button type="button" id="gpSugUse" class="pri">Usar las marcadas</button><button type="button" id="gpSugClose">✕</button></span></div><div class="gpSugList" id="gpSugList"></div>`;
 put(1, sug, P.phrPics, P.varBox, P.gm1, P.gm2, P.texts, P.refs, P.bgs);
@@ -257,7 +322,7 @@ function summary() {
   if (cl && !(typeof genLogo !== 'undefined' && genLogo)) warn.push(cl.logo ? 'No se pondrá logo (lo quitaste o está desmarcado “logo” en ⚙ Qué datos poner).' : 'Este cliente no tiene logo guardado: súbelo en el paso ③ (Logo fijo) o en Clientes y marcas, si no, saldrá sin logo.');
   if (proTexts().length && $('#gm1').checked) warn.push('Tus textos PRO (sello, promoción, precio) no saldrán: elige "Con estos textos exactos" en el paso ②.');
   sum.innerHTML = `Vas a generar <b>${tot} diseño${tot > 1 ? 's' : ''}</b> (${n} propuesta${n > 1 ? 's' : ''}${sz.length > 1 ? ' × ' + sz.length + ' tamaños' : ''}) · ${tipo}.<br>
-    Cliente: <b>${cl ? escH(cl.name) : 'sin cliente'}</b> · Logo: <b>${typeof genLogo !== 'undefined' && genLogo ? '✔ se pone solo' : 'no'}</b> · Tamaño${sz.length > 1 ? 's' : ''}: ${sz.map(z => z[0] + '×' + z[1]).join(', ')} · Calidad: ${escH($('#genQ').selectedOptions[0] ? $('#genQ').selectedOptions[0].textContent : q)}<br>
+    Cliente: <b>${cl ? escH(cl.name) : 'sin cliente'}</b> · Logo: <b>${typeof genLogo !== 'undefined' && genLogo ? '✔ se pone solo' : 'no'}</b> · ${window.genProSeason() ? 'Temporada y colores: <b>' + escH(window.genProSeason()) + '</b> · ' : ''}Tamaño${sz.length > 1 ? 's' : ''}: ${sz.map(z => z[0] + '×' + z[1]).join(', ')} · Calidad: ${escH($('#genQ').selectedOptions[0] ? $('#genQ').selectedOptions[0].textContent : q)}<br>
     Costo aproximado: <b>$${(tot * price).toFixed(2)} USD</b> · Tiempo aproximado: <b>${mins === 1 ? '1 a 2 min' : mins + ' a ' + (mins * 2) + ' min'}</b>
     ${warn.length ? '<br>' + warn.map(w => `<span class="warn">⚠ ${w}</span>`).join('<br>') : ''}`;
   gGo.textContent = `✨ Generar ${tot} diseño${tot > 1 ? 's' : ''} · $${(tot * price).toFixed(2)}`;
@@ -269,7 +334,7 @@ dlg.querySelectorAll('[data-gv]').forEach(b => b.addEventListener('click', () =>
 
 /* ---------------- preferencias por cliente ---------------- */
 function prefKeys() { return { genQ: $('#genQ').value, genN: $('#genN').value, logoPos: $('#genLogoPos').value, logoSize: $('#genLogoSize').value, logoBadge: $('#genLogoBadge').checked, sty: $('#genStySel') ? $('#genStySel').value : '', sizes: [...document.querySelectorAll('#gpSizes [data-gsz]')].filter(c => c.checked).map(c => c.dataset.gsz), gvar: $('#genVar').value, pair: typeof genPairMode !== 'undefined' ? genPairMode : false, mode: (document.querySelector('input[name=genMode]:checked') || {}).value, pro: proGet() }; }
-window.genProSaveClientPrefs = () => { const id = $('#genClient').value; if (id) lsSet('genPrefs:' + id, prefKeys()); };
+window.genProSaveClientPrefs = () => { const id = $('#genClient').value; if (!id) return; const k = prefKeys(); if (k.pro && k.pro.sel) ['tem', 'ado', 'col'].forEach(x => delete k.pro.sel[x]); lsSet('genPrefs:' + id, k); };
 function setSel(id, v) { const e = document.getElementById(id); if (e && v != null && [...(e.options || [])].some(o => o.value === String(v))) { e.value = String(v); e.dispatchEvent(new Event('change')); } }
 function applyClientPrefs() {
   const id = $('#genClient').value; if (!id) return; const p = lsGet('genPrefs:' + id, null); if (!p) return;
@@ -277,7 +342,7 @@ function applyClientPrefs() {
   $('#genLogoBadge').checked = !!p.logoBadge; if (p.sty) setSel('genStySel', p.sty);
   if (p.sizes) document.querySelectorAll('#gpSizes [data-gsz]').forEach(c => c.checked = p.sizes.includes(c.dataset.gsz));
   if (p.mode) { const r = document.querySelector(`input[name=genMode][value="${p.mode}"]`); if (r) r.checked = true; }
-  if (p.pro) proSet(p.pro);
+  if (p.pro) { const s = {}; ['tem', 'ado', 'col'].forEach(x => { if (proSel[x]) s[x] = proSel[x]; }); proSet({ f: p.pro.f, sel: Object.assign({}, p.pro.sel, s) }); }
   if (typeof genCostUpd === 'function') genCostUpd();
   T('Usé lo último que elegiste para ' + ((typeof brandById === 'function' && brandById(id) || {}).name || 'este cliente') + ' (calidad, logo, tamaños, estilo)', 3500);
 }
