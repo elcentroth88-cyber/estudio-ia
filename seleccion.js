@@ -32,6 +32,7 @@ const TOOLS = [
   ['lasso', '➰', 'Lazo de objetos: rodea los textos u objetos que quieres elegir (Mayús suma)'],
   ['photo', '✂️', 'Lazo de foto: recortar o borrar partes de una imagen'],
   ['letters', 'A|a', 'Separar el texto elegido en letras, para mover cada una'],
+  ['lines', '≡', 'Separar el texto elegido en renglones (una capa por renglón)'],
   ['words', 'ab', 'Separar el texto elegido en palabras'],
   ['group', '🔗', 'Agrupar lo elegido (se mueve junto)'],
   ['ungroup', '⛓️‍💥', 'Desagrupar'],
@@ -117,7 +118,7 @@ async function split(byWord) {
     let i = 0;
     while (i < line.length) {
       if (/\s/.test(line[i])) { i++; continue; }
-      let j = i + 1; if (byWord) while (j < line.length && !/\s/.test(line[j])) j++;
+      let j = i + 1; if (byWord === 'lines') { j = line.length; while (j > i + 1 && /\s/.test(line[j - 1])) j--; } else if (byWord) while (j < line.length && !/\s/.test(line[j])) j++;
       const l = bounds[i].left, r = bounds[j - 1].left + bounds[j - 1].kernedWidth;
       parts.push({ text: line.slice(i, j).join(''), x: -o.width / 2 + off + (l + r) / 2, y: top + lh / 2, w: r - l });
       i = j;
@@ -134,8 +135,8 @@ async function split(byWord) {
     c.initDimensions(); c.setCoords(); made.push(c);
   }
   canvas.discardActiveObject(); canvas.remove(o); made.forEach((c, i) => canvas.insertAt(c, at + i));
-  canvas.requestRenderAll(); histLabel = byWord ? 'Separar palabras' : 'Separar letras'; pushHistory(); renderLayers(); renderProps(); setMode('move');
-  T(`Listo: ${made.length} ${byWord ? 'palabras' : 'letras'} sueltas. Arrastra cada una. Con Ctrl+Z las vuelves a juntar.`, 6000);
+  canvas.requestRenderAll(); histLabel = 'Separar ' + (byWord === 'lines' ? 'renglones' : byWord ? 'palabras' : 'letras'); pushHistory(); renderLayers(); renderProps(); setMode('move');
+  T(`Listo: ${made.length} ${byWord === 'lines' ? 'renglones' : byWord ? 'palabras' : 'letras'} por separado. Arrastra cada una. Con Ctrl+Z las vuelves a juntar.`, 6000);
 }
 function group() { const a = canvas.getActiveObject(); if (!a || a.type !== 'activeSelection') return T('Elige dos o más objetos (con ⬚ o ➰) para agrupar'); const g = a.toGroup(); g.set({ name: 'Grupo' }); canvas.requestRenderAll(); pushHistory(); renderLayers(); renderProps(); T('🔗 Agrupado'); }
 function ungroup() { const a = canvas.getActiveObject(); if (!a || a.type !== 'group') return T('Elige un grupo para desagruparlo'); a.toActiveSelection(); canvas.requestRenderAll(); pushHistory(); renderLayers(); renderProps(); T('Desagrupado'); }
@@ -147,6 +148,7 @@ box.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => {
   if (k === 'photo') return window.lazoOpen ? window.lazoOpen() : T('No encuentro el lazo de foto');
   if (k === 'letters') return split(false).catch(alertErr);
   if (k === 'words') return split(true).catch(alertErr);
+  if (k === 'lines') return split('lines').catch(alertErr);
   if (k === 'group') return group();
   if (k === 'ungroup') return ungroup();
   if (k === 'text') return document.getElementById('tText').click();

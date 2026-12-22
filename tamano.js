@@ -8,7 +8,7 @@
 const stage = document.getElementById('stage'); if (!stage || typeof canvas === 'undefined') return;
 
 /* esquinas grandes, fáciles de atinar con el ratón o el dedo */
-fabric.Object.prototype.set({ cornerSize: 18, touchCornerSize: 40 });
+fabric.Object.prototype.set({ cornerSize: 14, touchCornerSize: 40 });
 canvas.getObjects().forEach(o => { o.setCoords(); });
 
 const css = document.createElement('style');
