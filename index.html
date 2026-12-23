@@ -24947,6 +24947,7 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
 
 <!-- Guardar plantilla -->
 <dialog id="dlgSaveTpl"><div class="dh"><h2>⭐ Guardar como plantilla</h2><button data-close>✕</button></div><div class="db">
+  <label>Categoría<select id="stCategory"></select></label>
   <label>Nombre de la plantilla<input id="stName" placeholder="Ej: Promos semanales"></label>
   <label>Cliente o página<input id="stClient" list="stClients" placeholder="Ej: Taquería El Pastorcito · Pasión Deportiva"><datalist id="stClients"></datalist></label>
   <p class="muted" style="font-size:12px">Tip: antes de guardar, ponle <b>Campo</b> a los textos y fotos que cambian, para usarla en Series y en Lote.</p>
@@ -24954,7 +24955,13 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
 
 <!-- Plantillas -->
 <dialog id="dlgTpl" style="width:min(1000px,96vw)"><div class="dh"><h2>Plantillas</h2><button data-close>✕</button></div><div class="db">
-  <div style="display:grid;grid-template-columns:200px 1fr;gap:14px"><div id="tplSide"></div><div class="tgrid" id="tplGrid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));align-content:start"></div></div>
+  <div id="tplSide">
+    <button class="pri" id="tplSave">＋ Guardar página como plantilla</button>
+    <select id="tplCollection" aria-label="Colección"><option value="all">Todas las plantillas</option><option value="stars">★ Favoritas</option><option value="mine">Mis plantillas guardadas</option><option value="included">Incluidas</option></select>
+    <select id="tplCategory" aria-label="Categoría"><option value="">Todas las categorías</option></select>
+    <select id="tplOwner" aria-label="Cliente"></select>
+  </div>
+  <div class="tgrid" id="tplGrid"></div>
 </div></dialog>
 
 <!-- Ajustes -->
@@ -29176,6 +29183,7 @@ const RC=(l,t,w,h,fill,o={})=>new fabric.Rect(Object.assign({left:l,top:t,width:
 const TX=(text,o)=>newText(text,o);
 const GOLD=['#a86b00','#ffe27a','#a86b00'];
 const BUILTIN=[
+
  {id:'b-neg',name:'Flyer de negocio',ico:'🌮',w:1080,h:1350,bg:'#0b0000',build:add=>{
   add(PH(0,330,1080,820,'Foto del negocio','foto'));
   add(RC(0,0,1080,400,makeGrad(['#5a0000','#1a0000']),{name:'Fondo superior'}));
@@ -29291,7 +29299,16 @@ const BUILTIN=[
   add(RC(0,0,1080,1080,'rgba(0,0,0,0.45)',{name:'Oscurecer'}));
   add(TX('“La vida no se trata de esperar a que pase la tormenta, sino de aprender a bailar bajo la lluvia.”',{left:90,top:280,width:900,fontSize:66,fontFamily:'Playfair Display',fontWeight:'700',fontStyle:'italic',style:'simple',lineHeight:1.2,name:'Frase',campo:'frase',autofit:true,maxLines:7}));
   add(RC(440,880,200,6,'#ffd84a',{name:'Línea'}));
-  add(TX('REFLEXIONES',{left:90,top:910,width:900,fontSize:40,fontFamily:'Montserrat',fontWeight:'800',fill:'#ffd84a',charSpacing:200,name:'Página',campo:'pagina',autofit:true}));}}
+  add(TX('REFLEXIONES',{left:90,top:910,width:900,fontSize:40,fontFamily:'Montserrat',fontWeight:'800',fill:'#ffd84a',charSpacing:200,name:'Página',campo:'pagina',autofit:true}));}},
+ {id:'b-fiesta',name:'Navidad · Brindis de oro',ico:'★',w:1080,h:1350,bg:'#102a23',build:add=>{
+  add(RC(0,0,1080,1350,makeGrad(['#173e31','#071812']),{name:'Fondo verde'}));
+  add(RC(52,52,976,1246,'transparent',{stroke:'#eabe64',strokeWidth:4,rx:36,ry:36,name:'Marco dorado'}));
+  add(TX('✦    ✦    ✦',{left:90,top:92,width:900,fontSize:48,fill:'#f6d38a',style:'simple',name:'Estrellas'}));
+  add(TX('¡Feliz Navidad!',{left:78,top:176,width:924,fontSize:148,style:'oro3d',name:'Título',campo:'titulo',autofit:true,maxLines:1}));
+  add(PH(90,388,900,570,'Foto de temporada','foto'));
+  add(TX('Gracias por compartir este año con nosotros',{left:96,top:1004,width:888,fontSize:48,fontFamily:'Poppins',fill:'#fff4dc',style:'simple',campo:'mensaje',name:'Mensaje',autofit:true,maxLines:2}));
+  add(TX('TU MARCA',{left:100,top:1180,width:880,fontSize:62,fill:'#f6d38a',style:'simple',campo:'marca',name:'Marca',autofit:true}));
+ }},
 ];
 
 /* ---------- plantillas de noticias (estilo Centro Noticias / Tehuacán Digital) ---------- */
@@ -32131,25 +32148,113 @@ document.addEventListener('input',e=>{const inp=e.target.closest&&e.target.close
 document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('[data-vcol]'))pushHistory();});
 
 /* ---------- plantillas por cliente ---------- */
-let tplFilter='__mine';
-$('#bSaveTpl').onclick=async()=>{$('#stName').value=curDesign?curDesign.name:'';$('#stClient').value=curDesign?curDesign.client:'';const cl=new Set(await clientList());try{(await idb.tpls()||[]).forEach(t=>t.client&&cl.add(t.client));}catch(e){}$('#stClients').innerHTML=[...cl].sort().map(c=>`<option value="${esc(c)}">`).join('');openDialog('dlgSaveTpl');setTimeout(()=>$('#stName').focus(),50);};
-$('#stGo').onclick=async()=>{const name=$('#stName').value.trim();if(!name)return toast('Ponle nombre a la plantilla');const client=$('#stClient').value.trim();$('#dlgSaveTpl').close();
-  const thumb=withHidden(()=>canvas.toDataURL({format:'jpeg',quality:0.72,multiplier:300/(Math.max(W,H)*zoom)}));try{await idb.putTpl({id:'u'+Date.now(),name,client,thumb,project:project()});tplFilter=client||'__none';toast('⭐ Plantilla guardada'+(client?' en '+client:''));}catch(e){alertErr(e);}};
-async function openTemplates(){let mine=[];try{mine=await idb.tpls()||[];}catch(e){}
-  const clients=[...new Set(mine.map(t=>t.client).filter(Boolean))].sort();const hasNone=mine.some(t=>!t.client);
-  const chips=[['__mine','⭐ Todas mis plantillas',mine.length]].concat(clients.map(c=>[c,'👤 '+c,mine.filter(t=>t.client===c).length])).concat(hasNone?[['__none','Sin cliente',mine.filter(t=>!t.client).length]]:[]).concat([['__builtin','📦 Incluidas',BUILTIN.length]]);
-  if(!chips.some(c=>c[0]===tplFilter))tplFilter=mine.length?'__mine':'__builtin';
-  $('#tplSide').innerHTML=chips.map(([k,l,n])=>`<button data-tf="${esc(k)}" class="${k===tplFilter?'pri':''}" style="display:flex;justify-content:space-between;width:100%;margin-bottom:5px;text-align:left"><span style="overflow:hidden;text-overflow:ellipsis">${esc(l)}</span><span class="muted">${n}</span></button>`).join('');
-  const list=tplFilter==='__builtin'?null:mine.filter(t=>tplFilter==='__mine'||(tplFilter==='__none'?!t.client:t.client===tplFilter)).sort((a,b)=>b.id.localeCompare(a.id));
-  $('#tplGrid').innerHTML=list===null?BUILTIN.map(t=>`<div class="tcard" data-b="${t.id}"><div class="th">${tplThumbs[t.id]?`<img src="${tplThumbs[t.id]}">`:t.ico}</div><div class="tn">${t.ico} ${esc(t.name)}<br><span class="muted" style="font-size:10.5px">${t.w}×${t.h}</span></div></div>`).join('')
-    :(list.map(t=>`<div class="tcard" data-u="${esc(t.id)}"><div class="th"><img src="${t.thumb}"></div><div class="tn">⭐ ${esc(t.name)}<br><span class="muted" style="font-size:10.5px">${esc(t.client||'Sin cliente')}</span></div><button class="del" data-del="${esc(t.id)}" title="Borrar">✕</button><button class="del" data-mv="${esc(t.id)}" title="Cambiar cliente" style="right:34px">👤</button></div>`).join('')||'<p class="muted">No hay plantillas aquí. Arma un diseño y usa Archivo → ⭐ Guardar como plantilla.</p>');
-  $('#tplSide').onclick=e=>{const b=e.target.closest('[data-tf]');if(!b)return;tplFilter=b.dataset.tf;openTemplates();};
-  $('#tplGrid').onclick=async e=>{const del=e.target.closest('[data-del]');if(del){e.stopPropagation();if(confirm('¿Borrar esta plantilla?')){await idb.delTpl(del.dataset.del);openTemplates();}return;}
-    const mv=e.target.closest('[data-mv]');if(mv){e.stopPropagation();const t=mine.find(x=>x.id===mv.dataset.mv);const c=prompt('Cliente de esta plantilla:',t.client||'');if(c!==null){t.client=c.trim();await idb.putTpl(t);openTemplates();}return;}
-    const c=e.target.closest('.tcard');if(!c)return;if(canvas.getObjects().length&&isDirty()&&!confirm('Se reemplazará el diseño actual. ¿Continuar?'))return;$('#dlgTpl').close();
-    if(c.dataset.b)loadBuiltin(BUILTIN.find(t=>t.id===c.dataset.b));else{const t=mine.find(x=>x.id===c.dataset.u);chatReset();loadProject(t.project,()=>{setCur(null);undoStack=[];pushHistory();});}};
-  if(!$('#dlgTpl').open)openDialog('dlgTpl');if(list===null)makeThumbs();}
-
+const tplCategories={
+ food:'Restaurantes y taquerías',news:'Noticias y Centro Noticias',promo:'Promociones comerciales',
+ holiday:'Fechas especiales',event:'Eventos y celebraciones',sports:'Deportes',other:'Otras'
+};
+const builtinGroup={'b-neg':'food','b-menu':'food','b-news':'news','b-aviso':'news','b-promo':'promo','b-drone':'promo','b-evento':'event','b-fiesta':'holiday','b-dep':'sports','b-prox':'sports','b-mvp':'sports'};
+const categoryOf=t=>t.news?'news':builtinGroup[t.id]||t.category||'other';
+for(const [key,name] of Object.entries(tplCategories)){
+  $('#stCategory').add(new Option(name,key));
+  $('#tplCategory').add(new Option(name,key));
+}
+let editingTpl=null;
+async function templateForm(t=null){
+  editingTpl=t;
+  $('#stName').value=t?.name||curDesign?.name||'';
+  $('#stClient').value=t?t.client||'':curDesign?.client||'';
+  $('#stCategory').value=t?categoryOf(t):$('#tplCategory').value||'other';
+  $('#dlgSaveTpl h2').textContent=t?'Organizar plantilla':'Guardar como plantilla';
+  $('#stGo').textContent=t?'Guardar cambios':'Guardar plantilla';
+  const clients=new Set(await clientList());
+  for(const item of await idb.tpls())if(item.client)clients.add(item.client);
+  $('#stClients').replaceChildren(...[...clients].sort().map(c=>new Option(c,c)));
+  openDialog('dlgSaveTpl');
+}
+$('#bSaveTpl').onclick=()=>templateForm().catch(alertErr);
+$('#tplSave').onclick=()=>{$('#dlgTpl').close();$('#bSaveTpl').click()};
+$('#stGo').onclick=async()=>{
+  const name=$('#stName').value.trim();
+  if(!name)return toast('Ponle nombre a la plantilla');
+  $('#stGo').disabled=true;
+  try{
+    const record=editingTpl||{id:'u'+Date.now(),project:project(),thumb:withHidden(()=>canvas.toDataURL({format:'jpeg',quality:0.72,multiplier:300/(Math.max(W,H)*zoom)}))};
+    await idb.putTpl({...record,name,client:$('#stClient').value.trim(),category:$('#stCategory').value});
+    $('#dlgSaveTpl').close();
+    $('#tplCollection').value='mine';
+    $('#tplCategory').value=$('#tplOwner').value='';
+    if($('#dlgTpl').open)await openTemplates();
+    toast(editingTpl?'Plantilla actualizada':'Plantilla guardada en este dispositivo');
+    editingTpl=null;
+  }catch(e){alertErr(e)}finally{$('#stGo').disabled=false}
+};
+async function openTemplates(){
+ try{
+  const mine=(await idb.tpls()).sort((a,b)=>b.id.localeCompare(a.id));
+  const stars=new Set(await idb.get('tplFavorites')||[]);
+  const owner=$('#tplOwner'), previous=owner.value;
+  const clients=[...new Set(mine.map(t=>t.client).filter(Boolean))].sort();
+  owner.replaceChildren(new Option('Todos los clientes',''),new Option('Sin cliente','none'),...clients.map(c=>new Option(c,'c:'+c)));
+  owner.value=previous;if(owner.selectedIndex<0)owner.selectedIndex=0;
+  const grid=$('#tplGrid');
+  function render(){
+    const collection=$('#tplCollection').value,cat=$('#tplCategory').value;
+    const list=[...mine,...BUILTIN].filter(t=>{
+      const own=!!t.project;
+      if(collection==='mine'&&!own||collection==='included'&&own||collection==='stars'&&!stars.has(t.id))return false;
+      if(cat&&categoryOf(t)!==cat)return false;
+      return !owner.value||own&&(owner.value==='none'?!t.client:owner.value==='c:'+t.client);
+    });
+    grid.replaceChildren();
+    for(const t of list){
+      const own=!!t.project,star=stars.has(t.id),src=own?t.thumb:tplThumbs[t.id];
+      const card=document.createElement('div');
+      card.className='tcard';
+      card.dataset[own?'u':'b']=t.id;
+      card.innerHTML='<div class="th"></div><div class="tn"></div><div class="tplActions"><button data-star></button>'+(own?'<button data-edit aria-label="Organizar plantilla">Editar</button><button data-del aria-label="Eliminar plantilla">×</button>':'')+'</div>';
+      if(src){const img=new Image();img.src=src;img.alt='';card.firstChild.append(img)}
+      else card.firstChild.textContent=t.ico;
+      const info=card.querySelector('.tn');
+      info.textContent=t.name;
+      const detail=document.createElement('small');
+      detail.textContent=own?t.client||'Sin cliente':t.w+' × '+t.h;
+      info.append(detail);
+      const fav=card.querySelector('[data-star]');
+      fav.textContent=star?'★':'☆';
+      fav.setAttribute('aria-pressed',String(star));
+      fav.setAttribute('aria-label',(star?'Quitar de favoritas ':'Añadir a favoritas ')+t.name);
+      card.onclick=async e=>{
+        try{
+          if(e.target.closest('[data-star]')){
+            if(stars.has(t.id))stars.delete(t.id);else stars.add(t.id);
+            await idb.set('tplFavorites',[...stars]);render();return;
+          }
+          if(e.target.closest('[data-edit]'))return await templateForm(t);
+          if(e.target.closest('[data-del]')){
+            if(confirm('¿Borrar esta plantilla?')){
+              await idb.delTpl(t.id);stars.delete(t.id);await idb.set('tplFavorites',[...stars]);await openTemplates();
+            }return;
+          }
+          if(canvas.getObjects().length&&isDirty()&&!confirm('Se reemplazará el diseño actual. ¿Continuar?'))return;
+          $('#dlgTpl').close();
+          if(!own)loadBuiltin(t);
+          else{chatReset();loadProject(structuredClone(t.project),()=>{setCur(null);undoStack=[];pushHistory()})}
+        }catch(err){alertErr(err)}
+      };
+      grid.append(card);
+    }
+    if(!list.length)grid.textContent='Sin resultados. Cambia los filtros o guarda una plantilla.';
+    if(list.some(t=>!t.project))makeThumbs();
+  }
+  for(const select of document.querySelectorAll('#tplSide select'))select.onchange=()=>{
+    if(select===owner&&owner.value&&$('#tplCollection').value==='included')$('#tplCollection').value='mine';
+    if($('#tplCollection').value==='included')owner.value='';
+    render();
+  };
+  if(!$('#dlgTpl').open)openDialog('dlgTpl');
+  render();
+ }catch(e){alertErr(e)}
+}
 /* ---------- diseños en serie ---------- */
 let serie={rows:[],cols:[],files:new Map(),zip:null};
 function templateFields(){const f=[];flatObjs(canvas.getObjects()).forEach(o=>{if(o.campo&&!o.temp)f.push({campo:norm(o.campo),kind:(o.placeholder||isImg(o))?'imagen':'texto',name:o.name});});return f;}
