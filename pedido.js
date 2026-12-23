@@ -133,11 +133,12 @@
  window.pdStyles=()=>mrStyleRow(get('pdStyles'),style,id=>{style=id});
  // Fotos ya guardadas en el Banco de platillos: se eligen solas según lo que escribes.
  let bank=[],bankPick=null;/* null = automático; Set = lo que tocó la persona */
- const files=new Map(),stem=w=>w.replace(/(?:es|s)$/,''),SKIP=/^(de|del|al|a|la|las|el|los|con|en|y|para|por|un|una|foto|platillo)$/;
+ const files=new Map(),stem=w=>w.replace(/(?:es|s|e)$/,''),SKIP=/^(de|del|al|a|la|las|el|los|con|en|y|para|por|un|una|fotos?|platillos?|orden|ordenes)$/;
  const wordsOf=t=>plain(t).replace(/[^a-z0-9ñ ]+/g,' ').split(/\s+/).filter(w=>w.length>1&&!/^\d+$/.test(w)&&!SKIP.test(w)).map(stem);
  const bankMine=()=>{const c=get('pdClient').value;return bank.filter(i=>!i.brandId||i.brandId===c)};
- function bankAuto(){const said=new Set(wordsOf(get('pdText').value+' '+get('pdTitle').value));let best=0,out=[];
-  for(const i of bankMine()){const w=[...new Set(wordsOf(i.name))];if(!w.length||!w.every(x=>said.has(x)))continue;if(w.length>best){best=w.length;out=[]}if(w.length===best)out.push(i)}
+ function bankAuto(){const said=new Set(wordsOf(get('pdText').value+' '+get('pdTitle').value));let best=0,out=[],near=0,alike=[];
+  for(const i of bankMine()){const w=[...new Set(wordsOf(i.name))];if(!w.length)continue;const hit=w.filter(x=>said.has(x)).length;if(hit<w.length){/* parecido: "pan árabe" encuentra "taco de pan árabe" */if(hit>1&&hit>=near){if(hit>near){near=hit;alike=[]}alike.push(i)}continue}if(w.length>best){best=w.length;out=[]}if(w.length===best)out.push(i)}
+  if(!out.length)out=alike;
   /* de Drive se toma una foto por diseño, y se van turnando de un pedido a otro */
   const n=+get('pdN').value||1;if(out.length>n&&out.some(i=>i.file)){const s=(store.get('driveTurn',0)||0)%out.length;out=[...out.slice(s),...out.slice(0,s)].slice(0,n)}return out}
  const bankUse=()=>photos.length?[]:bankPick?bankMine().filter(i=>bankPick.has(i.id)):bankAuto();

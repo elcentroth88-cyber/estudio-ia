@@ -23,7 +23,7 @@
    for(let i=0;i<level.length;i+=6)await Promise.all(level.slice(i,i+6).map(async f=>{if(++seen>200)return;
     for(const x of await inside(f.id)){
      if(x.mimeType===FOLDER){if(/^(logos?|fondos?)$/i.test(x.name.trim()))continue;const c=f.client||who(x.name),t=depth?f.top:x.name;next.push({id:x.id,name:x.name.trim(),client:c,top:t});if(depth===1&&!c)top.set(t,1)}
-     else if(depth)out.push({id:'gd:'+x.id,file:x.id,name:f.name,brandId:f.client,top:f.top,thumb:x.thumbnailLink||'',type:x.mimeType,title:x.name})}}));level=next}
+     else if(depth)out.push({id:'gd:'+x.id,file:x.id,name:f.name,brandId:f.client,top:f.top,thumb:x.thumbnailLink||'',type:x.mimeType,size:+x.size||0,title:x.name})}}));level=next}
   const known=out.some(x=>x.brandId);lost=known?[...top.keys()]:[];
   // Fotos de un negocio que no está en tus clientes: no se mezclan con las de otro.
   return out.filter(x=>x.brandId||!lost.includes(x.top)).sort((a,b)=>a.name.localeCompare(b.name,'es')||a.title.localeCompare(b.title,'es',{numeric:true}))}
@@ -31,8 +31,11 @@
  const cache=new Map();
  // Baja la foto original y la deja lista para la IA; si el equipo no abre el formato, pide a Drive su versión JPG.
  async function file(it){if(cache.has(it.id))return cache.get(it.id);let u;
-  try{const b=await call('/'+it.file,{alt:'media'},true);u=await fileToDataURL(new File([b],it.title,{type:it.type}),1600)}
-  catch(e){if(!it.thumb)throw e;try{const r=await fetch(it.thumb.replace(/=s\d+[^=]*$/,'=s1600'));if(!r.ok)throw e;const b=await r.blob();u=await fileToDataURL(new File([b],'foto.jpg',{type:b.type||'image/jpeg'}),1600)}catch(_){throw e}}
+  const small=async()=>{const r=await fetch(it.thumb.replace(/=s\d+[^=]*$/,'=s1600'));if(!r.ok)throw Error();const b=await r.blob();return fileToDataURL(new File([b],'foto.jpg',{type:b.type||'image/jpeg'}),1600)};
+  // Las fotos de cámara pesan de 7 a 24 MB: primero se pide la versión ligera, que alcanza para la IA.
+  if(it.size>3e6&&it.thumb)try{u=await small()}catch(e){}
+  if(!u)try{const b=await call('/'+it.file,{alt:'media'},true);u=await fileToDataURL(new File([b],it.title,{type:it.type}),1600)}
+  catch(e){if(!it.thumb)throw e;try{u=await small()}catch(_){throw e}}
   const b=dataURLtoBlob(u),f=new File([b],it.name+'.'+(b.type.split('/')[1]||'jpg'),{type:b.type});cache.set(it.id,f);if(cache.size>30)cache.delete(cache.keys().next().value);return f}
 
  const dlg=document.createElement('dialog');dlg.id='dlgDrive';
