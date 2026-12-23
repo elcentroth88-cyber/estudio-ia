@@ -76,7 +76,7 @@
    store.set('phoneDark',body.classList.toggle('phoneDark'));
  });
  theme.innerHTML='<svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>';
- body.classList.toggle('phoneDark',!!store.get('phoneDark',false));
+ body.classList.toggle('phoneDark',!!store.get('phoneDark',true));
  rail.append(theme,pages,zoomBtn);
  function update(){
    pages.textContent='Página '+(get('pgCount').textContent.trim()||'1 de 1');
