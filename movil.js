@@ -70,7 +70,7 @@
  }
  sel.prepend(button('done','Terminar edición',()=>{canvas.discardActiveObject();canvas.requestRenderAll()}));
  sel.querySelector('[data-ms="ai"]').after(button('size','Tamaño del objeto',()=>{body.classList.remove('phoneZoom');body.classList.toggle('phoneSize')}));
- const pages=button('pages','Páginas',()=>run('mobPagesBtn'));
+ const pages=button('pages','Diseños abiertos',()=>run('mobPagesBtn'));
  const zoomBtn=button('size','Zoom del lienzo',()=>{body.classList.remove('phoneSize');body.classList.toggle('phoneZoom')});
  const theme=button('tpl','Cambiar fondo del espacio de trabajo',()=>{
    store.set('phoneDark',body.classList.toggle('phoneDark'));
@@ -79,7 +79,7 @@
  body.classList.toggle('phoneDark',!!store.get('phoneDark',true));
  rail.append(theme,pages,zoomBtn);
  function update(){
-   pages.textContent='Página '+(get('pgCount').textContent.trim()||'1 de 1');
+   {const [n,,t]=(get('pgCount').textContent.trim()||'1 de 1').split(' ');pages.textContent='📄 '+(t==='1'?'1 diseño abierto':'Diseño '+n+' de '+t)+' ▾'}
    zoomBtn.textContent=get('zoomLbl').textContent;
    rail.hidden=get('pages').classList.contains('mShow');
    if(!sel.classList.contains('show'))body.classList.remove('phoneSize');
@@ -149,7 +149,29 @@
    store.set('genClient',id);
  }
  select.onchange=async()=>{await loadBrands();apply()};
- const message=t=>{(dlg.open?note:status).textContent=t};
+ const message=t=>{(dlg.open?note:status).textContent=t;if(!dlg.open&&!get('dlgBrand').open)toast(t,6000)};
+ const changed=async()=>{await loadBrands();await genClientFill();document.dispatchEvent(new Event('mr-clientes'))};
+ // El Pastorcito viene con la app: sirve para tenerlo en cualquier equipo sin volver a escribir sus datos.
+ const starter=async()=>{const r=await fetch('clientes/pastorcito.json');if(!r.ok)throw Error('No se pudo cargar. Revisa tu internet.');return clean((await r.json()).clientes[0])};
+ const hasPas=list=>list.some(b=>/pastorcito/i.test(b.name||''));
+ async function addPas(){
+   const b=await starter();
+   await idb.tx('kv','readwrite',store=>{const req=store.get('brands');req.onsuccess=()=>{const list=Array.isArray(req.result)?req.result:[];if(!hasPas(list))store.put(list.concat(b),'brands')};return req});
+   await changed();return brands.find(x=>/pastorcito/i.test(x.name))?.id;
+ }
+ // Fila de ayuda donde se elige cliente: solo sale mientras falte.
+ function helper(after,pick){
+   const row=document.createElement('div');row.className='clientHelp';
+   row.innerHTML='<button type="button" class="pri">＋ Cargar El Pastorcito</button><button type="button">Importar mis clientes</button><small>Tus clientes se guardan en cada equipo. Para traer los de tu PC: ahí abre Marcas → Exportar clientes, pásate el archivo y aquí toca Importar.</small>';
+   row.children[0].onclick=async()=>{try{const id=await addPas();if(id)pick(id);toast('✅ El Pastorcito cargado con logo, sucursales, teléfonos y horario',6000)}catch(e){toast(e.message,6000)}};
+   row.children[1].onclick=()=>{input.value='';input.click()};
+   const show=()=>{row.hidden=hasPas(brands);row.children[1].hidden=row.children[2].hidden=brands.length>0};
+   document.addEventListener('mr-clientes',show);after.after(row);show();return show;
+ }
+ const showGen=helper(get('genClientInfo'),id=>{get('genClient').value=id;get('genClient').dispatchEvent(new Event('change',{bubbles:true}))});
+ const showBrand=helper(transfer,id=>{brSel=id;renderBrList();renderBrForm()});
+ window.clientHelp=(after,pick)=>helper(after,pick);
+ for(const [id,fn] of [['dlgGen',showGen],['dlgBrand',showBrand]])new MutationObserver(async()=>{if(get(id).open){await loadBrands();fn()}}).observe(get(id),{attributes:true,attributeFilter:['open']});
  transfer.children[1].onclick=async()=>{
    try{
      const list=await read();
@@ -166,6 +188,9 @@
        data.app==='estudio-ia-clientes'?data.clientes:null;
      if(!Array.isArray(source)||!source.length)throw Error('Selecciona un respaldo de DISEÑO MR con clientes o un archivo de clientes JSON.');
      const incoming=source.map(clean);
+     // El Pastorcito de fábrica, sin cambios, cede su lugar al que traes de otro equipo.
+     if(hasPas(incoming)){const own=await read(),b=own.find(x=>x.id==='mr-pastorcito');
+       if(b&&JSON.stringify(clean(b))===JSON.stringify(await starter())&&!incoming.some(x=>x.id===b.id))await idb.set('brands',own.filter(x=>x!==b))}
      const collect=list=>{
        const ids=new Set(list.map(x=>x.id)),names=new Set(list.map(x=>str(x.name).toLowerCase()));
        return incoming.filter(b=>{
@@ -188,7 +213,7 @@
        };
        return req;
      });
-     brands=await read();
+     brands=await read();await changed();
      if(dlg.open)await fill(select.value);
      else{brSel=brSel||brands[0]?.id;renderBrList();renderBrForm()}
      message('Agregados: '+added.length+' · Omitidos: '+(incoming.length-added.length)+'.');
@@ -244,13 +269,16 @@
  sheet.id='mrLayers';sheet.setAttribute('aria-label','Capas');
  sheet.innerHTML=`<div class="mrHead"><button title="Contenido, historial y controles de capas">Más opciones</button><strong>Capas</strong><button aria-label="Cerrar capas">✕</button></div>
  <div class="mrTabs"><button>Todas</button><button>Superposición</button></div>
+ <p class="mrHint">Mantén presionada una capa y arrástrala. La de arriba queda al frente.</p>
  <div class="mrList"></div>`;
  document.body.append(sheet);
  const list=sheet.lastElementChild,tabs=sheet.querySelectorAll('.mrTabs button');
- let active=false,overlap=false,drag=null,frame=0;
+ let active=false,overlap=false;
+ const drag=sortRows(list,'.mrRow','.mrGrip','.mrVis,.mrStep',r=>canvas.getObjects()[+r.dataset.index]);
+ drag.done=()=>draw();
  const body=document.body;
  function close(){
-   active=false;cancelAnimationFrame(frame);drag=null;
+   active=false;
    body.classList.remove('mrOpen');dock.classList.remove('chosen');
    list.replaceChildren();fit();
  }
@@ -267,7 +295,7 @@
    return el;
  }
  function draw(){
-   if(!active||drag)return;
+   if(!active||drag.on)return;
    const selected=canvas.getActiveObjects(),items=canvas.getObjects();
    if(!selected.length)overlap=false;
    tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(!!i===overlap)));
@@ -295,46 +323,21 @@
        o.visible=!o.visible;histLabel='Visibilidad';canvas.requestRenderAll();pushHistory();renderLayers();
      };
      if(!o.visible)row.classList.add('mutedLayer');
-     row.firstChild.onpointerdown=e=>{
-       if(drag||e.button!==0)return;
-       e.preventDefault();row.firstChild.setPointerCapture(e.pointerId);
-       drag={id:e.pointerId,o,row,y:e.clientY,start:e.clientY};
-       row.classList.add('moving');
-       frame=requestAnimationFrame(()=>track());
-     };
+     if(chosen&&selected.length===1)for(const [text,label,side] of [['▲','Subir ','previousElementSibling'],['▼','Bajar ','nextElementSibling']]){
+       const b=document.createElement('button');b.className='mrStep';b.textContent=text;b.setAttribute('aria-label',label+name);
+       b.onclick=()=>{const near=row[side];if(!near)return;moveLayer(o,+near.dataset.index);draw();list.querySelector('.current')?.scrollIntoView({block:'nearest'})};
+       vis.before(b);
+     }
      rows.append(row);
    }
    list.replaceChildren(rows);list.scrollTop=scroll;
    if(!list.children.length)list.textContent='Todavía no hay capas.';
  }
- function track(final=false){
-   if(!drag)return;
-   const r=list.getBoundingClientRect(),y=drag.y;
-   if(Math.abs(y-drag.start)>5){
-     if(y<r.top+32)list.scrollTop-=7;
-     if(y>r.bottom-32)list.scrollTop+=7;
-     const hit=document.elementFromPoint(r.left+r.width/2,Math.max(r.top+3,Math.min(y,r.bottom-3)))?.closest('.mrRow');
-     if(hit&&hit!==drag.hit){
-       drag.hit?.classList.remove('destination');drag.hit=hit;hit.classList.add('destination');
-     }
-   }
-   if(!final)frame=requestAnimationFrame(()=>track());
- }
- list.onpointermove=e=>{if(drag?.id===e.pointerId)drag.y=e.clientY};
- list.onpointercancel=list.onlostpointercapture=list.onpointerup=e=>{
-   if(drag?.id!==e.pointerId)return;
-   if(e.type==='pointerup'){drag.y=e.clientY;track(true)}
-   const {o,hit}=drag;drag=null;cancelAnimationFrame(frame);
-   if(e.type==='pointerup'&&hit&&canvas.getObjects().includes(o)&&+hit.dataset.index!==canvas.getObjects().indexOf(o)){
-     canvas.moveTo(o,+hit.dataset.index);histLabel='Ordenar capas';canvas.requestRenderAll();pushHistory();renderLayers();
-   }
-   draw();
- };
  tabs.forEach((b,i)=>b.onclick=()=>{
    if(i&&!canvas.getActiveObject())return toast('Selecciona una capa para ver cuáles se superponen.');
    overlap=!!i;draw();list.scrollTop=0;
  });
- new MutationObserver(()=>{if(active&&!drag)draw()}).observe(document.getElementById('layers'),{childList:true});
+ new MutationObserver(()=>{if(active&&!drag.on)draw()}).observe(document.getElementById('layers'),{childList:true});
  dock.onclick=()=>{
    if(active)return close();
    mobCloseAll();body.classList.remove('phoneZoom','phoneSize');

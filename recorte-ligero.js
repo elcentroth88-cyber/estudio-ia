@@ -4,7 +4,7 @@
 window.recorteLigero = (() => {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const on = ios || /Android/.test(navigator.userAgent);
-  const SIDE = 1024;
+  const SIDE = 1024, FINE = 1024;
   const cnv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
   const free = c => { c.width = c.height = 1; };
 
@@ -15,7 +15,7 @@ window.recorteLigero = (() => {
     const t = setInterval(() => { if (seq !== cancelSeq) kill(Object.assign(new Error('Cancelado'), { aborted: true })); }, 200);
     w.onmessage = e => { const d = e.data; if (d.say) return say(d.say); const p = wait.get(d.id); if (!p) return; wait.delete(d.id); d.error ? p.no(new Error(d.error)) : p.ok(d.ok); };
     w.onerror = e => { e.preventDefault(); kill(new Error('El recortador no pudo abrir. Revisa tu internet e intenta otra vez.')); };
-    return { run: (job, data) => dead ? Promise.reject(dead) : new Promise((ok, no) => { const id = ++n; wait.set(id, { ok, no }); w.postMessage({ id, job, data }, [data.buffer]); }), close: () => kill(new Error('cerrado')) };
+    return { run: (job, data) => dead ? Promise.reject(dead) : new Promise((ok, no) => { const id = ++n; wait.set(id, { ok, no }); w.postMessage({ id, job, data }, [(data.f || data).buffer]); }), close: () => kill(new Error('cerrado')) };
   }
   function tensor(c, N, M, D) {
     const d = c.getContext('2d').getImageData(0, 0, N, N).data, f = new Float32Array(3 * N * N);
@@ -78,12 +78,39 @@ window.recorteLigero = (() => {
     return out;
   }
 
+  /* silueta fina de personas en una zona; la silueta del detector dice a quién quitar y a quién dejar */
+  async function fine(eng, img, a, r, rough) {
+    const w = img.width, h = img.height, k = Math.min(1.6, FINE / Math.max(r.w, r.h)), nw = Math.max(64, Math.round(r.w * k / 32) * 32), nh = Math.max(64, Math.round(r.h * k / 32) * 32);
+    const t = cnv(nw, nh), x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, nw, nh);
+    const d = x.getImageData(0, 0, nw, nh).data, n = nw * nh, f = new Float32Array(3 * n); free(t);
+    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) f[c * n + i] = d[i * 4 + c] / 127.5 - 1;
+    const m = maskCanvas(await eng.run('fino', { f, w: nw, h: nh }), nw, nh), c = cnv(w, h), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(m, r.x, r.y, r.w, r.h); const v = alphaOf(c); free(m); free(c);
+    /* cerca = la silueta crecida: fuera de ahí no hay nadie. Donde al modelo fino le falta un pedazo de la persona, entra el detector. */
+    const R = Math.max(4, Math.round(Math.max(r.w, r.h) / 28)), E = 3, n1 = a.length, s = new Float32Array(n1), lost = new Float32Array(n1);
+    for (let i = 0; i < n1; i++) s[i] = a[i] > 127 ? 1 : 0;
+    const near = box(s, w, h, R), core = box(s, w, h, E); let both = 0, on = 0;
+    for (let i = 0; i < n1; i++) { if (s[i]) { on++; if (v[i] > 127) both++; } lost[i] = core[i] > .999 && v[i] < 150 ? 1 : 0; }
+    if (!on || both / on < .6) return null; /* no se parece a lo que vio el detector */
+    const hole = box(box(lost, w, h, 2).map(x => x > .9 ? 1 : 0), w, h, 7), old = rough(), out = new Uint8Array(n1); /* solo huecos gruesos, no orillas */
+    const blend = box(hole.map(x => x > 0 ? 1 : 0), w, h, 3);
+    for (let i = 0; i < n1; i++) { const g = Math.min(1, near[i] / .04), t = blend[i]; out[i] = v[i] * g * (1 - t) + Math.max(v[i] * g, old[i]) * t; }
+    /* huecos encerrados dentro de la persona (camisa blanca, etc.): si el detector dice que ahí hay cuerpo, se rellenan */
+    const seen = new Uint8Array(n1), st = [];
+    for (let i0 = 0; i0 < n1; i0++) {
+      if (seen[i0] || out[i0] > 200) continue;
+      let edge = false, body = 0; const zone = []; seen[i0] = 1; st.push(i0);
+      while (st.length) { const i = st.pop(), x = i % w; zone.push(i); if (a[i] > 127) body++; if (x === 0 || x === w - 1 || i < w || i >= n1 - w) edge = true; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n1 && !seen[j] && out[j] <= 200) { seen[j] = 1; st.push(j); } }
+      if (!edge && body > zone.length * .6) for (const i of zone) out[i] = 255;
+    }
+    return out;
+  }
+
   /* modo: 'personas' foto completa · 'caja' zona encerrada · 'objeto' lo principal de la foto (platillos, productos) */
   async function alpha(src, modo = 'personas') {
     const W = src.width, H = src.height, k = Math.min(1, SIDE / Math.max(W, H)), img = scaled(src, W * k, H * k), w = img.width, h = img.height;
     const say = m => { const b = document.getElementById('busyMsg'); if (b) b.textContent = m; };
     say('Abriendo el recortador ligero…');
-    const eng = open(say); let a = null, heads = [];
+    const eng = open(say); let a = null, heads = [], ready = false;
     try {
       const sal = modo === 'personas' ? null : await salient(eng, img);
       say('Buscando qué recortar…');
@@ -106,6 +133,11 @@ window.recorteLigero = (() => {
           }
           heads = ppl.map(({ o: { box: [x0, y0, x1, y1] } }) => [x0 - 12, y0 - (y1 - y0) * .16, x1 + 12, y0 + Math.min((y1 - y0) * .3, (x1 - x0) * .6)]);
           a.fill(0); for (const q of ppl) for (let i = 0; i < a.length; i++) if (q.m[i] > a[i]) a[i] = q.m[i];
+          let x0 = w, y0 = h, x1 = 0, y1 = 0; for (const q of ppl) { const b = q.o.box; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); }
+          const g = Math.max(x1 - x0, y1 - y0) * .3, r = { x: Math.max(0, Math.floor(x0 - g)), y: Math.max(0, Math.floor(y0 - g)) }; r.w = Math.min(w, Math.ceil(x1 + g)) - r.x; r.h = Math.min(h, Math.ceil(y1 + g)) - r.y;
+          say('Recortando pelo y orillas…');
+          if (Math.max(r.w, r.h) > Math.max(w, h) * .6) Object.assign(r, { x: 0, y: 0, w, h }); /* con aire alrededor acierta más */
+          const best = await fine(eng, img, a, r, () => snap(img, a, heads)); if (best) { a = best; ready = true; }
         }
       }
       if (!a) {
@@ -114,7 +146,7 @@ window.recorteLigero = (() => {
       }
     } finally { eng.close(); }
     say('Afinando bordes…'); await new Promise(r => setTimeout(r, 20));
-    const m = maskCanvas(snap(img, a, heads), w, h), big = scaled(m, W, H); free(m); free(img);
+    const m = maskCanvas(ready ? a : snap(img, a, heads), w, h), big = scaled(m, W, H); free(m); free(img);
     return big;
   }
   /* píxeles con la transparencia, como los demás recortadores */

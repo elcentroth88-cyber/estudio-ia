@@ -6,6 +6,7 @@ ort.env.wasm.wasmPaths = BASE + 'vendor/ort/';
 ort.env.wasm.numThreads = 1;
 const MODELS = {
   yolo: { url: 'models/yolo/yolo11s-seg.onnx', mb: 41, label: 'detector de personas' },
+  fino: { url: 'models/modnet/modnet.onnx', mb: 26, label: 'recortador fino de personas' },
   sal: { url: 'models/u2netp/u2netp.onnx', mb: 4.6, label: 'recortador ligero' }
 };
 const say = m => postMessage({ say: m });
@@ -70,9 +71,15 @@ async function sal(f) {
   let lo = Infinity, hi = -Infinity; for (let i = 0; i < N * N; i++) { if (o[i] < lo) lo = o[i]; if (o[i] > hi) hi = o[i]; }
   const m = new Uint8Array(N * N), k = 255 / Math.max(1e-6, hi - lo); for (let i = 0; i < m.length; i++) m[i] = (o[i] - lo) * k; return m;
 }
+/* orilla fina de personas (pelo, lentes, dedos). Antes suelta el detector para no juntar los dos en memoria. */
+async function fino({ f, w, h }) {
+  if (S.yolo) { await S.yolo.release(); delete S.yolo; }
+  const s = await session('fino'), o = (await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, h, w]) }))[s.outputNames[0]].data;
+  const m = new Uint8Array(w * h); for (let i = 0; i < m.length; i++) m[i] = Math.max(0, Math.min(1, o[i])) * 255; return m;
+}
 onmessage = async e => {
   const { id, job, data } = e.data;
-  try { postMessage({ id, ok: job === 'yolo' ? await yolo(data) : await sal(data) }); }
+  try { postMessage({ id, ok: job === 'yolo' ? await yolo(data) : job === 'fino' ? await fino(data) : await sal(data) }); }
   catch (err) { postMessage({ id, error: String(err && err.message || err) }); }
 };
 postMessage({ ready: true });

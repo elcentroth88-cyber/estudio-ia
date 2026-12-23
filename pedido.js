@@ -164,6 +164,9 @@
   });
   return show;
  });
+ const fillClients=id=>{const pick=get('pdClient');pick.replaceChildren(new Option('Sin cliente',''),...brands.map(b=>new Option(b.name||'Cliente',b.id)));pick.value=brands.some(b=>b.id===id)?id:''};
+ const helpClient=window.clientHelp?.(box.querySelector('.pdGrid'),id=>{fillClients(id);manual.add('pdClient');paint()});
+ document.addEventListener('mr-clientes',()=>{if(dlg.open&&!running){fillClients(get('pdClient').value);sync()}});
  get('pdText').oninput=sync;
  get('pdIdeas').onclick=e=>{const b=e.target.closest('button');if(b){get('pdText').value=b.textContent;manual.clear();sync();get('pdText').focus()}};
  for(const id of ['pdN','pdClient','pdTitle','pdSize','pdUse','pdBgUse'])get(id).addEventListener(id==='pdTitle'?'input':'change',()=>{manual.add(id);id==='pdN'?sync():paint()});
@@ -172,7 +175,7 @@
   if(!dlg.open||running)return;
   const pick=get('pdClient'),cur=get('genClient').value;
   pick.replaceChildren(new Option('Sin cliente',''),...brands.map(b=>new Option(b.name||'Cliente',b.id)));
-  pick.value=cur;base=pick.value;manual.delete('pdClient');strips.forEach(f=>f());pdStyles();view(false);sync();
+  pick.value=cur;base=pick.value;manual.delete('pdClient');strips.forEach(f=>f());pdStyles();helpClient?.();view(false);sync();
  }).observe(dlg,{attributes:true,attributeFilter:['open']});
 
  // Usa el generador completo con valores propios y devuelve después los ajustes avanzados como estaban.

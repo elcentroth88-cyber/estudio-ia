@@ -107,8 +107,11 @@ body.mob.mrOpen #mrLayers{display:flex;flex-direction:column;position:fixed;inse
 .mrList{overflow-y:auto;overscroll-behavior:contain;padding:2px 8px 10px;flex:1}
 .mrRow{grid-template-columns:44px 1fr 44px;background:#303239;border-radius:11px;border:2px solid transparent;margin-bottom:6px}
 .mrRow.current{border-color:var(--acc)}
-.mrRow.moving,.mrRow.mutedLayer .mrPick{opacity:.45}
-.mrRow.destination{border-color:#ff645a}
+.mrRow.mutedLayer .mrPick{opacity:.45}
+.mrRow.current{grid-template-columns:44px minmax(0,1fr) 40px 40px 44px}.mrRow.current:not(:has(.mrStep)){grid-template-columns:44px 1fr 44px}
+#mrLayers .mrStep{color:var(--acc);font-size:17px;height:100%;padding:0}
+.mrHint{margin:0 12px 6px;font-size:12px;line-height:1.35;color:#c2c6cf;text-align:center}
+.mrRow,.mrPick{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .mrGrip,.mrVis{font-size:22px;height:100%}
 .mrGrip{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .mrPick canvas{display:block;margin:auto;height:54px;width:100%;object-fit:contain}
@@ -221,3 +224,12 @@ body.mob #tools button{min-height:max-content;height:auto}
 #pdStyles button{flex:0 0 96px;display:flex;flex-direction:column;align-items:center;gap:5px;height:auto;min-height:44px;padding:4px 4px 7px;border:2px solid transparent;border-radius:10px;font-size:12px;line-height:1.25;white-space:normal;scroll-snap-align:start}
 #pdStyles :is(img,span){width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:6px}#pdStyles span{display:grid;place-items:center;font-size:26px;background:#ffffff0d}
 #pdStyles button[aria-pressed=true]{border-color:#ffd343;color:#ffd343;background:#ffd34314}
+
+.clientHelp{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.clientHelp[hidden],.clientHelp [hidden]{display:none}
+.clientHelp button{flex:1 1 150px;min-height:44px;white-space:normal}.clientHelp small{flex:1 1 100%;color:#c2c6cf;font-size:12.5px;line-height:1.45}
+body.mob #pages.mShow{left:var(--leftPad,8px)!important;right:var(--rightPad,8px)!important;width:auto!important;top:auto!important;overflow:visible}
+body.mob #pgList{gap:12px;padding:6px 12px 12px}body.mob #pgList .pgT .pgA{display:none}body.mob #pgList .pgT.on .pgA{display:flex;position:static;justify-content:center;margin-top:5px;gap:6px}
+body.mob #pgList .pgT.on .pgA b{min-width:34px;min-height:32px;display:grid;place-items:center;font-size:15px;background:#ffffff14}
+body.mob #pgList{align-items:flex-start}
+body.mob #pgList .pgN{bottom:auto;top:46px}
+body.mob #dlgGen :is(fieldset,.genBox){min-width:0;max-width:100%;box-sizing:border-box}
