@@ -7,7 +7,7 @@ const direccion = (() => {
   <option value="full">Imagen completa hecha por la IA</option><option value="edit">Por capas · producto y textos editables</option>
   <option value="hybrid">Por capas · también conserva tu foto del local</option>
   <option value="classic">Rápido · sin análisis previo</option></select></label>
-  <label>Calidad<select id="daFinal"><option value="max">Máxima (mayor costo)</option><option value="high">Alta</option><option value="medium" selected>Media · recomendada</option><option value="low">Baja · borrador</option></select></label>
+  <label>Calidad<select id="daFinal"><option value="max">Máxima</option><option value="high">Alta</option><option value="medium" selected>Media</option><option value="low">Baja</option></select></label>
   <p class="tip">El análisis tiene un costo pequeño aparte de la imagen. Por capas, escribe cada dato en una línea de Textos exactos.</p>
   <label class="mrCheck"><input type="checkbox" id="daEach"> Autorizar cada propuesta por separado, viendo su prompt</label>
   <label class="mrCheck"><input type="checkbox" id="daReview"> Revisión automática de cada propuesta · costo adicional</label>
