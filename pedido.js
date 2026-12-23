@@ -112,10 +112,11 @@
   if(photos.length||backs.length)notes.push('La IA integra tus fotos y crea el diseño completo.');
   get('pdInfo').textContent=said.trim()?notes.join(' '):'';
   const q=window.daQuality?.()||'medium',price=IMG_PRICE[q];
-  get('pdGo').textContent='✨ Crear '+n+' diseño'+(n>1?'s':'')+(price?' · $'+(n*price).toFixed(2):'')+' + análisis';
+  get('pdGo').textContent='✨ Crear '+n+' diseño'+(n>1?'s':'')+' con '+(useGemini()?'Google':'OpenAI')+(price?' · $'+(n*price).toFixed(2):'')+' + análisis';
   get('pdGo').disabled=running||!get('pdText').value.trim();
  }
  // Mismos estilos de la galería: los del cliente, los guardados en este equipo y los generales.
+ (window.mrPrecios=window.mrPrecios||[]).push(()=>paint());
  window.pdStyles=()=>{
   const wrap=get('pdStyles'),list=[...mrFlyers.filter(x=>x.flyer),...genStyles,...mrFlyers.filter(x=>!x.flyer)];
   if(!list.some(x=>x.id===style))style='';

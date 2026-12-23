@@ -73,7 +73,7 @@ async function elemento(op, qual) {
   const b = caja(op.box) || { w: W * .3, h: H * .3 }, r = b.w / b.h, size = r > 1.25 ? '1536x1024' : r < .8 ? '1024x1536' : '1024x1024', d = String(op.descripcion || op.nombre || '');
   const base = `Un solo elemento gráfico suelto para poner encima de un diseño publicitario: ${fondoFalso.sinTransp(d)}. Completo, centrado, sin cortarse en las orillas, ocupando casi toda la imagen, con bordes limpios. Sin letras, sin números, sin marco, sin escenario ni superficie debajo. PROHIBIDO dibujar una cuadrícula o tablero de cuadritos grises y blancos detrás.`;
   let u;
-  if (settings.key) u = await aiGenerate({ prompt: base + ' Fondo transparente.', model: transpModel(), size, quality: qual, transparent: true, hist: false });
+  if (settings.key && !useGemini()) u = await aiGenerate({ prompt: base + ' Fondo transparente.', model: transpModel(), size, quality: qual, transparent: true, hist: false });
   else { const k = /verde|pino|hoja|rama|planta|nopal|lim[oó]n|cilantro|aguacate/i.test(d) ? 'magenta' : 'verde', [w, h] = size.split('x').map(Number); u = await chromaKeyURL(await geminiImage({ prompt: base + ` Fondo completamente liso de un solo color ${k === 'verde' ? 'verde croma puro (#00FF00)' : 'magenta puro (#FF00FF)'}, sin sombras ni degradados; el elemento NO lleva nada de ese color.`, w, h, quality: qual }), k); }
   const f = await fondoFalso.limpiaFondo(u, { sombra: true }); u = await trimTransparentURL(f.url); histAdd(u, { label: 'Elemento por partes', prompt: d }); return { u, sucio: !f.fondo };
 }

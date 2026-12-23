@@ -21,12 +21,12 @@
  box.prepend(tabs,pane);
  let file=null,read=null,plan=[],running=false;
  function tab(k){box.classList.toggle('mjOn',k===1);box.classList.toggle('ppOn',k===2);[...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===k)));box.closest('.db').scrollTop=0;paint()}
- tabs.children[0].onclick=()=>tab(0);tabs.children[1].onclick=()=>tab(1);window.pdTab=tab;
+ tabs.children[0].onclick=()=>tab(0);tabs.children[1].onclick=()=>tab(1);window.pdTab=tab;(window.mrPrecios=window.mrPrecios||[]).push(()=>paint());
  function paint(){
   const n=+get('mjN').value,cost=(n*IMG_PRICE[get('mjQ').value]).toFixed(2);
   get('mjTextBox').hidden=!read;
   get('mjInfo').textContent=!file?'':!read?'Paso 1 de 2: la IA lee los textos del flyer (costo pequeño). Todavía no crea imágenes.':'Paso 2 de 2: crea las imágenes. El costo es aproximado. Tu flyer se envía al proveedor de IA.';
-  get('mjGo').textContent=!read?'🔎 Leer mi flyer':'✨ Crear '+n+(n>1?' versiones mejoradas':' versión mejorada')+' · $'+cost;
+  get('mjGo').textContent=!read?'🔎 Leer mi flyer':'✨ Crear '+n+(n>1?' versiones mejoradas':' versión mejorada')+' con '+(useGemini()?'Google':'OpenAI')+' · $'+cost;
   get('mjGo').disabled=running||!file;
  }
  get('mjPick').onclick=()=>get('mjFile').click();

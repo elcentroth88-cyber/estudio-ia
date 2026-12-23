@@ -278,3 +278,9 @@ body.mob #rsNote{bottom:calc(76px + env(safe-area-inset-bottom))}
 .vzRow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 14px}.vzRow small{flex:1 1 100%;font-size:13px;line-height:1.4;color:var(--txt)}.vzRow small:empty{display:none}
 .vzMic{--v:0;flex:1 1 auto;min-height:52px;display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #ffd34388;border-radius:12px;background:#ffd34314;color:#ffd343;font-size:15.5px;font-weight:600}.vzMic i{font-style:normal;font-size:20px;line-height:1}.vzClear{min-height:52px;padding:0 16px}.vzClear[hidden]{display:none}
 .vzMic.on.on.on,#dlgGen .vzRow .vzMic.on{background:#c81e1e!important;border-color:#ff6b6b;color:#fff;box-shadow:0 0 0 calc(2px + var(--v)*10px) #ff4d4d44}.vzMic.on i{animation:vzP 1.1s ease-in-out infinite}.vzMic.wait{opacity:.75}@keyframes vzP{50%{transform:scale(1.18)}}@media(prefers-reduced-motion:reduce){.vzMic.on i{animation:none}}
+
+/* Con qué IA crear */
+.mrSaldo{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;margin:14px 0 10px}.mrSaldo span{font-size:13px;color:var(--muted)}
+.mrSaldo button{min-height:48px;height:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.25;border:1px solid #ffffff24;border-radius:10px}.mrSaldo small{font-size:11.5px;color:var(--muted)}
+.mrSaldo button[aria-pressed=true]{border-color:#ffd343;background:#ffd34322!important}.mrSaldo button[aria-pressed=true] b{color:#ffd343}
+@media(max-width:600px){.mrSaldo{grid-template-columns:1fr 1fr}.mrSaldo span{grid-column:1/-1}}
