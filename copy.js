@@ -208,7 +208,7 @@
    dlg.querySelectorAll('button,textarea,select,input').forEach(e=>e.disabled=value);
  }
  /* lo que ya se pagó queda guardado aunque se cierre la ventana */
- async function keep(data){if(src)return onKeep?onKeep(data):mrResultado.keep(src,data);pageCopy=data;histLabel='Copy para redes';pushHistory()}
+ async function keep(data){if(src)return onKeep?onKeep(data):mrResultado.keep(src,data);pageCopy=data;histLabel='Copy para redes';pushHistory();await mrResultado.page(data)}
  el('Run').onclick=()=>write(false);
  async function write(direct){
   if(running)return;

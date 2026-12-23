@@ -1,14 +1,14 @@
 // Al terminar cualquier trabajo de IA: crear el copy, descargar la imagen o las dos cosas. También ordena el historial de imágenes.
 (()=>{
  const get=id=>document.getElementById(id),ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),phone=()=>document.body.classList.contains('mob');
- const FULL=/^Diseño (completo|mejorado|con )/;
+ const FULL=/^Diseño/;
  let pending=null,active=0;
  const mark=label=>{pending={label:label||'Imagen IA',full:FULL.test(label||'')||!!(pending&&pending.full)}};
 
  /* guardar siempre, y avisar si no se pudo */
  const idOf=new Map(),keyOf=u=>u.length+':'+u.slice(-120);
  const add0=histAdd;
- histAdd=async(url,meta={})=>{mark(meta.label);const id=await add0(url,meta);if(id)idOf.set(keyOf(url),id);else if(id===false)toast('⚠ No se pudo guardar esta imagen en Mis imágenes. Descárgala antes de cerrar: puede faltar espacio en tu equipo.',15000);return id};
+ histAdd=async(url,meta={})=>{mark(meta.label);const id=await add0(url,{...meta,label:String(meta.label||'Imagen IA').replace(/^Diseño · .*/,'Diseño completo')});if(id)idOf.set(keyOf(url),id);else if(id===false)toast('⚠ No se pudo guardar esta imagen en Mis imágenes. Descárgala antes de cerrar: puede faltar espacio en tu equipo.',15000);return id};
  for(const n of ['aiGenerate','aiEdit']){const f=window[n];window[n]=async a=>{active++;try{const u=await f(a);mark(a&&a.histLabel);return u}finally{active--}}}
  const mask0=aiMaskEdit;aiMaskEdit=async(...a)=>{const u=await mask0(...a);histAdd(u,{label:'Zona corregida',prompt:a[3]});return u};
 
@@ -24,8 +24,8 @@
  async function canvasFile(){const url=withHidden(()=>canvas.toDataURL({format:'png',multiplier:1/zoom}));const b=dataURLtoBlob(await applyWatermark(url,'png'));return new File([b],'diseno_'+stamp()+'.png',{type:'image/png'})}
  async function urlFile(u){const b=u.startsWith('data:')?dataURLtoBlob(u):await(await fetch(u)).blob();return new File([b],'diseno_'+stamp()+ext(b),{type:b.type})}
  async function keepCopy(id,copy){const x=(await idb.gal()).find(g=>g.id===id);if(x){x.copy=copy;await idb.putGal(x)}}
- const copyOf=new Map();
- window.mrResultado={give,canvasFile,urlFile,keep:(u,c)=>{copyOf.set(u,c);const id=idOf.get(keyOf(u));return id?keepCopy(id,c):null},copyFor:u=>copyOf.get(u)};
+ const copyOf=new Map();let last=null;
+ window.mrResultado={give,canvasFile,urlFile,keep:(u,c)=>{copyOf.set(u,c);const id=idOf.get(keyOf(u));return id?keepCopy(id,c):null},copyFor:u=>copyOf.get(u),page:c=>last&&last.page===pg.list[pg.cur]?keepCopy(last.id,c):null};
 
  /* qué hacer solo al terminar */
  const opt=k=>!!store.get(k,false),boxes=[];
@@ -55,8 +55,12 @@
   cur=pending;pending=null;
   if(parts())return;
   if(phone()){canvas.discardActiveObject();canvas.requestRenderAll()}/* ahí van las herramientas de la foto */
+  if(cur.full&&!cur.shown)pageCopy=null;/* el copy anterior era de otro diseño */
   bar.hidden=false;label();
-  if(cur.full&&!cur.shown&&autoDown())canvasFile().then(f=>save(f,f.name)).catch(()=>{});
+  if(cur.full&&!cur.shown){const page=pg.list[pg.cur];
+   if(autoDown())canvasFile().then(f=>save(f,f.name)).catch(()=>{});
+   /* el diseño ya con logo y datos también queda guardado */
+   try{add0(withHidden(()=>canvas.toDataURL({format:'png',multiplier:1/zoom})),{label:'Diseño terminado',prompt:'Con logo y datos'}).then(id=>{if(id)last={id,page};if(id&&pageCopy&&pg.list[pg.cur]===page)keepCopy(id,pageCopy)})}catch(e){}}
   if(cur.full&&opt('autoCopy'))copy(true);
  },500);
 
@@ -64,7 +68,7 @@
  const pick0=pickResult;
  pickResult=(urls,cb,meta={})=>{const was=pending||{label:'Diseño completo',full:true};pending=null;
   const m={...meta};if(meta.toPages)m.toPages=async()=>{await meta.toPages();pending=null};
-  pick0(urls,async(u,it)=>{await cb(u,it);const c=copyOf.get(u);if(c){pageCopy=c;histLabel='Copy para redes';pushHistory()}pending={...was,shown:true}},m);
+  pick0(urls,async(u,it)=>{await cb(u,it);const c=copyOf.get(u);pageCopy=c||null;if(c){histLabel='Copy para redes';pushHistory()}pending={...was,shown:true}},m);
   [...get('pickGrid').children].filter(b=>!b.classList.contains('mjBefore')).forEach((box,i)=>{const b=document.createElement('button');b.type='button';b.className='mrPickCopy';b.textContent='✍ Copy';b.onclick=e=>{e.stopPropagation();mrCopiar({image:urls[i],saved:copyOf.get(urls[i]),client:/mejorado/.test(was.label)?((window.mrClienteDe&&mrClienteDe(get('mjTexts')?.value||''))||{}).id||'':store.get('genClient','')})};box.append(b)});
   if(autoDown())urls.forEach((u,i)=>setTimeout(()=>download(u,`propuesta_${stamp()}_${i+1}.png`),i*400))};
  const pp=get('ppBar');if(pp){const b=document.createElement('button');b.type='button';b.textContent='✍ Copy';b.onclick=e=>{e.stopPropagation();cur=null;mrCopiar({client:get('ppCli')?.value||undefined})};pp.insertBefore(b,pp.querySelector('.x'))}
