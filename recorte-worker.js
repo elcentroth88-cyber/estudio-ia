@@ -71,9 +71,8 @@ async function sal(f) {
   let lo = Infinity, hi = -Infinity; for (let i = 0; i < N * N; i++) { if (o[i] < lo) lo = o[i]; if (o[i] > hi) hi = o[i]; }
   const m = new Uint8Array(N * N), k = 255 / Math.max(1e-6, hi - lo); for (let i = 0; i < m.length; i++) m[i] = (o[i] - lo) * k; return m;
 }
-/* orilla fina de personas (pelo, lentes, dedos). Antes suelta el detector para no juntar los dos en memoria. */
+/* orilla fina de personas (pelo, lentes, dedos) */
 async function fino({ f, w, h }) {
-  if (S.yolo) { await S.yolo.release(); delete S.yolo; }
   const s = await session('fino'), o = (await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, h, w]) }))[s.outputNames[0]].data;
   const m = new Uint8Array(w * h); for (let i = 0; i < m.length; i++) m[i] = Math.max(0, Math.min(1, o[i])) * 255; return m;
 }

@@ -4,7 +4,7 @@
 window.recorteLigero = (() => {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const on = ios || /Android/.test(navigator.userAgent);
-  const SIDE = 1024, FINE = 1024;
+  const SIDE = 1024, FINE = 590000; /* píxeles: con esto el recorte fino pide menos memoria que el detector */
   const cnv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
   const free = c => { c.width = c.height = 1; };
 
@@ -80,7 +80,7 @@ window.recorteLigero = (() => {
 
   /* silueta fina de personas en una zona; la silueta del detector dice a quién quitar y a quién dejar */
   async function fine(eng, img, a, r, rough) {
-    const w = img.width, h = img.height, k = Math.min(1.6, FINE / Math.max(r.w, r.h)), nw = Math.max(64, Math.round(r.w * k / 32) * 32), nh = Math.max(64, Math.round(r.h * k / 32) * 32);
+    const w = img.width, h = img.height, k = Math.min(1.6, Math.sqrt(FINE / (r.w * r.h))), nw = Math.max(64, Math.round(r.w * k / 32) * 32), nh = Math.max(64, Math.round(r.h * k / 32) * 32);
     const t = cnv(nw, nh), x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, nw, nh);
     const d = x.getImageData(0, 0, nw, nh).data, n = nw * nh, f = new Float32Array(3 * n); free(t);
     for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) f[c * n + i] = d[i * 4 + c] / 127.5 - 1;
@@ -110,7 +110,7 @@ window.recorteLigero = (() => {
     const W = src.width, H = src.height, k = Math.min(1, SIDE / Math.max(W, H)), img = scaled(src, W * k, H * k), w = img.width, h = img.height;
     const say = m => { const b = document.getElementById('busyMsg'); if (b) b.textContent = m; };
     say('Abriendo el recortador ligero…');
-    const eng = open(say); let a = null, heads = [], ready = false;
+    let eng = open(say); let a = null, heads = [], ready = false;
     try {
       const sal = modo === 'personas' ? null : await salient(eng, img);
       say('Buscando qué recortar…');
@@ -135,6 +135,7 @@ window.recorteLigero = (() => {
           a.fill(0); for (const q of ppl) for (let i = 0; i < a.length; i++) if (q.m[i] > a[i]) a[i] = q.m[i];
           let x0 = w, y0 = h, x1 = 0, y1 = 0; for (const q of ppl) { const b = q.o.box; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); }
           const g = Math.max(x1 - x0, y1 - y0) * .3, r = { x: Math.max(0, Math.floor(x0 - g)), y: Math.max(0, Math.floor(y0 - g)) }; r.w = Math.min(w, Math.ceil(x1 + g)) - r.x; r.h = Math.min(h, Math.ceil(y1 + g)) - r.y;
+          eng.close(); eng = open(say); /* trabajador nuevo: el detector devuelve toda su memoria */
           say('Recortando pelo y orillas…');
           if (Math.max(r.w, r.h) > Math.max(w, h) * .6) Object.assign(r, { x: 0, y: 0, w, h }); /* con aire alrededor acierta más */
           const best = await fine(eng, img, a, r, () => snap(img, a, heads)); if (best) { a = best; ready = true; }
