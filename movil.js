@@ -93,3 +93,135 @@
  body.classList.add('phoneReady');
  if(isMob())requestAnimationFrame(fit);
 })();
+
+// El selector de clientes y los archivos de transferencia usan el mismo almacén que Marcas.
+(()=>{
+ const get=id=>document.getElementById(id);
+ const dlg=document.createElement('dialog');
+ dlg.id='clientAI';
+ dlg.innerHTML=`<div class="dh"><h2>Estudio IA</h2><button aria-label="Cerrar" type="button">✕</button></div>
+ <div class="db"><label>Cliente del diseño<select id="clientPick"></select></label>
+ <div class="clientActions"><button id="clientManage">Mis clientes</button><button id="clientImport">Importar clientes</button></div>
+ <p id="clientNote" role="status"></p><div id="clientTools"></div></div>`;
+ document.body.append(dlg);
+ const select=get('clientPick'),note=get('clientNote');
+ dlg.querySelector('.dh button').onclick=()=>dlg.close();
+ const transfer=document.createElement('div');
+ transfer.id='brandTransfer';
+ transfer.innerHTML='<button type="button">Importar clientes</button><button type="button">Exportar clientes</button><small role="status"></small>';
+ get('dlgBrand').querySelector('.db').prepend(transfer);
+ const status=transfer.querySelector('small');
+ const input=document.createElement('input');
+ input.type='file';input.accept='.json,application/json';input.hidden=true;
+ document.body.append(input);
+ const read=async()=>{const data=await idb.get('brands');if(data!=null&&!Array.isArray(data))throw Error('No se pudo leer la lista local.');return data||[]};
+ const str=v=>typeof v==='string'||typeof v==='number'?String(v).trim():'';
+ function clean(b){
+   if(!b||!str(b.name))throw Error('Falta el nombre de un cliente. Revisa el archivo.');
+   const fields=(o,keys)=>Object.fromEntries(keys.map(k=>[k,str(o[k])]));
+   const c=fields(b,['name','phone','address','hours','extra','social','phrases']);
+   c.id=/^[a-zA-Z0-9_-]{1,100}$/.test(str(b.id))?str(b.id):'m'+crypto.randomUUID();
+   c.logo=str(b.logo);
+   if(c.logo&&!/^data:image\/(png|jpe?g|webp|gif);base64,[a-zA-Z0-9+/]+=*$/i.test(c.logo))throw Error('Logo no compatible en '+c.name+'. Usa PNG o JPEG.');
+   const defaults=['#e10600','#111111','#ffcc00','#ffffff','#1d2b64'];
+   c.colors=defaults.map((v,i)=>/^#[a-f0-9]{6}$/i.test(b.colors?.[i])?b.colors[i]:v);
+   c.fontTitle=FONTS.includes(b.fontTitle)?b.fontTitle:'Anton';
+   c.fontText=FONTS.includes(b.fontText)?b.fontText:'Poppins';
+   c.branches=brBranches(b).map(x=>fields(x,['name','address','phone','hours']));
+   c.guide={lock:b.guide?.lock===true};
+   return c;
+ }
+ async function fill(preferred){
+   const list=await read();
+   select.replaceChildren(new Option('Sin cliente',''));
+   for(const b of list)select.add(new Option(b.name,b.id));
+   select.value=list.some(b=>b.id===preferred)?preferred:'';
+   note.textContent=list.length?list.length+' clientes en este dispositivo. Elige uno para Diseño completo.':'Importa un respaldo JSON de Diseño Centro o crea tu primer cliente.';
+ }
+ function apply(){
+   const target=get('genClient');
+   const id=select.value;
+   if(target.value!==id){
+     if(id&&![...target.options].some(o=>o.value===id))target.add(new Option(select.selectedOptions[0].text,id));
+     target.value=id;
+     target.dispatchEvent(new Event('change',{bubbles:true}));
+   }
+   store.set('genClient',id);
+ }
+ select.onchange=async()=>{await loadBrands();apply()};
+ const message=t=>{(dlg.open?note:status).textContent=t};
+ transfer.children[1].onclick=async()=>{
+   try{
+     const list=await read();
+     if(!list.length)return message('No hay clientes para exportar.');
+     download(new Blob([JSON.stringify({app:'estudio-ia-clientes',version:1,clientes:list.map(clean)})],{type:'application/json'}),'Clientes-Estudio-IA.json');
+   }catch(e){message(e.message)}
+ };
+ get('clientImport').onclick=transfer.children[0].onclick=()=>{input.value='';input.click()};
+ input.onchange=async()=>{
+   const file=input.files[0];if(!file)return;
+   try{
+     const data=JSON.parse(await file.text());
+     const source=data.app==='diseno-centro'?data.idb?.kv?.find(x=>x.k==='brands')?.v:
+       data.app==='estudio-ia-clientes'?data.clientes:null;
+     if(!Array.isArray(source)||!source.length)throw Error('Selecciona un respaldo de Diseño Centro con clientes o un archivo de clientes JSON.');
+     const incoming=source.map(clean);
+     const collect=list=>{
+       const ids=new Set(list.map(x=>x.id)),names=new Set(list.map(x=>str(x.name).toLowerCase()));
+       return incoming.filter(b=>{
+         const name=b.name.toLowerCase();
+         if(ids.has(b.id)||names.has(name))return false;
+         ids.add(b.id);names.add(name);return true;
+       });
+     };
+     const additions=collect(await read());
+     if(!additions.length)return message('Todos los clientes ya existen por nombre o identificador. No se hicieron cambios.');
+     if(!confirm('¿Agregar '+additions.length+' clientes? Se omitirán '+(incoming.length-additions.length)+' coincidencias por nombre o identificador. Se conservarán tus diseños, ajustes y clientes locales.'))return;
+     let added=[];
+     await idb.tx('kv','readwrite',store=>{
+       const req=store.get('brands');
+       req.onsuccess=()=>{
+         const list=req.result??[];
+         if(!Array.isArray(list)){store.transaction.abort();return}
+         added=collect(list).filter(b=>additions.includes(b));
+         if(added.length)store.put(list.concat(added),'brands');
+       };
+       return req;
+     });
+     brands=await read();
+     if(dlg.open)await fill(select.value);
+     else{brSel=brSel||brands[0]?.id;renderBrList();renderBrForm()}
+     message('Agregados: '+added.length+' · Omitidos: '+(incoming.length-added.length)+'.');
+   }catch(e){message(e instanceof SyntaxError?'Archivo JSON inválido.':e.message)}
+ };
+ const groups=[
+ ['Crear con IA',[['aDesign','Diseño completo'],['aArmar','Armar con fotos'],['aLetters','Letras artísticas'],['aElem','Crear elemento'],['aBatch','Diseños en lote'],['bChat','Chat de IA']]],
+ ['Editar fotos',[['aEdit','Editar foto'],['aZone','Corregir zona'],['aErase','Borrador IA'],['aBg','Quitar fondo']]],
+ ['Recursos',[['aHist','Historial'],['aGpt','Preparar pedido'],['bBrandG','Guía de marca'],['bSettings','Ajustes de IA']]]];
+ for(const [title,actions] of groups){
+   const h=document.createElement('h3');h.textContent=title;get('clientTools').append(h);
+   for(const [id,label] of actions){
+     const b=document.createElement('button');b.textContent=label;b.dataset.launch=id;
+     b.onclick=async()=>{
+       if(!get(id))return message('Herramienta no disponible en esta versión.');
+       if(id==='aDesign'){await loadBrands();apply()}
+       dlg.close();get(id).click();
+     };
+     get('clientTools').append(b);
+   }
+ }
+ get('clientManage').onclick=()=>{
+   const id=select.value;dlg.close();
+   get('dlgBrand').addEventListener('close',()=>openPanel(brSel||id),{once:true});
+   get('tBrand').click();
+ };
+ async function openPanel(id){
+   mobCloseAll();
+   if(get('chat').classList.contains('show'))get('bChat').click();
+   dlg.showModal();dlg.querySelector('.db').scrollTop=0;
+   try{await fill(id)}catch(e){message(e.message)}
+ }
+ const launch=()=>openPanel(store.get('genClient',''));
+ get('phoneDock').querySelector('[data-action=ai]').onclick=launch;
+ get('mobSel').querySelector('[data-ms=ai]').onclick=e=>{e.stopPropagation();launch()};
+})();

@@ -56,3 +56,19 @@ body.mob.phoneReady #pages .pgAdd{background:#8a89a51f}
 body.mob.phoneReady #u2CtxMenu{max-width:calc(100vw - 16px);max-height:55dvh;overflow:auto}
 body.mob.phoneReady #u2CtxMenu button{min-height:44px}
 body.mob.phoneReady #phoneDock button:focus-visible,body.mob.phoneReady #phoneTop button:focus-visible{outline:2px solid #ffbf36;outline-offset:-3px}
+#clientAI{width:min(520px,96vw);max-height:85vh}
+#clientAI .db{max-height:calc(82dvh - 64px);overflow-y:auto;overscroll-behavior:contain}
+#clientAI select,#clientAI button,#brandTransfer button{min-height:44px}
+#clientAI select{font-size:16px}
+#clientTools,.clientActions,#brandTransfer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#clientTools h3,#brandTransfer small{grid-column:1/-1;margin:10px 0 2px;font-size:13px}
+#clientTools button,.clientActions button,#brandTransfer button{font-size:13px;white-space:normal;padding:9px 4px}
+#clientTools button{text-align:left;padding-left:12px}
+#clientTools [data-launch=aDesign]{background:#6542db;color:white}
+#clientNote,#brandTransfer small{color:#bebfd4;line-height:1.45;font-size:12px}
+#brandTransfer{margin-bottom:10px}
+body.mob #dlgBrand .db>div:not(#brandTransfer){grid-template-columns:minmax(0,1fr)!important}
+body.mob #brList{max-height:150px;overflow:auto}
+body.mob #brForm,body.mob #brForm input,body.mob #brForm select{min-width:0;max-width:100%}
+body.mob #brForm .grid2{grid-template-columns:1fr}
+body.mob #brForm [data-bc]{flex:1;min-width:0}
