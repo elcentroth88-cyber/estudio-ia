@@ -7,7 +7,7 @@ const direccion = (() => {
   <option value="full">IA creativa</option><option value="edit">IA editable · producto y textos por capas</option>
   <option value="hybrid">IA híbrida profesional · originales por capas</option>
   <option value="classic">Flujo anterior sin director</option></select></label>
-  <label>Entrega<select id="daFinal"><option value="high">Final · alta</option><option value="low">Borrador · económico</option><option value="">Calidad manual del editor</option></select></label>
+  <label>Entrega<select id="daFinal"><option value="max">Final · máxima (mayor costo)</option><option value="high">Final · alta</option><option value="low">Borrador · económico</option><option value="">Calidad manual del editor</option></select></label>
   <p class="tip">El director analiza el contenido y las referencias con la IA configurada. El análisis y la revisión automática tienen coste adicional al estimado de imagen. Para capas, escribe cada dato comercial en una línea de Textos exactos. Las fotos de producto van en Fotos, el logo en Logo y el local en Fondo.</p>
   <label>Referencia de composición<input type="file" accept="image/*" id="daLayout"></label>
   <label>Referencia tipográfica<input type="file" accept="image/*" id="daType"></label>
@@ -215,7 +215,19 @@ const direccion = (() => {
     last={anchor:list[0],brief:data.brief,sources:data.sources};
     canvas.discardActiveObject();canvas.requestRenderAll();pushHistory();
   }
-  const quality=()=>($("#daMode").value!=="classic" && $("#daFinal").value)||$("#genQ").value;
+  const supportsMax=()=>!useGemini()&&detailedImage(settings.model);
+  window.refreshDelivery=()=>{
+    const select=$('#daFinal'), enabled=supportsMax();
+    select.options[0].disabled=!enabled;
+    if(select.value==='max'&&!enabled)select.value='high';
+    else if(enabled&&select.dataset.autoHigh==='yes')select.value='max';
+    select.dataset.autoHigh=!enabled&&select.value==='high'?'yes':'no';
+  };
+  window.refreshDelivery();
+  const quality=()=>{
+    const q=($("#daMode").value!=="classic" && $("#daFinal").value)||$("#genQ").value;
+    return q==='max'&&!supportsMax()?'high':q;
+  };
   window.daLog=log;window.daQuality=quality;
   $("#daFinal").onchange=$("#daMode").onchange=()=>{genCostUpd();window.genProSummary?.()};
   return {run,place,options,log,quality};

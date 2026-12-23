@@ -24972,7 +24972,7 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
     <button type="button" id="offlineCheck">Comprobar descarga</button>
     <p class="tip">En iPhone, abre desde el icono con internet la primera vez. Guarda una copia de tus proyectos en Archivos. La generación con IA, los recursos externos y algunos modelos opcionales necesitan conexión.</p>
   </fieldset>
-  <label>Motor de imágenes<select id="setEngine"><option value="openai">OpenAI (gpt-image) · se paga con tu saldo de API</option><option value="gemini">Google Gemini (Nano Banana) · usa los créditos de tu Google AI Pro</option></select></label>
+  <label>Motor de imágenes<select id="setEngine"><option value="openai">OpenAI · saldo de API</option><option value="gemini">Google Gemini (Nano Banana) · usa los créditos de tu Google AI Pro</option></select></label>
   <fieldset id="gemBox" style="margin:8px 0"><legend>Google Gemini</legend>
     <div class="tip">1. Entra a <b>aistudio.google.com</b> con la misma cuenta de tu Google AI Pro.<br>2. En <b>Obtener clave de API</b> (aistudio.google.com/apikey) pica <b>Crear clave de API</b>.<br>3. Activa tus créditos mensuales: en AI Studio, en facturación o créditos, conecta la cuenta de facturación y reclama los créditos de tu plan.<br>4. Pega la clave aquí.</div>
     <label>Clave de Gemini<input id="setGemKey" type="password" placeholder="AIza..."></label>
@@ -24982,20 +24982,21 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
   </fieldset>
   <b style="display:block;margin-top:8px">OpenAI</b>
   <div class="tip">1. Entra a <b>platform.openai.com</b> → <b>API keys</b> → crea una clave.<br>2. Carga saldo en <b>Billing</b>.<br>3. Pega la clave aquí. Se guarda solo en esta computadora.</div>
+  <p class="tip">Para publicidad elige Sunburst. En Diseño completo con dirección artística, la entrega final de Sunburst o Flare 2.6 usa calidad máxima. Puede tardar más y consumir más saldo. La calidad por defecto se aplica a las demás herramientas.</p>
   <label>API key<input id="setKey" type="password" placeholder="sk-..."></label>
   <label>Clave de fal.ai (para separar capas con Qwen)<input id="setFalKey" type="password" autocomplete="off" placeholder="Se guarda solo en este equipo"></label>
   <div class="grid2">
     <label>Modelo<select id="setModel">
-      <option value="chatgpt-image-latest">chatgpt-image-latest (el mismo motor de ChatGPT)</option>
-      <option value="gpt-image-2.6-flare">gpt-image-2.6 Flare ⚡ (el más rápido)</option>
-      <option value="gpt-image-2.6-sunburst">gpt-image-2.6 Sunburst 🎯 (cambios más precisos)</option>
-      <option value="gpt-image-2">gpt-image-2</option>
+      <option value="chatgpt-image-latest">chatgpt-image-latest</option>
+      <option value="gpt-image-2.6-flare">GPT Image 2.6 Flare · rapidez</option>
+      <option value="gpt-image-2.6-sunburst">GPT Image 2.6 Sunburst · publicidad y detalle</option>
+      <option value="gpt-image-2">gpt-image-2 (anterior)</option>
       <option value="gpt-image-1.5">gpt-image-1.5</option>
       <option value="gpt-image-1-mini">gpt-image-1-mini (barato)</option>
     </select></label>
     <label>Calidad por defecto<select id="setQuality">
       <option value="low">Baja (rápida y barata, para pruebas)</option>
-      <option value="medium">Media (recomendada)</option>
+      <option value="medium">Media</option>
       <option value="high">Alta (mejor detalle, más cara)</option>
     </select></label>
   </div>
@@ -28379,7 +28380,9 @@ const norm=s=>String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').trim(
 const store={get(k,d){try{const v=localStorage.getItem('eia_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('eia_'+k,JSON.stringify(v))}catch(e){}}};
 const FONTS=['Anton','Bebas Neue','Montserrat','Poppins','Oswald','Archivo Black','Russo One','Bangers','Lobster','Pacifico','Playfair Display','Roboto','Arial','Impact'];
 const EXTRA=['outlineW','outlineColor','gfx','adj','persp','anim','vector','fit','name','campo','placeholder','slot','selectable','evented','lockedLayer','temp','baseFont','boxW','radius','shape','borderW','borderC','borderP','fx','autoFxOn','fxPrev'];
-let settings=Object.assign({key:'',model:'gpt-image-2',quality:'high'},store.get('settings',{}));
+const adModel='gpt-image-2.6-sunburst';
+const detailedImage=m=>/^gpt-image-2\.6-(sunburst|flare)$/.test(m);
+let settings=Object.assign({key:'',model:adModel,quality:'high'},store.get('settings',{}));
 // Actualizar una vez el antiguo valor medio y respetar selecciones posteriores.
 if(!store.get('qualityHighV5',false)){
   if(settings.quality==='medium'){
@@ -28388,7 +28391,15 @@ if(!store.get('qualityHighV5',false)){
   }
   store.set('qualityHighV5',true);
 }
-if(settings.model==='gpt-image-1')settings.model='gpt-image-2';
+if(!store.get('sunburstDefault1',false)){
+  if(settings.engine!=='gemini'){
+    settings.model=adModel;
+    settings.quality='high';
+    store.set('settings',settings);
+  }
+  store.set('sunburstDefault1',true);
+}
+if(settings.model==='gpt-image-1')settings.model=adModel;
 let W=1080,H=1350,zoom=1,restoring=false,DPI=72;
 
 if(!window.fabric){document.body.innerHTML='<div style="padding:40px;font:16px sans-serif;color:#fff">No se pudieron cargar los componentes. Vuelve a abrir el archivo en Google Chrome.</div>';throw new Error('fabric no cargó');}
@@ -29701,16 +29712,22 @@ $('#setTest').onclick=async()=>{const prev=settings;settings=Object.assign({},se
 function needKey(){if(!navigator.onLine){toast('La IA requiere internet. Puedes seguir editando sin conexión.');return true;}if(settings.engine==='gemini'&&settings.gemKey)return false;if(!settings.key){toast(settings.engine==='gemini'?'Primero pega tu clave de Gemini en ⚙ Ajustes':'Primero pega tu API key de OpenAI (o tu clave de Gemini) en ⚙ Ajustes');openSettings();return true;}return false;}
 const round16=v=>Math.max(256,Math.round(v/16)*16);
 const isG2=m=>/^gpt-image-2/.test(m||'');
-function apiSize(model,w,h,quality){if(isG2(model)){const long=quality==='high'?2048:1536;const sw=w>=h?long:long*w/h,sh=w>=h?long*h/w:long;return round16(sw)+'x'+round16(sh);}const r=w/h;return r>1.2?'1536x1024':r<0.83?'1024x1536':'1024x1024';}
+function apiSize(model,w,h,quality){if(isG2(model)){const long=['high','max'].includes(quality)?2048:1536;const sw=w>=h?long:long*w/h,sh=w>=h?long*h/w:long;return round16(sw)+'x'+round16(sh);}const r=w/h;return r>1.2?'1536x1024':r<0.83?'1024x1536':'1024x1024';}
 async function timedFetch(url,opts,ms=120000){const ac=new AbortController();activeAborts.add(ac);let timedOut=false;const t=setTimeout(()=>{timedOut=true;ac.abort('timeout');},ms);
   try{return await fetch(url,Object.assign({},opts,{signal:ac.signal}));}
   catch(e){if(ac.signal.aborted){const err=new Error(timedOut?'El servidor de IA tardó demasiado en responder (más de '+Math.round(ms/1000)+' s). Intenta de nuevo.':'Operación cancelada.');err.aborted=!timedOut;throw err;}throw e;}
   finally{clearTimeout(t);activeAborts.delete(ac);}}
-async function oaiFetch(path,opts){if(window.daLog)window.daLog(path,opts.body);const r=await timedFetch('https://api.openai.com/v1/'+path,Object.assign({},opts,{headers:Object.assign({'Authorization':'Bearer '+settings.key},opts.headers||{})}),120000);let j=null;try{j=await r.json()}catch(e){}if(!r.ok){const err=new Error((j&&j.error&&j.error.message)||('Error '+r.status));err.status=r.status;throw err;}try{trackSpend(path,opts)}catch(e){}return j;}
+async function oaiFetch(path,opts){if(window.daLog)window.daLog(path,opts.body);const r=await timedFetch('https://api.openai.com/v1/'+path,Object.assign({},opts,{headers:Object.assign({'Authorization':'Bearer '+settings.key},opts.headers||{})}),path.startsWith('images/')?300000:120000);let j=null;try{j=await r.json()}catch(e){}if(!r.ok){const err=new Error((j&&j.error&&j.error.message)||('Error '+r.status));err.status=r.status;throw err;}try{trackSpend(path,opts,j.usage)}catch(e){}return j;}
 function aiErrorMsg(e){const m=(e&&e.message)||String(e);if(e&&e.status===401)return 'La API key no es válida. Revísala en ⚙ Ajustes.';if(/verif/i.test(m))return 'OpenAI pide verificar tu organización para usar este modelo: platform.openai.com → Settings → Organization → Verify.\n\n'+m;if(/billing|quota|insufficient/i.test(m))return 'Tu cuenta de OpenAI no tiene saldo: carga créditos en platform.openai.com → Billing.';if(/safety|moderation|rejected/i.test(m))return 'OpenAI rechazó la petición por sus filtros. Cambia la descripción.\n\n'+m;if(e instanceof TypeError&&/fetch/i.test(m))return 'No hay conexión con OpenAI. Revisa tu internet.';return m;}
 function b64url(j){const d=j&&j.data&&j.data[0];if(!d)throw new Error('OpenAI no devolvió imagen');if(d.b64_json)return 'data:image/png;base64,'+d.b64_json;if(d.url)return d.url;throw new Error('Respuesta sin imagen');}
 const modelMissing=e=>e&&(e.status===404||/model.*(not found|does not exist|invalid|not available|no access|unsupported)|invalid model|unknown model/i.test(e.message||''));
-async function withModelFallback(model,fn){try{return await fn(model);}catch(e){if(model!=='gpt-image-2'&&modelMissing(e)&&confirm('¿Autorizar otro envío facturable con gpt-image-2?')){toast(`Tu cuenta aún no tiene ${model}; usé gpt-image-2`,6000);return fn('gpt-image-2');}throw e;}}
+async function withModelFallback(model,fn){
+  try{return await fn(model)}catch(e){
+    const alternate=model===adModel?'gpt-image-2.6-flare':adModel;
+    if(modelMissing(e)&&confirm('Modelo no disponible. ¿Autorizar otro envío facturable con '+alternate+'?'))return fn(alternate);
+    throw e;
+  }
+}
 
 /* ---------- Motor Google Gemini (Nano Banana) ---------- */
 const GEM_AR=[['1:1',1],['2:3',2/3],['3:2',1.5],['3:4',0.75],['4:3',4/3],['4:5',0.8],['5:4',1.25],['9:16',9/16],['16:9',16/9],['21:9',21/9]];
@@ -29759,7 +29776,7 @@ async function filesToBlobs(files,max){const out=[];for(const f of [...files].sl
 async function runPool(n,job,onDone,limit=4){const res=new Array(n);let next=0,done=0;
   const worker=async()=>{while(next<n){const i=next++;try{res[i]={status:'fulfilled',value:await job(i)};}catch(e){res[i]={status:'rejected',reason:e};}done++;onDone&&onDone(done,n);}};
   await Promise.all(Array.from({length:Math.min(limit,n)},worker));return res;}
-function genCostUpd(){const n=+$('#genN').value,q=window.daQuality?.()||$('#genQ').value;const ns=(typeof window.genSizesSel==='function'&&window.genSizesSel()||[1]).length;$('#genCost').innerHTML=`Costo aproximado: <b>$${(n*ns*IMG_PRICE[q]).toFixed(2)} USD</b>.`;if(window.genProSummary)window.genProSummary();}
+function genCostUpd(){const n=+$('#genN').value,q=window.daQuality?.()||$('#genQ').value;const ns=(typeof window.genSizesSel==='function'&&window.genSizesSel()||[1]).length;$('#genCost').innerHTML=q==='max'?'Calidad máxima · costo variable según tamaño, texto y fotos.':`Costo aproximado: <b>$${(n*ns*IMG_PRICE[q]).toFixed(2)} USD</b>.`;if(window.genProSummary)window.genProSummary();}
 async function aiEditOAI(a){return withModelFallback(a.model,m=>aiEdit0(Object.assign({},a,{model:m,size:m===a.model?a.size:'auto'})));}
 async function aiEditGem(a){const imgs=(a.images||[]).slice();let w=W,h=H;let im0=null;try{im0=await loadImg(URL.createObjectURL(imgs[0]));w=im0.naturalWidth||im0.width;h=im0.naturalHeight||im0.height;}catch(e){}
   let prompt=a.prompt;
@@ -29784,7 +29801,7 @@ const transpModel=()=>isG2(settings.model)?'gpt-image-1.5':settings.model;
 function selImage(){const o=canvas.getActiveObject();if(isImg(o))return o;toast('Primero selecciona una imagen (haz clic en ella o en su capa)');return null;}
 
 /* Diseño completo */
-$('#aDesign').onclick=async()=>{if(needKey())return;genUbicSel=null;genLogoOwn=false;$('#genQ').value=settings.quality;genCostUpd();await genClientFill();if(brandById($('#genClient').value)){const mNone=$('#gm1').checked;await genClientApply();if(mNone)$('#gm1').checked=true;}if(!genLogo&&!genLogoOwn){const b=brandById($('#genClient').value);if(b&&b.logo&&$('#gcLogo').checked)genLogoSet(b.logo,'Logo de '+b.name);}openDialog('dlgGen');};
+$('#aDesign').onclick=async()=>{if(needKey())return;genUbicSel=null;genLogoOwn=false;$('#genQ').value=settings.quality;window.refreshDelivery?.();genCostUpd();await genClientFill();if(brandById($('#genClient').value)){const mNone=$('#gm1').checked;await genClientApply();if(mNone)$('#gm1').checked=true;}if(!genLogo&&!genLogoOwn){const b=brandById($('#genClient').value);if(b&&b.logo&&$('#gcLogo').checked)genLogoSet(b.logo,'Logo de '+b.name);}openDialog('dlgGen');};
 
 /* ---------- 🔒 Logo fijo: se pega encima del diseño de la IA, sin cambios ---------- */
 let genLogo=null,genLogoOwn=false;
@@ -30533,11 +30550,16 @@ async function aiRemoveBg(){if(needKey())return;const img=selImage();if(!img)ret
 const PRICE={'gpt-image-2':{low:.005,medium:.041,high:.165},'gpt-image-1.5':{low:.016,medium:.063,high:.25},'gpt-image-1':{low:.016,medium:.063,high:.25},'gpt-image-1-mini':{low:.006,medium:.015,high:.05}};
 const usd=v=>'$'+v.toFixed(2);
 function spendLog(){const l=store.get('spend',[]);return Array.isArray(l)?l:[];}
-function trackSpend(path,opts){let c=0,k='';
+function trackSpend(path,opts,usage){let c=0,k='';
   if(path==='chat/completions'){c=.002;k='texto';}
   else if(path==='images/generations'||path==='images/edits'){let m,q;const b=opts&&opts.body;
     if(typeof b==='string'){try{const o=JSON.parse(b);m=o.model;q=o.quality;}catch(e){}}else if(b&&b.get){m=b.get('model');q=b.get('quality');}
-    const p=PRICE[m]||PRICE['gpt-image-2'];c=p[q]||p.medium;k=path==='images/edits'?'edición':'imagen';}
+    const p=PRICE[m]||PRICE['gpt-image-2'];c=p[q]||p.medium;
+    if(m===adModel&&usage?.output_tokens!=null){
+      const input=usage.input_tokens_details||{};
+      c=(30*usage.output_tokens+5*(input.text_tokens||0)+8*(input.image_tokens??usage.input_tokens??0))/1e6;
+    }
+    k=path==='images/edits'?'edición':'imagen';}
   else return;
   const L=spendLog();L.push({t:Date.now(),c,k});if(L.length>5000)L.splice(0,L.length-5000);store.set('spend',L);
   const before=spendSums().mon-c,bud=store.get('budget',0);updSpend();
