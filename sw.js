@@ -1,8 +1,8 @@
 // Cambiar la versión al publicar una nueva colección de recursos.
 const prefix='diseno-centro-offline-'+self.registration.scope+'-';
-const cacheName=prefix+'29';
+const cacheName=prefix+'30';
 const urls=new Set([
-  'index.html','sesion.js','recorte-ligero.js','recorte-worker.js','pedido.js','flyers.png','estilos/pastorcito/taquero.jpg','estilos/pastorcito/negro-oro.jpg','estilos/pastorcito/bordado.jpg','estilos/pastorcito/cabana.jpg','estilos/pastorcito/belen.jpg','estilos/pastorcito/esmeralda.jpg','estilos/pastorcito/dulce.jpg','estilos/pastorcito/posada.jpg','estilos/pastorcito/vintage.jpg','estilos/pastorcito/talavera.jpg','estilos/pastorcito/nevada.jpg','estilos/pastorcito/ano-nuevo.jpg','estilos/pastorcito/mini.jpg','flyers.js','clientes/pastorcito.json','copy.js','movil.js','movil.css','manifest.json','icon-192.png','icon-512.png','icon-maskable.png','icon-apple.png',
+  'index.html','sesion.js','recorte-ligero.js','recorte-worker.js','pedido.js','mejorar.js','flyers.png','estilos/pastorcito/taquero.jpg','estilos/pastorcito/negro-oro.jpg','estilos/pastorcito/bordado.jpg','estilos/pastorcito/cabana.jpg','estilos/pastorcito/belen.jpg','estilos/pastorcito/esmeralda.jpg','estilos/pastorcito/dulce.jpg','estilos/pastorcito/posada.jpg','estilos/pastorcito/vintage.jpg','estilos/pastorcito/talavera.jpg','estilos/pastorcito/nevada.jpg','estilos/pastorcito/ano-nuevo.jpg','estilos/pastorcito/mini.jpg','flyers.js','clientes/pastorcito.json','copy.js','movil.js','movil.css','manifest.json','icon-192.png','icon-512.png','icon-maskable.png','icon-apple.png',
   'revelado.js','gen-pro.js','frases.js','nombres.js','armar.js','revisar.js',
   'banco.js','semana.js','brandg.js','versiones.js','stickers.js','iman.js',
   'lazo.js','seleccion.js','titulos.js','tamano.js','fondo.js','area.js',
