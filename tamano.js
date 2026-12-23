@@ -81,7 +81,7 @@ function place() {
 const SIDES = ['ml', 'mr', 'mt', 'mb'];
 canvas.on('before:render', () => {
   const o = canvas.getActiveObject(); if (!o || !isImg(o)) return;
-  const small = !o.__crop && Math.min(o.getScaledWidth(), o.getScaledHeight()) * zoom < 130;
+  const small = !o.__crop && Math.min(o.getScaledWidth(), o.getScaledHeight()) * zoom < 86;
   if (!!o.__smallCtl === small) return;
   o.__smallCtl = small; const v = {}; SIDES.forEach(k => { v[k] = !small; }); o.setControlsVisibility(v);
 });

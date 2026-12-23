@@ -28707,12 +28707,51 @@ function cropEdges(t,x,y,sides){
   t.set({cropX,cropY,width,height});
   const v=fabric.util.rotateVector(new fabric.Point(shiftX,shiftY),fabric.util.degreesToRadians(t.angle||0));
   t.setPositionByOrigin(new fabric.Point(tl.x+v.x,tl.y+v.y),'left','top');t.setCoords();return true;}
+// Escalar desde el punto inicial del gesto, incluso si la orilla real está fuera de la página.
+function resizePhotoEdge(tr,x,y,edge){
+  const o=tr.target;
+  if(o.lockedLayer||o.lockScalingX||o.lockScalingY)return false;
+  const horizontal=edge==='l'||edge==='r';
+  if(!tr.photoStart){
+    const bounds=o.getBoundingRect(true,true);
+    const clipped=horizontal?bounds.left<0||bounds.left+bounds.width>W:bounds.top<0||bounds.top+bounds.height>H;
+    const ox=clipped?'center':edge==='l'?'right':edge==='r'?'left':'center';
+    const oy=clipped?'center':edge==='t'?'bottom':edge==='b'?'top':'center';
+    const length=horizontal?o.width*o.scaleX:o.height*o.scaleY;
+    tr.photoStart={sx:o.scaleX,sy:o.scaleY,ox,oy,anchor:o.getPointByOrigin(ox,oy),
+      span:Math.max(1,clipped?Math.min(length,horizontal?W:H)/2:length)};
+  }
+  const a=tr.photoStart;
+  const delta=fabric.util.rotateVector(new fabric.Point(x-tr.ex,y-tr.ey),-fabric.util.degreesToRadians(o.angle||0));
+  const d={l:-delta.x,r:delta.x,t:-delta.y,b:delta.y}[edge];
+  const longest=Math.max(o.width*a.sx,o.height*a.sy);
+  const f=Math.max(12/longest,Math.min(1+d/a.span,Math.max(1,4*Math.max(W,H)/longest)));
+  o.set({scaleX:a.sx*f,scaleY:a.sy*f});
+  o.setPositionByOrigin(a.anchor,a.ox,a.oy);o.setCoords();
+  histLabel='Tamaño de foto';
+  return true;
+}
 (function(){const base=fabric.Image.prototype.controls||fabric.Object.prototype.controls;const ctrls={};Object.keys(base).forEach(k=>{ctrls[k]=base[k];});
   const map={ml:'l',mr:'r',mt:'t',mb:'b',tl:'tl',tr:'tr',bl:'bl',br:'br'};
   Object.entries(map).forEach(([k,sides])=>{const orig=base[k];if(!orig)return;const c=new fabric.Control(Object.assign({},orig));const oh=orig.actionHandler;
     const side=sides.length===1;
-    c.actionHandler=function(e,tr,x,y){if(side||e.ctrlKey||tr.target.__crop){tr.target.slot=true;return cropEdges(tr.target,x,y,sides);}return oh.call(this,e,tr,x,y);};
-    if(side){c.cursorStyleHandler=()=>(sides==='l'||sides==='r')?'ew-resize':'ns-resize';const vert=(sides==='l'||sides==='r');c.sizeX=vert?10:26;c.sizeY=vert?26:10;
+    c.actionHandler=function(e,tr,x,y){if(side&&!e.ctrlKey&&!tr.target.__crop)return resizePhotoEdge(tr,x,y,sides);if(e.ctrlKey||tr.target.__crop){tr.target.slot=true;return cropEdges(tr.target,x,y,sides);}return oh.call(this,e,tr,x,y);};
+    if(side){c.cursorStyleHandler=()=>(sides==='l'||sides==='r')?'ew-resize':'ns-resize';const vert=(sides==='l'||sides==='r');c.sizeX=vert?16:30;c.sizeY=vert?30:16;
+      c.touchSizeX=c.touchSizeY=42;
+      c.getActionName=()=> 'scale';
+      c.positionHandler=function(dim,matrix,o){
+        const p=orig.positionHandler.call(this,dim,matrix,o);
+        if(!o.canvas||o.__crop||o.angle||o.group)return p;
+        const w=o.canvas.getWidth(),h=o.canvas.getHeight();
+        const left=matrix[4]-dim.x/2,right=matrix[4]+dim.x/2,top=matrix[5]-dim.y/2,bottom=matrix[5]+dim.y/2;
+        if(right<0||bottom<0||left>w||top>h)return p;
+        const inset=isMob()?18:9;
+        if(vert)p.y=(Math.max(0,top)+Math.min(h,bottom))/2;
+        else p.x=(Math.max(0,left)+Math.min(w,right))/2;
+        p.x=Math.max(inset,Math.min(w-inset,p.x));
+        p.y=Math.max(inset,Math.min(h-inset,p.y));
+        return p;
+      };
       c.render=function(ctx,left,top,st,o){ctx.save();ctx.translate(left,top);ctx.rotate(fabric.util.degreesToRadians(o.angle||0));const w=vert?8:24,h=vert?24:8;ctx.fillStyle=o.__crop?'#00e0ff':'#ffffff';ctx.strokeStyle='#111';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,4);ctx.fill();ctx.stroke();ctx.restore();};}
     ctrls[k]=c;});
   fabric.Image.prototype.controls=ctrls;})();

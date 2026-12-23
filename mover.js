@@ -1,7 +1,7 @@
 /* =========================================================
    Mover como en Photoshop: tocar y arrastrar, sin botones.
    · Las partes transparentes no estorban a lo que está debajo.
-   · El fondo no se mueve sin querer: solo con Alt + arrastrar.
+   · Las fotos se mueven directamente. Los fondos sólidos requieren Alt.
    · Con varios elegidos, un clic sin arrastrar deja solo ese.
    ========================================================= */
 (function () {
@@ -48,12 +48,12 @@ canvas.findTarget = function (e, skipGroup) {
   return t;
 };
 
-/* el fondo no se mueve al arrastrar; con Alt sí */
+/* Proteger los rectángulos de fondo, incluso bajo una foto. */
 let held = null, hint = 0;
 const free = () => { if (held) { held.lockMovementX = held.lockMovementY = false; held = null; } };
 canvas.on('mouse:down:before', ev => {
   free(); const o = canvas.findTarget(ev.e, false);
-  if (o && !ev.e.altKey && isBg(o) && !o.lockMovementX && !o.lockMovementY) { held = o; o.lockMovementX = o.lockMovementY = true; }
+  if (o && !isImg(o) && !ev.e.altKey && isBg(o) && !o.lockMovementX && !o.lockMovementY) { held = o; o.lockMovementX = o.lockMovementY = true; }
 });
 window.addEventListener('blur', free);
 let down = null;
