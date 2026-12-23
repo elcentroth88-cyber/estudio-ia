@@ -2,7 +2,11 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Diseño Centro</title>
+<title>Estudio IA</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Estudio IA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#171a21">
 <style>/* fuentes incluidas */
@@ -24956,6 +24960,7 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
 <!-- Ajustes -->
 <dialog id="dlgSettings"><div class="dh"><h2>Ajustes de IA</h2><button data-close>✕</button></div><div class="db">
   <fieldset><legend>Editor sin conexión</legend>
+    <p id="launchMode" class="tip" hidden></p>
     <p id="offlineState" role="status">Preparando el editor…</p>
     <button type="button" id="offlineCheck">Comprobar descarga</button>
     <p class="tip">En iPhone, abre desde el icono con internet la primera vez. Guarda una copia de tus proyectos en Archivos. La generación con IA, los recursos externos y algunos modelos opcionales necesitan conexión.</p>
@@ -32175,6 +32180,16 @@ $('#serZip').onclick=async()=>{if(!serie.zip)return;busy('Armando ZIP…');try{d
 /* ---------- inicio ---------- */
 (()=>{
   const state=document.getElementById('offlineState'),button=document.getElementById('offlineCheck');
+  const mode=document.getElementById('launchMode');
+  const installed=window.matchMedia('(display-mode: standalone)');
+  function showLaunchMode(){
+    const app=installed.matches||navigator.standalone===true;
+    mode.hidden=!app&&!/iPhone|iPad|iPod/.test(navigator.userAgent);
+    mode.textContent=app?'Estudio IA está abierta como aplicación independiente.':
+      'Para abrir sin barras del navegador, usa Safari → Compartir → Agregar a pantalla de inicio. Si aparece «Abrir como app web», actívalo. Después abre Estudio IA desde su icono.';
+  }
+  installed.addEventListener?.('change',showLaunchMode);
+  showLaunchMode();
   // Recargar solo una sesión intacta, nunca interrumpir al usuario.
   const service=navigator.serviceWorker;
   let controller=service?.controller, interacted=false, pending=false, reloading=false;
