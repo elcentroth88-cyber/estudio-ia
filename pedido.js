@@ -60,7 +60,6 @@
    <label>Cliente<select id="pdClient"></select></label>
    <label class="pdWide">Título que saldrá en el diseño<input id="pdTitle" maxlength="80"></label>
    <label class="pdWide" id="pdUseBox" hidden>Cómo usar tus fotos<select id="pdUse"><option value="each">Una foto distinta en cada diseño</option><option value="all">Todas las fotos en cada diseño</option></select></label>
-   <label class="pdWide" id="pdBgBox" hidden>Qué hacer con el fondo<select id="pdBgUse"><option value="original">Dejar mi foto tal cual, con los textos encima</option><option value="ambient">Que la IA la integre al diseño</option></select></label>
    <label class="pdWide">Tamaño<select id="pdSize"><option value="cur">El de mi diseño actual</option><option value="vert">Post vertical</option><option value="sq">Post cuadrado</option><option value="story">Historia o reel</option></select></label>
   </div>
   <h4 class="pdHead" id="pdStyHead">¿Qué estilo imitar?</h4>
@@ -93,22 +92,22 @@
  }
  function paint(o=readOrder(get('pdText').value)){
   const n=+get('pdN').value,each=photos.length>1&&get('pdUse').value==='each',title=get('pdTitle').value.trim(),phrases=phrasesOf();
-  get('pdUseBox').hidden=photos.length<2;get('pdBgBox').hidden=!backs.length;
+  get('pdUseBox').hidden=photos.length<2;
   get('pdTitle').placeholder=phrases.length?'Vacío: usa las frases de tu cliente':'Ej. 2x1 EN TACOS AL PASTOR';
   const notes=[];
   if(o.asked>12)notes.push('El máximo es 12 por pedido.');
   if(each&&photos.length>n)notes.push('Solo se usarán las primeras '+n+' fotos. Aumenta las propuestas para usarlas todas.');
   if(each&&photos.length<n)notes.push('Hay menos fotos que propuestas: se repetirán en orden.');
   if(!title&&!phrases.length)notes.push(get('pdClient').value?'Sin título: solo saldrán los datos del cliente.':'Sin título ni cliente: saldrán imágenes sin texto.');
-  const said=plain(get('pdText').value),fixed=backs.length>0&&get('pdBgUse').value==='original';
+  const said=plain(get('pdText').value);
   if(/\bfotos?\b|\bimagenes\b/.test(said)&&!photos.length&&!backs.length)notes.push('Mencionaste fotos: agrégalas con los botones de arriba.');
   else if(/\b(fotos?|imagen(es)?) de fondo\b/.test(said)&&!backs.length)notes.push('Si estas fotos son para el fondo, súbelas en “Fotos de fondo”.');
   if(backs.length>n)notes.push('Solo se usarán los primeros '+n+' fondos. Aumenta las propuestas para usarlos todos.');
   if(backs.length>1&&backs.length<n)notes.push('Hay menos fondos que propuestas: se repetirán en orden.');
-  if(fixed&&!photos.length&&!title&&!phrases.length&&!get('pdClient').value)notes.push('Falta un título: si no lo escribes, solo saldrá tu foto.');
+  if(photos.length||backs.length)notes.push('La IA integra tus fotos y crea el diseño completo.');
   get('pdInfo').textContent=said.trim()?notes.join(' '):'';
   const q=window.daQuality?.()||'medium',price=IMG_PRICE[q];
-  get('pdGo').textContent='✨ Crear '+n+' diseño'+(n>1?'s':'')+(fixed?' · solo análisis':(price?' · $'+(n*price).toFixed(2):'')+' + análisis');
+  get('pdGo').textContent='✨ Crear '+n+' diseño'+(n>1?'s':'')+(price?' · $'+(n*price).toFixed(2):'')+' + análisis';
   get('pdGo').disabled=running||!get('pdText').value.trim();
  }
  // Mismos estilos de la galería: los del cliente, los guardados en este equipo y los generales.
@@ -169,7 +168,7 @@
  document.addEventListener('mr-clientes',()=>{if(dlg.open&&!running){fillClients(get('pdClient').value);sync()}});
  get('pdText').oninput=sync;
  get('pdIdeas').onclick=e=>{const b=e.target.closest('button');if(b){get('pdText').value=b.textContent;manual.clear();sync();get('pdText').focus()}};
- for(const id of ['pdN','pdClient','pdTitle','pdSize','pdUse','pdBgUse'])get(id).addEventListener(id==='pdTitle'?'input':'change',()=>{manual.add(id);id==='pdN'?sync():paint()});
+ for(const id of ['pdN','pdClient','pdTitle','pdSize','pdUse'])get(id).addEventListener(id==='pdTitle'?'input':'change',()=>{manual.add(id);id==='pdN'?sync():paint()});
 
  new MutationObserver(()=>{
   if(!dlg.open||running)return;
@@ -192,7 +191,7 @@
   try{
    window.genProStyle=()=>'';window.genProPalette=()=>'';window.genProSaveClientPrefs=()=>{};
    for(const id of ['genRefs','genBgs','genElems','genStyle','daLayout','daType'])setFiles(get(id),[]);
-   setFiles(get('genRefs'),photos);setFiles(get('genBgs'),backs.slice(0,n));get('genBgMode').value=get('pdBgUse').value;
+   setFiles(get('genRefs'),photos);setFiles(get('genBgs'),backs.slice(0,n));get('genBgMode').value='ambient';/* el pedido rápido siempre lo diseña la IA; "foto tal cual" queda en Opciones avanzadas */
    get('genStySel').value=style;get('daMesa').value='';get('daStructure').value='free';get('daMode').value='full';get('daFinish').selectedIndex=0;get('daFont').value='';store.set('genDTipo','auto');get('genDSty').value='auto';
    get('genN').value=String(n);
    get('genPrompt').value=text+'\nNo inventes precios, fechas, vigencias ni promociones que no estén en este pedido.';
