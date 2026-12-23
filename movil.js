@@ -125,8 +125,8 @@
    if(c.logo&&!/^data:image\/(png|jpe?g|webp|gif);base64,[a-zA-Z0-9+/]+=*$/i.test(c.logo))throw Error('Logo no compatible en '+c.name+'. Usa PNG o JPEG.');
    const defaults=['#e10600','#111111','#ffcc00','#ffffff','#1d2b64'];
    c.colors=defaults.map((v,i)=>/^#[a-f0-9]{6}$/i.test(b.colors?.[i])?b.colors[i]:v);
-   c.fontTitle=FONTS.includes(b.fontTitle)?b.fontTitle:'Anton';
-   c.fontText=FONTS.includes(b.fontText)?b.fontText:'Poppins';
+   c.fontTitle=fontKnown(b.fontTitle)?b.fontTitle:'Anton';
+   c.fontText=fontKnown(b.fontText)?b.fontText:'Poppins';
    c.branches=brBranches(b).map(x=>fields(x,['name','address','phone','hours']));
    c.guide={lock:b.guide?.lock===true};
    return c;
