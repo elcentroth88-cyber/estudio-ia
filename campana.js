@@ -9,7 +9,7 @@ const campana=(()=>{
       dlg.innerHTML=`<h3>Revisa la propuesta antes de pagar</h3><p></p>
         <div style="display:flex;gap:8px;overflow:auto"></div>
         <label>Prompt final<textarea readonly rows="12"></textarea></label>
-        <p>Autorizas una imagen y su revisión visual con IA. Ambas pueden tener coste. Cancelar evita esos dos envíos. El análisis previo ya se realizó.</p>
+        <p>Autorizas una imagen y, si la activaste, su revisión visual con IA. Ambas tienen costo. Cancelar evita esos envíos. El análisis previo ya se realizó.</p>
         <button type="button">Cancelar propuesta</button>
         <button class="primary" type="button" id="daConfirm">Autorizar esta imagen</button>`;
       dlg.querySelector('p').textContent=[number,model,size,quality,send.length+' imágenes adjuntas al generador'].join(' · ');
@@ -28,6 +28,7 @@ const campana=(()=>{
     return task;
   }
   async function review(result,o,number){
+    if(!o.review)return result;
     const {brief,sources}=result.data;
     let report;
     try{

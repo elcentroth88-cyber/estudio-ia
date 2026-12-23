@@ -183,3 +183,13 @@ body.mob #dlgGen[open]{max-height:92dvh;padding-bottom:env(safe-area-inset-botto
 #mrFlyers #mrFiles{display:none}
 #mrFlyers #mrAdd{min-height:44px;color:#ffd343}
 @media(max-width:560px){#mrFlyers .mrGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#mrFlyers{padding:8px}}
+
+/* v137: nombres completos en Más y Elementos; casillas del director en una línea */
+body.mob #tools{grid-auto-rows:max-content}
+body.mob #tools button{min-height:max-content;height:auto}
+@media(max-width:600px){
+ #shpGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #dlgShapes #libTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+#dlgGen #mrArt label.mrCheck{display:flex;align-items:center;gap:10px}
+#dlgGen #mrArt label.mrCheck input{width:20px;min-height:20px;height:20px;flex:none}

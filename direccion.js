@@ -8,7 +8,9 @@ const direccion = (() => {
   <option value="hybrid">IA híbrida profesional · originales por capas</option>
   <option value="classic">Flujo anterior sin director</option></select></label>
   <label>Entrega<select id="daFinal"><option value="max">Final · máxima (mayor costo)</option><option value="high">Final · alta</option><option value="medium" selected>Media · propuestas</option><option value="low">Borrador · económico</option><option value="">Calidad manual del editor</option></select></label>
-  <p class="tip">El director analiza el contenido y las referencias con la IA configurada. El análisis y la revisión automática tienen coste adicional al estimado de imagen. Para capas, escribe cada dato comercial en una línea de Textos exactos. Las fotos de producto van en Fotos, el logo en Logo y el local en Fondo.</p>
+  <p class="tip">El director analiza el contenido y las referencias con la IA configurada. El análisis tiene un costo pequeño adicional al estimado de imagen. Para capas, escribe cada dato comercial en una línea de Textos exactos. Las fotos de producto van en Fotos, el logo en Logo y el local en Fondo.</p>
+  <label class="mrCheck"><input type="checkbox" id="daEach"> Autorizar cada propuesta por separado, viendo su prompt</label>
+  <label class="mrCheck"><input type="checkbox" id="daReview"> Revisión automática de cada propuesta · costo adicional</label>
   <label>Referencia de composición<input type="file" accept="image/*" id="daLayout"></label>
   <label>Referencia tipográfica<input type="file" accept="image/*" id="daType"></label>
   <label>Acabado del titular<select id="daFinish"><option>Automático</option><option>Lettering personalizado</option><option>Rótulo mexicano pintado a mano</option><option>3D con extrusión, contornos múltiples y sombra proyectada</option><option>Metal con textura, brillos y reflejos</option><option>Texto curvo</option><option>Perspectiva</option></select></label>
@@ -52,7 +54,7 @@ const direccion = (() => {
     }catch(e){out.value=e.message}
   };
   function options(){
-    return {structure:$('#daStructure').value,geometries:new Map(),mesa:$('#daMesa').value,brand:profile(),directions:[],chain:Promise.resolve(),mode:$('#daMode').value,finish:$('#daFinish').value,font:$('#daFont').value,
+    return {each:$('#daEach').checked,review:$('#daReview').checked,structure:$('#daStructure').value,geometries:new Map(),mesa:$('#daMesa').value,brand:profile(),directions:[],chain:Promise.resolve(),mode:$('#daMode').value,finish:$('#daFinish').value,font:$('#daFont').value,
       extra:[['composición, solo geometría',$('#daLayout').files[0]],['tipografía, solo forma de letras',$('#daType').files[0]]].filter(x=>x[1]),
       logo:genLogoSnap(),style:[dsty().a,dtipo(),window.genProStyle?.(),genClientColors()].join(' ')};
   }
@@ -120,7 +122,7 @@ const direccion = (() => {
     }else{
     if(send.length>16&&!useGemini())throw Error('Usa hasta 16 imágenes por solicitud OpenAI.');
     const engine=useGemini()?{model:settings.gemModel||'gemini-nano-banana-3',size:gemAspect(w,h)+' / '+gemSize(quality)}:{model,size};
-    if(!await campana.authorize({session:job.session,...engine,number:job.number,quality,prompt,send}))throw Error('Propuesta cancelada antes de generar.');
+    if(o.each&&!await campana.authorize({session:job.session,...engine,number:job.number,quality,prompt,send}))throw Error('Propuesta cancelada antes de generar.');
     await job.session?.ready();
     if(useGemini()){
       bg=await geminiImage({prompt,images:send.map(x=>x.img),w,h,quality});
@@ -239,6 +241,10 @@ const direccion = (() => {
     const q=($("#daMode").value!=="classic" && $("#daFinal").value)||$("#genQ").value;
     return q==='max'&&!supportsMax()?'high':q;
   };
+  for(const id of ['daEach','daReview']){
+    $('#'+id).checked=!!store.get(id,false);
+    $('#'+id).onchange=()=>{store.set(id,$('#'+id).checked);genCostUpd()};
+  }
   window.daLog=log;window.daQuality=quality;
   $("#daFinal").onchange=$("#daMode").onchange=()=>{
     const q=$('#daFinal').value;
