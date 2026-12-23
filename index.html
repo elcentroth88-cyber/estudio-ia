@@ -25067,7 +25067,9 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
   <div class="radio"><input type="radio" name="genMode" value="exact" id="gm2"><label for="gm2" style="margin:0;color:var(--txt)"><b>Con estos textos exactos</b> (como ChatGPT; si sale un error lo corriges con 🩹)</label></div>
   <label>Textos exactos (uno por renglón)<textarea id="genTexts" rows="4" placeholder="Taquería El Pastorcito&#10;AQUÍ TE ESPERA EL ANTOJO&#10;¡Te esperamos!&#10;Tel. 238 103 5083"></textarea></label>
   <label>⭐ Fotos PRINCIPALES (van al frente y grandes: producto, platillo, persona, logo) — opcional<input id="genRefs" type="file" accept="image/*" multiple></label>
-  <label>🌄 Fotos de FONDO (van detrás de todo como ambiente: el local, la ciudad, el estadio) — opcional<input id="genBgs" type="file" accept="image/*" multiple></label>
+  <label>🌄 Fondo · Hasta dos fotos opcionales<input id="genBgs" type="file" accept="image/*" multiple></label>
+  <label>Tratamiento del fondo<select id="genBgMode"><option value="original">Conservar foto original · Capa editable</option><option value="ambient">Permitir reinterpretación con IA</option></select>
+  <span style="display:block;margin:8px 0">Original cubre el lienzo con recorte centrado. Con dos fotos se alternan por propuesta. Añade fotos de producto o textos exactos para componer encima. Para crear imágenes nuevas usa reinterpretación.</span></label>
   <fieldset style="border:1px solid #3a3f52;border-radius:8px;padding:8px 10px;margin:6px 0"><legend style="padding:0 6px;font-size:12px;color:#7dff9b">🔒 Logo fijo (se pone encima tal cual: la IA no lo toca ni lo cambia)</legend>
     <div style="display:flex;gap:10px;align-items:center">
       <div id="genLogoPrev" style="width:64px;height:64px;border-radius:8px;background:repeating-conic-gradient(#2a2d35 0 25%,#1f2229 0 50%) 0 0/12px 12px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none"><span class="muted" style="font-size:10px">sin logo</span></div>
@@ -30021,7 +30023,13 @@ $('#genGo').onclick=async()=>{genLogoEnsure();
   const PR=SZ.map(([w,h])=>({p:mkPrompt(refs.length,w,h),pp:mkPrompt(refs.length+1,w,h),p1:mkPrompt(refs.length,w,h,1),pp1:mkPrompt(refs.length+1,w,h,1)}));
   try{if(window.genProSaveClientPrefs)window.genProSaveClientPrefs();}catch(e){}
   const NT=n*SZ.length;
-  if(art.mode!=='classic'&&!confirm('Preparar '+NT+' propuesta(s) con IA visual y enviar las referencias al proveedor de IA configurado. El análisis tiene coste incluso si cancelas la imagen. Revisarás cada prompt antes de pagar la generación. ¿Continuar?'))return;
+  const fixed=bgFiles.length>0&&$('#genBgMode').value==='original';
+  const backgroundOnly=fixed&&!refs.length&&!elemFiles.length&&document.getElementById("genVar").value!=='phrases'&&(mode!=='exact'||!texts.length);
+  if(fixed){
+    if($('#genBgs').files.length>2)return toast('Elige hasta dos fondos.');
+    if(bgFiles.length>n)return toast('Elige un fondo o aumenta las propuestas a dos.');
+    if(!confirm('Fondo original · '+NT+' propuesta(s). '+(backgroundOnly?'Sin productos ni textos se coloca solo la foto y el logo si lo hay. No se usará IA.':'Se usará composición por capas en lugar de generar una imagen nueva. El análisis y la revisión visual de cada propuesta enviarán tus referencias al proveedor y tienen coste.')+' ¿Continuar?'))return;
+  }else if(art.mode!=='classic'&&!confirm('Preparar '+NT+' propuesta(s) con IA visual y enviar las referencias al proveedor de IA configurado. El análisis tiene coste incluso si cancelas la imagen. Revisarás cada prompt antes de pagar la generación. ¿Continuar?'))return;
   const session=sesionIA.start();
   $('#dlgGen').close();busy(`Generando ${NT} diseño(s) con IA… (30 s a 2 min)`);
   try{
@@ -30032,14 +30040,16 @@ $('#genGo').onclick=async()=>{genLogoEnsure();
     const vtxt=i=>{if(vmode==='phrases'&&plines.length)return '\nTÍTULO PRINCIPAL de ESTA propuesta (grande y protagonista), escrito EXACTAMENTE así, con esta ortografía y acentos: "'+plines[i%plines.length]+'". Cada propuesta tiene una frase distinta; usa solo la de esta. '+varyArt(i);if(n<2||vmode==='same')return '';if(vmode==='custom'&&vlines.length)return '\nIndicación especial para ESTA propuesta: '+vlines[i%vlines.length]+'.';if(perRef)return '\nExtrae solo el acabado de la referencia de estilo correspondiente y crea una composición propia.';return '\nDirección de arte para ESTA propuesta (hazla claramente distinta a las demás): '+varyArt(i);};
     const pairOn=vmode==='phrases'&&genPhrFiles.length>0;const pairBlobs=pairOn?await Promise.all(plines.slice(0,12).map(async(_,i)=>{const j=genPhrMap[i];return j>=0&&genPhrFiles[j]?(await filesToBlobs([genPhrFiles[j]]))[0]:null;})):[];
     const job=async (k,run=session)=>{await run?.ready();const i=Math.floor(k/SZ.length),si=k%SZ.length,size=apiSize(model,SZ[si][0],SZ[si][1],quality),prompt=PR[si][perRef?'p1':'p'],promptP=PR[si][perRef?'pp1':'pp'];const bl=perRef?preB.concat([styleB[i%styleB.length]],bgB):blobs;const pb=pairOn?pairBlobs[i%Math.max(1,pairBlobs.length)]:null;const pr=(pb?promptP+'\nLa imagen 1 es la FOTO PRINCIPAL de ESTA propuesta: es la que va con su frase; ponla grande y protagonista.':prompt)+vtxt(i),hp=desc+(vtxt(i)?' · '+vtxt(i).replace(/^\n[^:]*: /,''):'');const imgs=pb?[pb].concat(bl):bl;
-    if(art.mode!=='classic'){
+    if(fixed||art.mode!=='classic'){
+      const originalBg=fixed?bgFiles[i%bgFiles.length]:null;
+      if(fixed)imgs.splice(imgs.length-bgFiles.length,bgFiles.length,bgB[i%bgFiles.length]);
       const [w,h]=SZ[si], pair=pb?[genPhrFiles[genPhrMap[i%pairBlobs.length]]]:[];
       const photos=pair.concat(refs);
-      const roles=[...photos.map(()=>'producto'),...elemFiles.map(()=>'elemento'),...(perRef?[1]:styleB).map(()=>'estilo'),...bgFiles.map(()=>'local')];
-      const originals=[...photos.map(file=>({kind:'producto',file})),...elemFiles.map(file=>({kind:'elemento',file})),...bgFiles.map(file=>({kind:'local',file}))];
+      const roles=[...photos.map(()=>'producto'),...elemFiles.map(()=>'elemento'),...(perRef?[1]:styleB).map(()=>'estilo'),...(fixed?['fondo original a lienzo completo']:bgFiles.map(()=>'local'))];
+      const originals=[...photos.map(file=>({kind:'producto',file})),...elemFiles.map(file=>({kind:'elemento',file})),...(fixed?[]:bgFiles.map(file=>({kind:'local',file})))];
       const lines=mode==='exact'?texts.slice():[];
       if(vmode==='phrases'&&plines.length)lines.unshift(plines[i%plines.length]);
-      const result=await direccion.run(art,{session:run,number:'Propuesta '+(i+1)+' · '+w+'×'+h,index:i,images:imgs.slice(),roles,originals,lines,w,h,base:pr,description:hp,model,size,quality});
+      const result=await direccion.run(art,{originalBg,backgroundOnly,session:run,number:'Propuesta '+(i+1)+' · '+w+'×'+h,index:i,images:imgs.slice(),roles,originals,lines,w,h,base:pr,description:hp,model,size,quality});
       designs[k]=result.data;return result.url;
     }
     return imgs.length?aiEdit({prompt:pr,model,images:imgs,mask:null,size,quality,histLabel:'Diseño completo',histPrompt:hp}):aiGenerate({prompt:pr,model,size,quality,histLabel:'Diseño completo',histPrompt:hp});};

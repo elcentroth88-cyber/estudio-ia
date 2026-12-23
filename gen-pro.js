@@ -241,7 +241,7 @@ window.genProStyle = proStyle; window.genProTexts = proTexts;
 put(1, head('② ¿Qué diseños quieres?', 'Describe la idea, elige cómo quieres las propuestas y agrega tus fotos.'), P.enhance, P.quick, P.prompt, seaBox, proBox, P.gvTitle, P.gvCards, P.gvMore, P.gvSel, P.phr);
 const sug = document.createElement('div'); sug.id = 'gpSugBox';
 sug.innerHTML = `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:12.5px">✨ Frases sugeridas</b><span class="muted" style="font-size:11.5px">marca las que quieras usar</span><span style="margin-left:auto;display:flex;gap:6px"><button type="button" id="gpSugMore">Otras</button><button type="button" id="gpSugUse" class="pri">Usar las marcadas</button><button type="button" id="gpSugClose">✕</button></span></div><div class="gpSugList" id="gpSugList"></div>`;
-put(1, sug, P.phrPics, P.varBox, P.gm1, P.gm2, P.texts, P.refs, P.bgs);
+put(1, sug, P.phrPics, P.varBox, P.gm1, P.gm2, P.texts, P.refs, P.bgs, lab('genBgMode'));
 if (P.phr) { const b = document.createElement('button'); b.type = 'button'; b.id = 'gpSuggest'; b.className = 'ai'; b.textContent = '✨ Sugerir frases'; b.title = 'La IA te propone frases vendedoras para este cliente'; const t = P.phr.querySelector('textarea'); P.phr.insertBefore(b, t); }
 
 /* 3 · Estilo */
@@ -306,6 +306,7 @@ document.querySelectorAll('#gpSizes input').forEach(c => c.addEventListener('cha
 function summary() {
   { const l = document.querySelector('[data-gszl=cur]'); if (l) l.textContent = ' · ' + W + '×' + H; }
   const n = +$('#genN').value || 1, q = window.daQuality?.() || $('#genQ').value, sz = sizesSel(); const tot = n * sz.length;
+  const fixed=$('#genBgs').files.length && $('#genBgMode').value==='original';
   const price = (typeof IMG_PRICE !== 'undefined' && IMG_PRICE[q]) || 0.05;
   const v = $('#genVar').value; const pl = $('#genPhrLines').value.split('\n').map(x => x.trim()).filter(Boolean);
   const pair = v === 'phrases' && typeof genPhrFiles !== 'undefined' && genPhrFiles.length;
@@ -323,11 +324,12 @@ function summary() {
   if (proTexts().length && $('#gm1').checked) warn.push('Tus textos PRO (sello, promoción, precio) no saldrán: elige "Con estos textos exactos" en el paso ②.');
   sum.innerHTML = `Vas a generar <b>${tot} diseño${tot > 1 ? 's' : ''}</b> (${n} propuesta${n > 1 ? 's' : ''}${sz.length > 1 ? ' × ' + sz.length + ' tamaños' : ''}) · ${tipo}.<br>
     Cliente: <b>${cl ? escH(cl.name) : 'sin cliente'}</b> · Logo: <b>${typeof genLogo !== 'undefined' && genLogo ? '✔ se pone solo' : 'no'}</b> · ${window.genProSeason() ? 'Temporada y colores: <b>' + escH(window.genProSeason()) + '</b> · ' : ''}Tamaño${sz.length > 1 ? 's' : ''}: ${sz.map(z => z[0] + '×' + z[1]).join(', ')} · Calidad: ${escH(({low:'Baja',medium:'Media',high:'Alta'})[q]||q)}<br>
-     ${q==='max'?'Calidad máxima · costo y tiempo variables':`Costo aproximado: <b>$${(tot * price).toFixed(2)} USD</b> · Tiempo aproximado: <b>${mins === 1 ? '1 a 2 min' : mins + ' a ' + (mins * 2) + ' min'}</b>`}
+     ${fixed?'Fondo original · Sin generación de imagen. El análisis y la revisión pueden tener costo.':q==='max'?'Calidad máxima · costo y tiempo variables':`Costo aproximado: <b>$${(tot * price).toFixed(2)} USD</b> · Tiempo aproximado: <b>${mins === 1 ? '1 a 2 min' : mins + ' a ' + (mins * 2) + ' min'}</b>`}
     ${warn.length ? '<br>' + warn.map(w => `<span class="warn">⚠ ${w}</span>`).join('<br>') : ''}`;
-  gGo.textContent = `✨ Generar ${tot} diseño${tot > 1 ? 's' : ''} · ${q==='max'?'Máxima':'$'+(tot * price).toFixed(2)}`;
+  gGo.textContent = fixed ? `Componer con fondo original · ${tot}` : `✨ Generar ${tot} diseño${tot > 1 ? 's' : ''} · ${q==='max'?'Máxima':'$'+(tot * price).toFixed(2)}`;
 }
 window.genProSummary = summary;
+for(const id of ['genBgs','genBgMode'])document.getElementById(id).addEventListener('change',genCostUpd);
 ['genN', 'genQ', 'genPhrLines', 'genPrompt'].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener('input', summary); if (e) e.addEventListener('change', summary); });
 dlg.querySelectorAll('[data-gv]').forEach(b => b.addEventListener('click', () => setTimeout(summary, 30)));
 { const pl = $('#genPhrPicList'); if (pl) new MutationObserver(summary).observe(pl, { childList: true }); }
@@ -413,7 +415,7 @@ $('#gpOrderSave').onclick = async () => {
   try {
     const o = { id: 'o' + Date.now(), name: name.slice(0, 60), when: Date.now(), client: $('#genClient').value, branch: $('#genBranch') ? $('#genBranch').value : '', prompt: $('#genPrompt').value, texts: $('#genTexts').value, mode: (document.querySelector('input[name=genMode]:checked') || {}).value,
       gvar: $('#genVar').value, pair: typeof genPairMode !== 'undefined' ? genPairMode : false, phrases: $('#genPhrLines').value, varLines: $('#genVarLines').value, prefs: prefKeys(),
-      refs: await filesOf('genRefs'), bgs: await filesOf('genBgs'), elems: await filesOf('genElems'), style: await filesOf('genStyle'),
+      refs: await filesOf('genRefs'), bgs: await filesOf('genBgs'), bgMode: document.getElementById('genBgMode').value, elems: await filesOf('genElems'), style: await filesOf('genStyle'),
       pairs: typeof genPhrFiles !== 'undefined' ? await Promise.all(genPhrFiles.map(async f => ({ n: f.name, u: await shrink(f) }))) : [], pairMap: typeof genPhrMap !== 'undefined' ? genPhrMap.slice() : [] };
     const l = await ordersList(); l.unshift(o); await idb.set('genOrders', l.slice(0, 40)); await ordersRender(o.id); T('💾 Pedido guardado. Lo encuentras en el paso ① → Pedidos guardados', 5000);
   } catch (e) { if (typeof alertErr === 'function') alertErr(e); } finally { if (typeof busy === 'function') busy(); }
@@ -427,7 +429,7 @@ $('#gpOrderLoad').onclick = async () => {
     if (o.mode) { const r = document.querySelector(`input[name=genMode][value="${o.mode}"]`); if (r) r.checked = true; }
     const card = dlg.querySelector(`[data-gv="${o.pair ? 'pairs' : o.gvar}"]`); if (card) card.click();
     $('#genPhrLines').value = o.phrases || ''; $('#genVarLines').value = o.varLines || '';
-    await setFiles('genRefs', o.refs); await setFiles('genBgs', o.bgs); await setFiles('genElems', o.elems); await setFiles('genStyle', o.style);
+    await setFiles('genRefs', o.refs); await setFiles('genBgs', o.bgs); setSel('genBgMode', o.bgMode||'original'); await setFiles('genElems', o.elems); await setFiles('genStyle', o.style);
     if (typeof genPhrFiles !== 'undefined') { genPhrFiles.length = 0; for (const x of o.pairs || []) genPhrFiles.push(await urlToFile(x.u, x.n)); genPhrMap.length = 0; (o.pairMap || []).forEach(v => genPhrMap.push(v)); }
     $('#genPhrLines').dispatchEvent(new Event('input'));
     if (o.prefs) { const p = o.prefs; setSel('genQ', p.genQ); setSel('genN', p.genN); setSel('genLogoPos', p.logoPos); if (p.sty) setSel('genStySel', p.sty); if (p.sizes) document.querySelectorAll('#gpSizes [data-gsz]').forEach(c => c.checked = p.sizes.includes(c.dataset.gsz)); }
