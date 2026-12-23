@@ -28537,7 +28537,7 @@ const canvas=new fabric.Canvas('c',{preserveObjectStacking:true,backgroundColor:
 function toast(msg,ms=3800){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms);}
 let busyTimer=null,busyT0=0,activeAborts=new Set(),busyCancelled=false;
 let cancelSeq=0;
-function cancelBusy(){cancelSeq++;busyCancelled=true;activeAborts.forEach(c=>{try{c.abort('user');}catch(e){}});activeAborts.clear();busy();}
+function cancelBusy(){window.mrSession?.active?.end();cancelSeq++;busyCancelled=true;activeAborts.forEach(c=>{try{c.abort('user');}catch(e){}});activeAborts.clear();busy();}
 $('#busyCancel').onclick=cancelBusy;
 function busy(msg){const b=$('#busy'),s=$('#busySec'),c=$('#busyCancel');
   if(msg){$('#busyMsg').textContent=msg;if(!b.classList.contains('show')){busyCancelled=false;busyT0=Date.now();if(s)s.textContent='';if(c)c.style.display='';clearInterval(busyTimer);busyTimer=setInterval(()=>{const sec=Math.floor((Date.now()-busyT0)/1000);if(s&&sec>=3)s.textContent=sec+' s';},1000);}b.classList.add('show');}
@@ -29754,10 +29754,10 @@ function needKey(){if(!navigator.onLine){toast('La IA requiere internet. Puedes 
 const round16=v=>Math.max(256,Math.round(v/16)*16);
 const isG2=m=>/^gpt-image-2/.test(m||'');
 function apiSize(model,w,h,quality){if(isG2(model)){const long=['high','max'].includes(quality)?2048:1536;const sw=w>=h?long:long*w/h,sh=w>=h?long*h/w:long;return round16(sw)+'x'+round16(sh);}const r=w/h;return r>1.2?'1536x1024':r<0.83?'1024x1536':'1024x1024';}
-async function timedFetch(url,opts,ms=120000){const ac=new AbortController();activeAborts.add(ac);let timedOut=false;const t=setTimeout(()=>{timedOut=true;ac.abort('timeout');},ms);
+async function timedFetch(url,opts,ms=120000){const ac=new AbortController();activeAborts.add(ac);let timedOut=false;const stop=window.mrSession.timer(()=>{timedOut=true;ac.abort('timeout');},ms);
   try{return await fetch(url,Object.assign({},opts,{signal:ac.signal}));}
-  catch(e){if(ac.signal.aborted){const err=new Error(timedOut?'El servidor de IA tardó demasiado en responder (más de '+Math.round(ms/1000)+' s). Intenta de nuevo.':'Operación cancelada.');err.aborted=!timedOut;throw err;}throw e;}
-  finally{clearTimeout(t);activeAborts.delete(ac);}}
+  catch(e){if(ac.signal.aborted){const err=new Error(timedOut?'El servidor de IA tardó demasiado en responder (más de '+Math.round(ms/1000)+' s). Revisa el historial y el consumo antes de repetir.':'Operación cancelada.');err.aborted=!timedOut;throw err;}throw e;}
+  finally{stop();activeAborts.delete(ac);}}
 async function oaiFetch(path,opts){if(window.daLog)window.daLog(path,opts.body);const r=await timedFetch('https://api.openai.com/v1/'+path,Object.assign({},opts,{headers:Object.assign({'Authorization':'Bearer '+settings.key},opts.headers||{})}),path.startsWith('images/')?300000:120000);let j=null;try{j=await r.json()}catch(e){}if(!r.ok){const err=new Error((j&&j.error&&j.error.message)||('Error '+r.status));err.status=r.status;throw err;}try{trackSpend(path,opts,j.usage)}catch(e){}return j;}
 function aiErrorMsg(e){const m=(e&&e.message)||String(e);if(e&&e.status===401)return 'La API key no es válida. Revísala en ⚙ Ajustes.';if(/verif/i.test(m))return 'OpenAI pide verificar tu organización para usar este modelo: platform.openai.com → Settings → Organization → Verify.\n\n'+m;if(/billing|quota|insufficient/i.test(m))return 'Tu cuenta de OpenAI no tiene saldo: carga créditos en platform.openai.com → Billing.';if(/safety|moderation|rejected/i.test(m))return 'OpenAI rechazó la petición por sus filtros. Cambia la descripción.\n\n'+m;if(e instanceof TypeError&&/fetch/i.test(m))return 'No hay conexión con OpenAI. Revisa tu internet.';return m;}
 function b64url(j){const d=j&&j.data&&j.data[0];if(!d)throw new Error('OpenAI no devolvió imagen');if(d.b64_json)return 'data:image/png;base64,'+d.b64_json;if(d.url)return d.url;throw new Error('Respuesta sin imagen');}
@@ -30022,6 +30022,7 @@ $('#genGo').onclick=async()=>{genLogoEnsure();
   try{if(window.genProSaveClientPrefs)window.genProSaveClientPrefs();}catch(e){}
   const NT=n*SZ.length;
   if(art.mode!=='classic'&&!confirm('Preparar '+NT+' propuesta(s) con IA visual y enviar las referencias al proveedor de IA configurado. El análisis tiene coste incluso si cancelas la imagen. Revisarás cada prompt antes de pagar la generación. ¿Continuar?'))return;
+  const session=sesionIA.start();
   $('#dlgGen').close();busy(`Generando ${NT} diseño(s) con IA… (30 s a 2 min)`);
   try{
     const preB=(await filesToBlobs(refs)).concat(await filesToBlobs(elemFiles,3)),styleB=(savedSt?savedSt.imgs.map(dataURLtoBlob):[]).concat(await filesToBlobs(styleFiles,MAXG)).slice(0,MAXG),bgB=await filesToBlobs(bgFiles,2);const blobs=preB.concat(styleB,bgB);
@@ -30030,7 +30031,7 @@ $('#genGo').onclick=async()=>{genLogoEnsure();
     const varyArt=i=>art.mesa&&art.structure==='free'&&art.mode!=='classic'?'Mantén el acabado elegido. Desarrolla otro concepto visual con encuadre y composición propios, sin heredar la distribución de ejemplos.':genVary(i);
     const vtxt=i=>{if(vmode==='phrases'&&plines.length)return '\nTÍTULO PRINCIPAL de ESTA propuesta (grande y protagonista), escrito EXACTAMENTE así, con esta ortografía y acentos: "'+plines[i%plines.length]+'". Cada propuesta tiene una frase distinta; usa solo la de esta. '+varyArt(i);if(n<2||vmode==='same')return '';if(vmode==='custom'&&vlines.length)return '\nIndicación especial para ESTA propuesta: '+vlines[i%vlines.length]+'.';if(perRef)return '\nExtrae solo el acabado de la referencia de estilo correspondiente y crea una composición propia.';return '\nDirección de arte para ESTA propuesta (hazla claramente distinta a las demás): '+varyArt(i);};
     const pairOn=vmode==='phrases'&&genPhrFiles.length>0;const pairBlobs=pairOn?await Promise.all(plines.slice(0,12).map(async(_,i)=>{const j=genPhrMap[i];return j>=0&&genPhrFiles[j]?(await filesToBlobs([genPhrFiles[j]]))[0]:null;})):[];
-    const job=async k=>{const i=Math.floor(k/SZ.length),si=k%SZ.length,size=apiSize(model,SZ[si][0],SZ[si][1],quality),prompt=PR[si][perRef?'p1':'p'],promptP=PR[si][perRef?'pp1':'pp'];const bl=perRef?preB.concat([styleB[i%styleB.length]],bgB):blobs;const pb=pairOn?pairBlobs[i%Math.max(1,pairBlobs.length)]:null;const pr=(pb?promptP+'\nLa imagen 1 es la FOTO PRINCIPAL de ESTA propuesta: es la que va con su frase; ponla grande y protagonista.':prompt)+vtxt(i),hp=desc+(vtxt(i)?' · '+vtxt(i).replace(/^\n[^:]*: /,''):'');const imgs=pb?[pb].concat(bl):bl;
+    const job=async (k,run=session)=>{await run?.ready();const i=Math.floor(k/SZ.length),si=k%SZ.length,size=apiSize(model,SZ[si][0],SZ[si][1],quality),prompt=PR[si][perRef?'p1':'p'],promptP=PR[si][perRef?'pp1':'pp'];const bl=perRef?preB.concat([styleB[i%styleB.length]],bgB):blobs;const pb=pairOn?pairBlobs[i%Math.max(1,pairBlobs.length)]:null;const pr=(pb?promptP+'\nLa imagen 1 es la FOTO PRINCIPAL de ESTA propuesta: es la que va con su frase; ponla grande y protagonista.':prompt)+vtxt(i),hp=desc+(vtxt(i)?' · '+vtxt(i).replace(/^\n[^:]*: /,''):'');const imgs=pb?[pb].concat(bl):bl;
     if(art.mode!=='classic'){
       const [w,h]=SZ[si], pair=pb?[genPhrFiles[genPhrMap[i%pairBlobs.length]]]:[];
       const photos=pair.concat(refs);
@@ -30038,18 +30039,20 @@ $('#genGo').onclick=async()=>{genLogoEnsure();
       const originals=[...photos.map(file=>({kind:'producto',file})),...elemFiles.map(file=>({kind:'elemento',file})),...bgFiles.map(file=>({kind:'local',file}))];
       const lines=mode==='exact'?texts.slice():[];
       if(vmode==='phrases'&&plines.length)lines.unshift(plines[i%plines.length]);
-      const result=await direccion.run(art,{number:'Propuesta '+(i+1)+' · '+w+'×'+h,index:i,images:imgs.slice(),roles,originals,lines,w,h,base:pr,description:hp,model,size,quality});
+      const result=await direccion.run(art,{session:run,number:'Propuesta '+(i+1)+' · '+w+'×'+h,index:i,images:imgs.slice(),roles,originals,lines,w,h,base:pr,description:hp,model,size,quality});
       designs[k]=result.data;return result.url;
     }
     return imgs.length?aiEdit({prompt:pr,model,images:imgs,mask:null,size,quality,histLabel:'Diseño completo',histPrompt:hp}):aiGenerate({prompt:pr,model,size,quality,histLabel:'Diseño completo',histPrompt:hp});};
-    const rs=await runPool(NT,job,(d,t)=>{if(t>1)busy(`Generando propuestas con IA… ${d} de ${t} listas`);});
+    const rs=await runPool(NT,job,(d,t)=>{if(!session.signal.aborted&&t>1)busy(`Generando propuestas con IA… ${d} de ${t} listas`);});
+    if(session.signal.aborted)return;
+    await session.ready();
     const items=[];rs.forEach((r,k)=>{if(r.status==='fulfilled'){const si=k%SZ.length;items.push({url:r.value,art:designs[k],k,i:Math.floor(k/SZ.length),w:SZ[si][0],h:SZ[si][1],label:SZ[si][2]||'',phrase:vmode==='phrases'&&plines.length?plines[Math.floor(k/SZ.length)%plines.length]:''});}});
     const ok=items.map(x=>x.url);
     if(!ok.length)throw rs[0].reason;busy();
     if(ok.length<NT)toast(`${NT-ok.length} propuesta(s) fallaron: ${aiErrorMsg(rs.find(r=>r.status==='rejected').reason)}`,7000);
     const lg=art.logo;const place=async(u,it)=>{if(it&&(it.w!==W||it.h!==H)){await genToPages([it],lg);return;}await direccion.place(u,it?.art);if(lg)await addFixedLogo(lg);};
-    if(ok.length===1&&items[0].w===W&&items[0].h===H)await place(ok[0],items[0]);else{/* las propuestas que ves y descargas ya llevan el logo puesto (en el lienzo se vuelve a poner editable) */let shown=ok;const rawOf=new Map();if(lg){try{shown=await Promise.all(ok.map(u=>bakeLogo(u,lg)));shown.forEach((s,i)=>{rawOf.set(s,ok[i]);histAdd(s,{label:'Diseño con logo',prompt:desc});});}catch(e){console.warn('logo en propuestas',e);shown=ok;}}pickResult(shown,(u,it)=>place(rawOf.get(u)||u,it),{items,retry:async it=>{busy('Repitiendo esta propuesta…');try{if(!confirm('¿Autorizar otra propuesta con coste adicional?'))return;const u=await job(it.k);it.art=designs[it.k];if(!lg)return u;const s=await bakeLogo(u,lg);rawOf.set(s,u);return s;}finally{busy();}},toPages:()=>genToPages(items,lg)});const pn=$('#pickNote');if(pn&&lg)pn.textContent='Estas propuestas ya llevan tu logo puesto. '+pn.textContent;}
-  }catch(e){alertErr(e)}};
+    if(ok.length===1&&items[0].w===W&&items[0].h===H)await place(ok[0],items[0]);else{/* las propuestas que ves y descargas ya llevan el logo puesto (en el lienzo se vuelve a poner editable) */let shown=ok;const rawOf=new Map();if(lg){try{shown=await Promise.all(ok.map(u=>bakeLogo(u,lg)));shown.forEach((s,i)=>{rawOf.set(s,ok[i]);histAdd(s,{label:'Diseño con logo',prompt:desc});});}catch(e){console.warn('logo en propuestas',e);shown=ok;}}pickResult(shown,(u,it)=>place(rawOf.get(u)||u,it),{items,retry:async it=>{busy('Repitiendo esta propuesta…');try{if(!confirm('¿Autorizar otra propuesta con coste adicional?'))return;const u=await job(it.k,null);it.art=designs[it.k];if(!lg)return u;const s=await bakeLogo(u,lg);rawOf.set(s,u);return s;}finally{busy();}},toPages:()=>genToPages(items,lg)});const pn=$('#pickNote');if(pn&&lg)pn.textContent='Estas propuestas ya llevan tu logo puesto. '+pn.textContent;}
+  }catch(e){if(!session.signal.aborted){if(e instanceof TypeError)toast("Conexión interrumpida. Revisa Historial IA y tu consumo antes de repetir.",15000);alertErr(e)}}finally{session.end()}};
 
 /* ---------- Estilos guardados para "Diseño completo" ---------- */
 function refPrompt3(nP,nE,nS){if(!nP&&!nE&&!nS)return'';const parts=[];let k=1;
@@ -32779,6 +32782,7 @@ body.mob dialog{padding-bottom:env(safe-area-inset-bottom,0px)}
 <link rel="stylesheet" href="movil.css">
 <script src="movil.js"></script>
 <script src="copy.js"></script>
+<script src="sesion.js"></script>
 <script src="flyers.js"></script>
 </body>
 </html>

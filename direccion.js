@@ -116,7 +116,8 @@ const direccion = (() => {
     const args={prompt,model,size,quality,histLabel:'Diseño · '+o.mode,histPrompt:prompt};
     if(send.length>16&&!useGemini())throw Error('Usa hasta 16 imágenes por solicitud OpenAI.');
     const engine=useGemini()?{model:settings.gemModel||'gemini-nano-banana-3',size:gemAspect(w,h)+' / '+gemSize(quality)}:{model,size};
-    if(!await campana.authorize({...engine,number:job.number,quality,prompt,send}))throw Error('Propuesta cancelada antes de generar.');
+    if(!await campana.authorize({session:job.session,...engine,number:job.number,quality,prompt,send}))throw Error('Propuesta cancelada antes de generar.');
+    await job.session?.ready();
     let bg;
     if(useGemini()){
       bg=await geminiImage({prompt,images:send.map(x=>x.img),w,h,quality});
@@ -126,9 +127,10 @@ const direccion = (() => {
     }
     const finish=!theme&&o.finish==='Automático'&&typeof plan.acabado==='string'?plan.acabado:o.finish;
     const data={theme,bands,fontEffect:o.finish,finish,bg,assets,lines,layout,plan,brief,sources,w,h,font:o.font,layered};
+    await job.session?.ready();
     if(!layered)return campana.review({url:bg,data},o,job.number);
     const preview=new fabric.StaticCanvas(null,{width:w,height:h,renderOnAddRemove:false});
-    try{preview.add(...await objects(data));return campana.review({url:preview.toDataURL(),data},o,job.number)}
+    try{preview.add(...await objects(data));const url=preview.toDataURL();await histAdd(url,{label:"Diseño con capas · Vista previa",prompt});await job.session?.ready();return campana.review({url,data},o,job.number)}
     finally{preview.dispose()}
   }
   function layoutFor(plan,w,h,n,t,logo){

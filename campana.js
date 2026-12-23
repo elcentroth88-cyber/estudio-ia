@@ -2,8 +2,8 @@
 const campana=(()=>{
   let queue=Promise.resolve();
   const reports=[];
-  function authorize({model,size,quality,prompt,send,number}){
-    const task=queue.then(()=>new Promise(resolve=>{
+  function authorize({session,model,size,quality,prompt,send,number}){
+    const task=queue.then(()=>session?.ready()).then(()=>new Promise(resolve=>{
       const dlg=document.createElement('dialog');
       dlg.style.cssText='width:min(720px,92vw);max-height:90vh;overflow:auto;padding:22px;z-index:2147483647;pointer-events:auto';
       dlg.innerHTML=`<h3>Revisa la propuesta antes de pagar</h3><p></p>
