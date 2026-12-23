@@ -99,7 +99,7 @@
  const get=id=>document.getElementById(id);
  const dlg=document.createElement('dialog');
  dlg.id='clientAI';
- dlg.innerHTML=`<div class="dh"><h2>Estudio IA</h2><button aria-label="Cerrar" type="button">✕</button></div>
+ dlg.innerHTML=`<div class="dh"><h2>DISEÑO MR</h2><button aria-label="Cerrar" type="button">✕</button></div>
  <div class="db"><label>Cliente del diseño<select id="clientPick"></select></label>
  <div class="clientActions"><button id="clientManage">Mis clientes</button><button id="clientImport">Importar clientes</button></div>
  <p id="clientNote" role="status"></p><div id="clientTools"></div></div>`;
@@ -136,7 +136,7 @@
    select.replaceChildren(new Option('Sin cliente',''));
    for(const b of list)select.add(new Option(b.name,b.id));
    select.value=list.some(b=>b.id===preferred)?preferred:'';
-   note.textContent=list.length?list.length+' clientes en este dispositivo. Elige uno para Diseño completo.':'Importa un respaldo JSON de Diseño Centro o crea tu primer cliente.';
+   note.textContent=list.length?list.length+' clientes en este dispositivo. Elige uno para Diseño completo.':'Importa un respaldo JSON de DISEÑO MR o crea tu primer cliente.';
  }
  function apply(){
    const target=get('genClient');
@@ -164,7 +164,7 @@
      const data=JSON.parse(await file.text());
      const source=data.app==='diseno-centro'?data.idb?.kv?.find(x=>x.k==='brands')?.v:
        data.app==='estudio-ia-clientes'?data.clientes:null;
-     if(!Array.isArray(source)||!source.length)throw Error('Selecciona un respaldo de Diseño Centro con clientes o un archivo de clientes JSON.');
+     if(!Array.isArray(source)||!source.length)throw Error('Selecciona un respaldo de DISEÑO MR con clientes o un archivo de clientes JSON.');
      const incoming=source.map(clean);
      const collect=list=>{
        const ids=new Set(list.map(x=>x.id)),names=new Set(list.map(x=>str(x.name).toLowerCase()));

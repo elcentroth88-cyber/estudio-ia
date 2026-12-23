@@ -2,10 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Estudio IA</title>
+<title>DISEÑO MR</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Estudio IA">
+<meta name="apple-mobile-web-app-title" content="DISEÑO MR">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#171a21">
@@ -29166,7 +29166,7 @@ function saveProjectFile(){download(new Blob([JSON.stringify(project())],{type:'
 $('#bSaveProj').onclick=saveProjectFile;
 $('#bOpen').onclick=()=>{$('#fileOpen').value='';$('#fileOpen').click();};
 $('#fileOpen').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(/\.psd$/i.test(f.name))return importPSD(f);if(f.type.startsWith('image/'))return addImageFromURL(await fileToDataURL(f),f.name.replace(/\.[^.]+$/,''));openProjectFile(f);};
-async function openProjectFile(f){try{chatReset();const p=JSON.parse(await f.text());if(p.app!=='estudio-ia')throw new Error('Este archivo no es un proyecto de Estudio IA');loadProject(p,()=>{undoStack=[];pushHistory();});}catch(err){alertErr(err)}}
+async function openProjectFile(f){try{chatReset();const p=JSON.parse(await f.text());if(p.app!=='estudio-ia')throw new Error('Este archivo no es un proyecto de DISEÑO MR');loadProject(p,()=>{undoStack=[];pushHistory();});}catch(err){alertErr(err)}}
 
 /* ---------- plantillas ---------- */
 
@@ -29554,7 +29554,7 @@ function refineCutoutData(d,w,h){const n=w*h,lo=90,hi=170,m=new Uint8Array(n);fo
 async function freeRemoveBg(){const img=selImage();if(!img)return;
   /* cuadritos dibujados por la IA: se quitan al instante, sin descargar nada */
   try{const el0=img._originalElement||img.getElement(),c0=elToCanvas(el0,el0.naturalWidth||el0.width,el0.naturalHeight||el0.height),f0=fondoFalso.stripCanvas(c0,{soloCuadros:true,sombra:true});if(f0&&f0.k==='cuadros'){await replaceImageSrc(img,c0.toDataURL('image/png'),'keep');histLabel='Quitar cuadritos';pushHistory();renderLayers();return toast('Cuadritos quitados ✅ Ahora sí es transparente.',6000);}}catch(e){console.warn('cuadritos',e);}
-  if(location.protocol==='file:'){alert('Quitar fondo gratis funciona en la app instalada (la del ícono Diseño Centro), no en el archivo del Escritorio.\n\nÁbrela desde elcentroth88-cyber.github.io/estudio-ia');return;}busy('Quitando el fondo gratis en tu PC… (la primera vez descarga el modelo, 1 a 2 minutos)');
+  if(location.protocol==='file:'){alert('Quitar fondo gratis funciona en la app instalada (la del ícono DISEÑO MR), no en el archivo del Escritorio.\n\nÁbrela desde elcentroth88-cyber.github.io/estudio-ia');return;}busy('Quitando el fondo gratis en tu PC… (la primera vez descarga el modelo, 1 a 2 minutos)');
   try{const el=img._originalElement||img.getElement();const [iw,ih]=[el.naturalWidth||el.width,el.naturalHeight||el.height];const src=elToCanvas(el,iw,ih);const d=await autoMatte(src);
     const x=src.getContext('2d');const id=x.getImageData(0,0,iw,ih);for(let i=0;i<iw*ih;i++)id.data[i*4+3]=Math.min(id.data[i*4+3],d[i*4+3]);pcProg('Afinando bordes…');refineCutoutData(id.data,iw,ih);x.putImageData(id,0,0);
     await replaceImageSrc(img,src.toDataURL('image/png'),'keep');histLabel='Quitar fondo';pushHistory();renderLayers();busy();toast('Fondo quitado gratis ✅ (transparencia real). Si faltó o sobró algo, usa ✂ Recortar persona → pinceles.',7000);
@@ -29590,7 +29590,7 @@ async function openDesigns(){let list=[];try{list=await idb.designs()||[];}catch
 
 /* ---------- mejorar resolución gratis ---------- */
 let upMod=null;
-async function freeUpscale(){const img=selImage();if(!img)return;if(location.protocol==='file:'){alert('Mejorar resolución gratis funciona en la app instalada (Diseño Centro), no en el archivo del Escritorio.');return;}
+async function freeUpscale(){const img=selImage();if(!img)return;if(location.protocol==='file:'){alert('Mejorar resolución gratis funciona en la app instalada (DISEÑO MR), no en el archivo del Escritorio.');return;}
   const el=img._originalElement||img.getElement();const iw=el.naturalWidth||el.width,ih=el.naturalHeight||el.height,mx=Math.max(iw,ih);
   if(mx>2000)return toast('Esta foto ya tiene buena resolución ('+iw+'×'+ih+').',5000);
   const sc=mx<=700?4:2;busy(`Mejorando resolución ×${sc}… (la primera vez carga el modelo)`);
@@ -30557,7 +30557,7 @@ async function exportBackup(){busy('Preparando respaldo…');
     toast('💽 Respaldo guardado: '+data.idb.tpl.length+' plantillas, '+data.idb.designs.length+' diseños. Guárdalo en un lugar seguro (nube o USB). Tu API key NO se incluye.',9000);
   }catch(e){alertErr(e);}}
 async function importBackup(file){
-  try{const j=JSON.parse(await file.text());if(!j||j.app!=='diseno-centro'||!j.idb)throw new Error('Este archivo no es un respaldo de Diseño Centro.');
+  try{const j=JSON.parse(await file.text());if(!j||j.app!=='diseno-centro'||!j.idb)throw new Error('Este archivo no es un respaldo de DISEÑO MR.');
     const nt=(j.idb.tpl||[]).length,nd=(j.idb.designs||[]).length;
     if(!confirm('Respaldo del '+(j.fecha||'').slice(0,10)+':\n• '+nt+' plantillas\n• '+nd+' diseños\n\nSe MEZCLAN con lo que ya tienes (lo que tenga el mismo id se reemplaza, nada se borra). ¿Continuar?'))return;
     busy('Restaurando…');
@@ -32185,8 +32185,8 @@ $('#serZip').onclick=async()=>{if(!serie.zip)return;busy('Armando ZIP…');try{d
   function showLaunchMode(){
     const app=installed.matches||navigator.standalone===true;
     mode.hidden=!app&&!/iPhone|iPad|iPod/.test(navigator.userAgent);
-    mode.textContent=app?'Estudio IA está abierta como aplicación independiente.':
-      'Para abrir sin barras del navegador, usa Safari → Compartir → Agregar a pantalla de inicio. Si aparece «Abrir como app web», actívalo. Después abre Estudio IA desde su icono.';
+    mode.textContent=app?'DISEÑO MR está abierta como aplicación independiente.':
+      'Para abrir sin barras del navegador, usa Safari → Compartir → Agregar a pantalla de inicio. Si aparece «Abrir como app web», actívalo. Después abre DISEÑO MR desde su icono.';
   }
   installed.addEventListener?.('change',showLaunchMode);
   showLaunchMode();
