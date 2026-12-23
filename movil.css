@@ -287,3 +287,7 @@ body.mob.phoneReady #mobSel button[data-ms=del]{position:sticky;right:-3px;z-ind
 body.mob.phoneReady #mobSel button[data-ms=del]:active{background:#8f1414;color:#fff}
 #u2Ctx button.u2del{position:sticky;right:0;background:#c81e1e;color:#fff;box-shadow:-6px 0 8px #15171b}
 #u2Ctx button.u2del:hover{background:#a81616}
+/* Sincronizar */
+#dlgSync{width:min(500px,94vw)}#dlgSync .db{max-height:min(76dvh,720px);overflow:auto}#dlgSync :is(p,li){font-size:14px;line-height:1.45}#dlgSync p{margin:0 0 12px}#dlgSync ol{margin:0 0 14px;padding-left:22px}#dlgSync li{margin:0 0 8px}#dlgSync a{color:#ffd343;display:inline-block;padding:4px 0;font-weight:600}
+#dlgSync input{width:100%;box-sizing:border-box;min-height:46px;font-size:16px}#dlgSync label{display:block;margin:0 0 12px}#dlgSync .db button{display:block;width:100%;min-height:48px;margin:0 0 10px;font-size:15px}
+#syMsg{overflow-wrap:anywhere}#syMsg:empty{display:none}#syMsg.bad{color:#ffb4a8}#syTrash{margin:0 0 12px}#syTrash summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px}#syTrash>div>div{display:flex;gap:10px;align-items:center;margin:0 0 6px;font-size:13px}#syTrash>div span{flex:1;overflow-wrap:anywhere}#dlgSync #syTrash button{width:auto;min-height:44px;margin:0;padding:0 12px}

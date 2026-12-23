@@ -2,7 +2,7 @@
 (()=>{
  const get=id=>document.getElementById(id),tools=get('tools'),grid=get('mobMoreGrid');if(!tools||!grid)return;
  const TOOLS=['tText','tFonts','tImg','tShapes','tStickers','tTitles','tCut','aBg','tFix','tCollage','tBrand'];
- const MENU=['bNew','bDesigns','bSave','bTpl','bResize','bBank','bWeek','bBackup','bSettings','_pages'];
+ const MENU=['bNew','bDesigns','bSave','bTpl','bResize','bBank','bWeek','bSync','bBackup','bSettings','_pages'];
  const all=[[tools,TOOLS,'toolsAll','id',()=>[...tools.querySelectorAll(':scope>button[id^=t],:scope>button[id^=a]')]],[grid,MENU,'menuAll','mm',()=>[...grid.querySelectorAll('[data-mm]')]]];
  const use=()=>store.get('toolUse',{})||{},idOf=b=>b.dataset.mm||b.id,paints=[];
  for(const [box,core,key,,list] of all){

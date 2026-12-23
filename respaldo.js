@@ -32,7 +32,7 @@
  const note=document.createElement('aside');note.id='rsNote';note.hidden=true;note.setAttribute('aria-label','Aviso de respaldo');
  note.innerHTML='<p></p><div><button type="button" class="pri">💽 Guardar respaldo</button><button type="button">Mañana</button></div>';document.body.append(note);
  note.querySelectorAll('button')[0].onclick=open;note.querySelectorAll('button')[1].onclick=()=>{store.set('backupLater',Date.now()+DAY);note.hidden=true};
- async function check(){try{const last=Math.max(store.get('lastBackup',0)||0,window.dcNative?store.get('lastAutoBackup',0)||0:0);if(Date.now()-last<7*DAY||Date.now()<(store.get('backupLater',0)||0))return;
+ async function check(){try{if(window.mrSync&&mrSync.recent())return;const last=Math.max(store.get('lastBackup',0)||0,window.dcNative?store.get('lastAutoBackup',0)||0:0);if(Date.now()-last<7*DAY||Date.now()<(store.get('backupLater',0)||0))return;
    if(document.querySelector('dialog[open]')||canvas.getActiveObject()||get('busy').classList.contains('show'))return void setTimeout(check,30000);
    const n=((await idb.designs())||[]).length+((await idb.tpls())||[]).length+((await idb.get('platBank'))||[]).length+((await idb.get('brands'))||[]).filter(b=>b.id!=='mr-pastorcito').length;if(!n)return;
    note.querySelector('p').textContent=(last?'Hace más de una semana que no guardas un respaldo.':'Aún no tienes respaldo.')+' Tus clientes y diseños viven solo en este equipo.';note.hidden=false}catch(e){}}
