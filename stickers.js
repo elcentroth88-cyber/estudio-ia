@@ -51,7 +51,8 @@ const lum = c => [1, 3, 5].reduce((s, k, i) => s + [.2126, .7152, .0722][i] * Ma
 const inkOn = c => lum(c) > .36 ? '#111111' : '#ffffff';
 /* [ícono, nombre, texto inicial, ejemplo]. Sin texto inicial = dato del negocio: se pide, no se inventa. */
 const TAGS = {
-  'De tendencia': [['moped', '', 'Envío a domicilio', '', 'cut'], ['map-marker', '', 'Estamos aquí', '', 'card'], ['clock', '', 'Abierto ahora', '', 'neon'], ['phone-in-talk', '', '¡Pide ya!', '', 'cut'], ['whatsapp', '', 'Haz tu pedido', '', 'card'], ['fire', '', 'Lo más pedido', '', 'neon'], ['star', '', 'Recomendado', '', 'ribbon', '#ffc400'], ['new-box', '', '¡Ya abrimos!', '', 'cut'], ['directions', '', 'Encuéntranos', '', 'ribbon'], ['sale', '', 'Solo por hoy', '', 'ribbon'], ['heart', '', 'Hecho con amor', '', 'cut'], ['gesture-tap', '', 'Link en mi perfil', '', 'neon', '#d6249f'], ['account-group', '', 'Etiqueta a tu amigo', '', 'card', '#7b2cbf'], ['bell', '', 'Activa la campanita', '', 'cut']],
+  'Elegantes': [['crown', '', 'Calidad premium', '', 'gold'], ['diamond-stone', '', 'Exclusivo', '', 'seal'], ['calendar', '', 'Reservaciones', '', 'gold'], ['creation', '', 'Gran apertura', '', 'script'], ['star', '', 'Selección especial', '', 'fine', '#8a6a1f'], ['heart', '', 'Gracias por tu preferencia', '', 'script'], ['clock', '', 'Solo con cita', '', 'fine', '#1a1a1a'], ['gift', '', 'Detalles únicos', '', 'seal', '#6d1226'], ['whatsapp', '', 'Atención por WhatsApp', '', 'gold'], ['map-marker', '', 'Te esperamos', '', 'script']],
+  'De tendencia': [['moped', '', 'Envío a domicilio', '', 'cut'], ['map-marker', '', 'Estamos aquí', '', 'card'], ['clock', '', 'Abierto ahora', '', 'neon'], ['phone-in-talk', '', '¡Pide ya!', '', 'cut'], ['whatsapp', '', 'Haz tu pedido', '', 'card'], ['fire', '', 'Lo más pedido', '', 'neon'], ['star', '', 'Recomendado', '', 'ribbon', '#ffc400'], ['new-box', '', '¡Ya abrimos!', '', 'cut'], ['directions', '', 'Encuéntranos', '', 'ribbon'], ['sale', '', 'Solo por hoy', '', 'ribbon'], ['heart', '', 'Hecho con amor', '', 'cut'], ['gesture-tap', '', 'Link en mi perfil', '', 'neon', '#d6249f'], ['account-group', '', 'Etiqueta a tu amigo', '', 'card', '#7b2cbf'], ['bell', '', 'Activa la campanita', '', 'cut'], ['sale', '', '¡Ofertón!', '', 'retro', '#ffc400'], ['instagram', '', 'Síguenos', '', 'grad'], ['video', '', 'Mira el video', '', 'glass'], ['new-box', '', 'Lo más nuevo', '', 'grad', '#7b2cbf'], ['thumb-up', '', '100% recomendado', '', 'retro', '#0b57d0'], ['cart', '', 'Compra en línea', '', 'glass']],
   'Horarios': [['clock', 'Lunes a viernes', 'Lunes a viernes\n'], ['clock', 'Sábado y domingo', 'Sábado y domingo\n'], ['calendar', 'Todos los días', 'Todos los días\n'], ['clock', '', 'Abierto 24 horas'], ['calendar', '', 'Abierto en días festivos'], ['bell', '', 'Cerrado por descanso'], ['clock', 'Hora feliz', 'Hora feliz\n']],
   'Envío y ubicación': [['moped', 'Envíos al', 'Envíos al\n', '238 000 0000'], ['truck-delivery', '', 'Envío gratis'], ['home-map-marker', '', 'Entregas a domicilio'], ['map-marker-radius', '', 'Cubrimos tu zona'], ['clock', '', 'Entrega rápida'], ['food-takeout-box', '', 'Pide y recoge'], ['googlemaps', '', 'Búscanos en Google Maps'], ['waze', '', 'Llega con Waze'], ['storefront', '', 'Visita nuestras sucursales'], ['parking', '', 'Estacionamiento gratis']],
   'Datos del negocio': [['whatsapp', 'WhatsApp', '', '238 000 0000'], ['phone', 'Teléfono', '', '238 000 0000'], ['map-marker', 'Dirección', '', 'Calle, número, colonia'], ['clock', 'Horario', '', 'Lunes a domingo 1 p. m. a 11 p. m.'], ['facebook', 'Facebook', '', '/TuNegocio'], ['instagram', 'Instagram', '', '@tunegocio'], ['tiktok', 'TikTok', '', '@tunegocio'], ['messenger', 'Messenger', '', '/TuNegocio'], ['youtube', 'YouTube', '', '@tunegocio'], ['telegram', 'Telegram', '', '@tunegocio'], ['email', 'Correo', '', 'hola@tunegocio.com'], ['web', 'Página web', '', 'www.tunegocio.com']],
@@ -59,7 +60,24 @@ const TAGS = {
   'Servicios': [['shopping', '', 'Para llevar'], ['silverware-fork-knife', '', 'Para comer aquí'], ['credit-card', '', 'Aceptamos tarjetas'], ['bank-transfer', '', 'Aceptamos transferencias'], ['cash', '', 'Pago en efectivo'], ['wifi', '', 'Wifi gratis'], ['baby-carriage', '', 'Área infantil'], ['paw', '', 'Mascotas bienvenidas'], ['account-group', '', 'Eventos y grupos'], ['receipt-text', '', 'Facturamos'], ['storefront', '', 'Abierto'], ['ubereats', '', 'Pide en Uber Eats']],
   'Promociones': [['sale', '', '¡2x1!'], ['tag', '', 'Oferta especial'], ['fire', '', 'Promoción del día'], ['new-box', '', 'Nuevo'], ['gift', '', 'Gratis en tu compra'], ['ticket-percent', '', 'Cupón'], ['star', '', 'El favorito'], ['check-decagram', '', 'Calidad garantizada']]
 };
-const LOOKS = [['pill', 'Píldora'], ['plate', 'Placa'], ['white', 'Blanco'], ['line', 'Contorno'], ['free', 'Sin fondo'], ['cut', 'Calcomanía'], ['neon', 'Neón'], ['ribbon', 'Listón'], ['card', 'Tarjeta']];
+const LOOKS = {
+  'Clásicos': [['pill', 'Píldora'], ['plate', 'Placa'], ['white', 'Blanco'], ['line', 'Contorno'], ['free', 'Sin fondo']],
+  'Elegantes': [['gold', 'Negro y oro'], ['fine', 'Marfil fino'], ['seal', 'Sello'], ['script', 'Manuscrito']],
+  'De tendencia': [['cut', 'Calcomanía'], ['neon', 'Neón'], ['ribbon', 'Listón'], ['card', 'Tarjeta'], ['retro', 'Retro pop'], ['grad', 'Degradado'], ['glass', 'Cristal']]
+};
+const LOOK_FONT = { gold: ['Cinzel', '800'], fine: ['Playfair Display', '700'], seal: ['Cinzel', '800'], script: ['Great Vibes', '400'], retro: ['Archivo Black', '400'] };
+/* giros: aparecen en el filtro «Ver» */
+const TRADES = {
+  'Restaurantes y comida': [['silverware-fork-knife', '', 'Menú del día', '', 'retro'], ['fire', '', 'Recién hecho', '', 'cut'], ['chili-hot', '', 'Picosito', '', 'neon'], ['glass-wine', '', 'Vinos y cocteles', '', 'gold'], ['cake-variant', '', 'Pasteles sobre pedido', '', 'fine'], ['coffee', '', 'Desayunos', '', 'retro', '#e67700'], ['guitar-acoustic', '', 'Música en vivo', '', 'neon', '#e67700']],
+  'Belleza y spa': [['calendar', '', 'Agenda tu cita', '', 'fine', '#a83f6f'], ['content-cut', '', 'Corte y peinado', '', 'gold'], ['lipstick', '', 'Maquillaje profesional', '', 'script', '#a83f6f'], ['spa', '', 'Consiéntete', '', 'seal', '#3c6e57'], ['face-woman-shimmer', '', 'Facial y cuidado', '', 'fine', '#a83f6f'], ['hair-dryer', '', 'Tinte y mechas', '', 'grad', '#7b2cbf']],
+  'Ropa, joyas y regalos': [['hanger', '', 'Nueva colección', '', 'gold'], ['diamond-stone', '', 'Edición limitada', '', 'seal'], ['ring', '', 'Joyería fina', '', 'script'], ['shoe-heel', '', 'Últimas tallas', '', 'retro'], ['sale', '', 'Fin de temporada', '', 'grad'], ['gift', '', 'Envoltura de regalo', '', 'fine', '#8a1c14'], ['hand-heart', '', 'Hecho a mano', '', 'seal', '#6b4226']],
+  'Fiestas y eventos': [['glass-flute', '', 'Estás invitado', '', 'script'], ['calendar', '', 'Aparta la fecha', '', 'gold'], ['crown', '', 'Mis XV años', '', 'script', '#a83f6f'], ['ring', '', 'Nuestra boda', '', 'script'], ['balloon', '', '¡Vamos a festejar!', '', 'retro', '#7b2cbf'], ['music', '', 'DJ y sonido', '', 'neon'], ['pine-tree', '', 'Felices fiestas', '', 'gold'], ['ticket-percent', '', 'Boletos a la venta', '', 'grad']],
+  'Salud': [['stethoscope', '', 'Consulta con cita', '', 'fine', '#0b57d0'], ['tooth', '', 'Limpieza dental', '', 'card'], ['heart-pulse', '', 'Cuida tu salud', '', 'cut'], ['pill', '', 'Farmacia', '', 'plate'], ['glasses', '', 'Examen de la vista', '', 'fine', '#0b57d0'], ['paw', '', 'Veterinaria', '', 'card']],
+  'Casas y hospedaje': [['home', '', 'Se vende', '', 'cut', '#e10600'], ['key-variant', '', 'Se renta', '', 'cut', '#0b57d0'], ['home-city', '', 'Departamentos', '', 'gold'], ['handshake', '', 'Asesoría personalizada', '', 'fine', '#0b57d0'], ['bed', '', 'Reserva tu habitación', '', 'glass']],
+  'Autos, hogar y reparaciones': [['car-wrench', '', 'Taller mecánico', '', 'plate'], ['oil', '', 'Cambio de aceite', '', 'cut', '#111111'], ['car-wash', '', 'Lavado de autos', '', 'grad', '#0b57d0'], ['lightning-bolt', '', 'Electricista', '', 'retro', '#ffc400'], ['water-pump', '', 'Plomería', '', 'plate'], ['format-paint', '', 'Pintura e impermeabilizante', '', 'ribbon'], ['cellphone-cog', '', 'Reparación de celulares', '', 'card'], ['tools', '', 'Presupuesto sin costo', '', 'cut', '#0b57d0']],
+  'Cursos y profesionistas': [['school', '', 'Inscripciones abiertas', '', 'cut', '#0b57d0'], ['book-open-variant', '', 'Cupo limitado', '', 'ribbon'], ['laptop', '', 'Clases en línea', '', 'grad', '#0b57d0'], ['scale-balance', '', 'Asesoría legal', '', 'gold'], ['account-tie', '', 'Atención profesional', '', 'fine', '#0b2a55'], ['certificate', '', 'Con certificado', '', 'seal']],
+  'Gimnasio y deporte': [['dumbbell', '', 'Entrena hoy', '', 'neon', '#e67700'], ['run', '', 'Ponte en forma', '', 'retro'], ['yoga', '', 'Clases de yoga', '', 'glass'], ['soccer', '', '¡Hoy hay partido!', '', 'cut', '#14a44d'], ['trophy', '', 'Gran torneo', '', 'gold']]
+};
 function wrap(s, max = 34) {
   const out = []; for (const row of String(s).split('\n')) { const w = row.trim().split(/\s+/).filter(Boolean); if (!w.length) continue;
     if (row.trim().length <= max) { out.push(w.join(' ')); continue; }
@@ -72,7 +90,53 @@ function buildCard(v, d, c) { /* ícono arriba y texto al centro */
   p.set({ scaleX: k, scaleY: k, originX: 'center', originY: 'center', left: w / 2, top: 74 }); t.set({ left: w / 2, top: 138 });
   return [new fabric.Rect({ left: 0, top: 0, width: w, height: h, rx: 30, ry: 30, fill: c, name: 'Fondo' }), new fabric.Circle({ radius: 50, left: w / 2, top: 74, originX: 'center', originY: 'center', fill: '#ffffff', name: 'Círculo' }), p, t];
 }
+const GOLD = (w, h) => new fabric.Gradient({ type: 'linear', coords: { x1: 0, y1: 0, x2: w, y2: h }, colorStops: [{ offset: 0, color: '#b8862d' }, { offset: .3, color: '#fff0b8' }, { offset: .55, color: '#d9a83f' }, { offset: .8, color: '#fbe7a1' }, { offset: 1, color: '#a87420' }] });
+const icon = (d, size, fill, x, y) => { const p = new fabric.Path(d.p, { fill, name: 'Ícono' }), k = size / Math.max(p.width, p.height, 18); return p.set({ scaleX: k, scaleY: k, originX: 'center', originY: 'center', left: x, top: y }); };
+const shade = (c, f) => '#' + [1, 3, 5].map(k => { const n = parseInt(c.slice(k, k + 2), 16); return Math.round(f < 0 ? n * (1 + f) : n + (255 - n) * f).toString(16).padStart(2, '0'); }).join('');
+const lookText = (v, size, max, o) => { const [f, w] = LOOK_FONT[v.s] || ['Poppins', '700']; return new fabric.Text(wrap(v.t, max), { fontFamily: f, fontWeight: w, fontSize: size, lineHeight: 1.1, name: 'Texto', ...o }); };
+/* estilos elegantes y de tendencia con composición propia */
+const FANCY = {
+  gold(v, d) {
+    const t = lookText(v, 36, 30, { originY: 'center' }), w = 116 + t.width + 48, h = Math.max(104, t.height + 52), G = () => GOLD(w, h);
+    t.set({ left: 112, top: h / 2, fill: GOLD(t.width, t.height) });
+    return [new fabric.Rect({ left: 0, top: 0, width: w, height: h, rx: 10, ry: 10, fill: '#0e0c0a', stroke: G(), strokeWidth: 5, name: 'Fondo' }), new fabric.Rect({ left: 11, top: 11, width: w - 17, height: h - 17, rx: 5, ry: 5, fill: 'rgba(0,0,0,0)', stroke: '#d9a83f', strokeWidth: 1.5, name: 'Filo' }), icon(d, 54, v.c ? v.c : '#e8c15c', 62, h / 2), t];
+  },
+  fine(v, d, c) {
+    const ink = lum(c) > .36 ? shade(c, -.55) : c, t = lookText(v, 40, 30, { fill: ink, originY: 'center' }), w = 122 + t.width + 46, h = Math.max(104, t.height + 48); t.set({ left: 122, top: h / 2 });
+    return [new fabric.Rect({ left: 0, top: 0, width: w, height: h, fill: '#fbf6ea', stroke: ink, strokeWidth: 2.5, name: 'Fondo' }), new fabric.Rect({ left: 9, top: 9, width: w - 16, height: h - 16, fill: 'rgba(0,0,0,0)', stroke: ink, strokeWidth: 1, name: 'Filo' }), icon(d, 50, ink, 60, h / 2), new fabric.Rect({ left: 98, top: h * .25, width: 1.5, height: h * .5, fill: ink, opacity: .6, name: 'Línea' }), t];
+  },
+  seal(v, d) {
+    const t = lookText(v, 34, 13, { textAlign: 'center', originX: 'center' }), R = Math.max(130, Math.hypot(t.width / 2, t.height / 2 + 26) + 34), body = v.c || '#14110d', n = 40, pts = [];
+    for (let k = 0; k < n * 2; k++) { const a = Math.PI * k / n, q = k % 2 ? R : R * 1.06; pts.push({ x: R * 1.06 + Math.cos(a) * q, y: R * 1.06 + Math.sin(a) * q }); }
+    const m = R * 1.06, ring = (r, w) => new fabric.Circle({ radius: r, left: m, top: m, originX: 'center', originY: 'center', fill: 'rgba(0,0,0,0)', stroke: '#e3b94f', strokeWidth: w, name: 'Anillo' });
+    const total = 58 + 16 + t.height, top = m - total / 2 - 6; t.set({ left: m, top: top + 74, fill: GOLD(t.width, t.height) });
+    return [new fabric.Polygon(pts, { fill: GOLD(m * 2, m * 2), name: 'Orilla' }), new fabric.Circle({ radius: R * .95, left: m, top: m, originX: 'center', originY: 'center', fill: body, name: 'Fondo' }), ring(R * .89, 2), icon(d, 56, '#f0d078', m, top + 29), t];
+  },
+  script(v, d) {
+    const dark = v.dark, t = lookText(v, 84, 20, { textAlign: 'center', originX: 'center', lineHeight: .95 }), w = Math.max(280, t.width + 30), h = 74 + t.height, x = w / 2, fill = v.c || '';
+    t.set({ left: x, top: 66, fill: fill ? shade(fill, dark ? 0 : .72) : GOLD(t.width, t.height), shadow: new fabric.Shadow({ color: dark ? 'rgba(255,255,255,.5)' : 'rgba(0,0,0,.7)', blur: 7, offsetY: 3 }) });
+    const col = fill ? shade(fill, dark ? 0 : .72) : '#e8c15c', bar = left => new fabric.Rect({ left, top: 32, width: x - 48, height: 2.5, fill: col, name: 'Línea' });
+    return [bar(0), icon(d, 46, col, x, 33), bar(x + 48), t];
+  },
+  retro(v, d, c) {
+    const ink = inkOn(c), t = lookText(v, 40, 28, { fill: ink, originY: 'center' }), w = 108 + t.width + 38, h = Math.max(98, t.height + 44); t.set({ left: 104, top: h / 2 }); const box = (x, fill) => new fabric.Rect({ left: x, top: x, width: w, height: h, rx: 14, ry: 14, fill, stroke: '#111111', strokeWidth: 6, name: x ? 'Sombra' : 'Fondo' });
+    return [box(13, '#111111'), box(0, c), icon(d, 58, ink, 57, h / 2 + 2), t];
+  },
+  grad(v, d, c) {
+    const t = lookText(v, 40, 34, { fill: '#ffffff', originY: 'center', shadow: new fabric.Shadow({ color: 'rgba(0,0,0,.35)', blur: 6, offsetY: 2 }) }), w = 112 + t.width + 46, h = Math.max(100, t.height + 46), base = lum(c) > .3 ? shade(c, -.25) : c, hsl = new fabric.Color(base).toHsl().match(/[\d.]+/g).map(Number); t.set({ left: 110, top: h / 2 });
+    const end = k => '#' + new fabric.Color(`hsl(${(hsl[0] + k + 360) % 360},${Math.max(70, hsl[1])}%,${Math.min(48, Math.max(36, hsl[2]))}%)`).toHex();
+    const r = t.text.includes('\n') ? 32 : h / 2, f = new fabric.Gradient({ type: 'linear', coords: { x1: 0, y1: 0, x2: w, y2: h }, colorStops: v.i === 'instagram' && !v.c ? [{ offset: 0, color: '#6a31c9' }, { offset: .5, color: '#d6249f' }, { offset: 1, color: '#f26b1d' }] : [{ offset: 0, color: end(-28) }, { offset: 1, color: end(32) }] });
+    return [new fabric.Rect({ left: 0, top: 0, width: w, height: h, rx: r, ry: r, fill: f, name: 'Fondo', shadow: new fabric.Shadow({ color: 'rgba(0,0,0,.35)', blur: 16, offsetY: 7 }) }), icon(d, 56, '#ffffff', 60, h / 2), t];
+  },
+  glass(v, d) {
+    const ink = v.dark ? '#111111' : '#ffffff', t = lookText(v, 40, 34, { fill: ink, originY: 'center', shadow: new fabric.Shadow({ color: v.dark ? 'rgba(255,255,255,.4)' : 'rgba(0,0,0,.6)', blur: 7, offsetY: 1 }) }), w = 116 + t.width + 46, h = Math.max(100, t.height + 46); t.set({ left: 114, top: h / 2 });
+    const f = new fabric.Gradient({ type: 'linear', coords: { x1: 0, y1: 0, x2: 0, y2: h }, colorStops: [{ offset: 0, color: 'rgba(255,255,255,.42)' }, { offset: 1, color: 'rgba(255,255,255,.14)' }] });
+    return [new fabric.Rect({ left: 0, top: 0, width: w, height: h, rx: 30, ry: 30, fill: v.c ? v.c : 'rgba(20,24,34,.45)', opacity: v.c ? .55 : 1, name: 'Cristal' }), new fabric.Rect({ left: 0, top: 0, width: w, height: h, rx: 30, ry: 30, fill: f, stroke: 'rgba(255,255,255,.75)', strokeWidth: 2.5, name: 'Brillo' }), icon(d, 56, ink, 62, h / 2), t];
+  }
+};
+const finish = (parts, v) => { const g = new fabric.Group(parts, { name: 'Sticker · ' + String(v.t).replace(/\s+/g, ' ').slice(0, 30), objectCaching: false }); g.mrStk = { i: v.i, t: v.t, s: v.s || 'pill', c: v.c || '', dark: !!v.dark }; return g; };
 function buildTag(v) {
+  if (FANCY[v.s]) { const d = iconOf(v.i); return finish(FANCY[v.s](v, d, v.c || d.c), v); }
   const d = iconOf(v.i), c = v.c || d.c, look = v.s || 'pill', solid = ['pill', 'plate', 'cut', 'ribbon', 'card'].includes(look), neon = look === 'neon', glow = neon ? (lum(c) < .12 ? '#ff3d5a' : c) : c, ink = neon ? '#ffffff' : solid ? inkOn(c) : look === 'free' ? (v.dark ? '#111111' : '#ffffff') : '#1a1a1a';
   const t = new fabric.Text(wrap(v.t, v.i === 'clock' || v.i === 'calendar' ? 42 : 34), { fontFamily: 'Poppins', fontWeight: '700', fontSize: 40, lineHeight: 1.08, fill: ink, name: 'Texto' });
   const rows = t.text.split('\n').length, h = Math.max(100, t.height + 44), r = rows > 1 ? 32 : h / 2, cy = h / 2, parts = [];
@@ -91,19 +155,19 @@ function buildTag(v) {
   if (neon) t.set({ shadow: new fabric.Shadow({ color: glow, blur: 14 }) });
   if (look === 'free') t.set({ shadow: new fabric.Shadow({ color: v.dark ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.65)', blur: 8, offsetY: 2 }) });
   parts.push(t);
-  const g = new fabric.Group(look === 'card' ? buildCard(v, d, c) : parts, { name: 'Sticker · ' + String(v.t).replace(/\s+/g, ' ').slice(0, 30), objectCaching: false }); g.mrStk = { i: v.i, t: v.t, s: look, c: v.c || '', dark: !!v.dark }; return g;
+  return finish(look === 'card' ? buildCard(v, d, c) : parts, { ...v, s: look });
 }
-const fontReady = () => Promise.all([document.fonts.load('700 40px "Poppins"').catch(() => {})]);
+const fontReady = look => Promise.all([['Poppins', '700'], ...(look === '*' ? Object.values(LOOK_FONT) : LOOK_FONT[look] ? [LOOK_FONT[look]] : [])].map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`, 'Añ').catch(() => {})));
 let from = null;
 async function addTag(v) {
-  await fontReady(); const g = buildTag(v), old = from && canvas.getObjects().includes(from) ? from : null; from = null;
-  let s = Math.min(W * .62 / g.width, Math.min(W, H) * .095 / 100), at = null, c = { x: W / 2, y: H / 2 };
+  await fontReady(v.s); fabric.util.clearFabricFontCache(); const g = buildTag(v), old = from && canvas.getObjects().includes(from) ? from : null; from = null;
+  let s = Math.min(W * .62 / g.width, Math.min(W, H) * (v.s === 'seal' ? .3 / Math.max(g.width, 1) : v.s === 'script' ? .11 / 100 : .095 / 100)), at = null, c = { x: W / 2, y: H / 2 };
   if (old) { c = old.getCenterPoint(); at = canvas.getObjects().indexOf(old); s = Math.min(Math.abs(old.scaleX), W * .96 / g.width); g.set({ angle: old.angle, opacity: old.opacity }); }
   g.set({ scaleX: s, scaleY: s }); g.setPositionByOrigin(new fabric.Point(c.x, c.y), 'center', 'center'); g.setCoords();
   canvas.discardActiveObject(); if (old) { canvas.remove(old); canvas.insertAt(g, at); } else canvas.add(g);
   canvas.setActiveObject(g); canvas.requestRenderAll(); histLabel = 'Sticker'; pushHistory(); renderLayers(); renderProps(); return g;
 }
-function tagURL(v, w = 300) { const g = buildTag(v), m = v.s === 'neon' || v.s === 'cut' ? 16 : 2, k = Math.min(2, (w - m * 2) / g.width), c = new fabric.StaticCanvas(null, { width: Math.ceil(g.width * k) + m * 2, height: Math.ceil(g.height * k) + m * 2, enableRetinaScaling: false }); g.set({ scaleX: k, scaleY: k, left: m, top: m }); c.add(g); c.renderAll(); const u = c.toDataURL({ format: 'png' }); c.dispose(); return u; }
+function tagURL(v, w = 300) { const g = buildTag(v), m = ['neon', 'cut', 'grad'].includes(v.s) ? 16 : 2, k = Math.min(2, (w - m * 2) / g.width, 260 / g.height), c = new fabric.StaticCanvas(null, { width: Math.ceil(g.width * k) + m * 2, height: Math.ceil(g.height * k) + m * 2, enableRetinaScaling: false }); g.set({ scaleX: k, scaleY: k, left: m, top: m }); c.add(g); c.renderAll(); const u = c.toDataURL({ format: 'png' }); c.dispose(); return u; }
 function emojiURL(e, S = 320) { const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${Math.round(S * 0.82)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif`; x.fillText(e, S / 2, S * 0.54);
   /* recorta el espacio vacío */
   const d = x.getImageData(0, 0, S, S).data; let x0 = S, y0 = S, x1 = 0, y1 = 0; for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) if (d[(j * S + i) * 4 + 3] > 8) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
@@ -122,21 +186,21 @@ const css = `#dlgStk{width:min(860px,94vw)}#dlgStk .db{width:auto;max-width:100%
 #dlgStk .stRow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:8px;align-items:end}#dlgStk .stRow label{margin:0;min-width:0}
 #dlgStk :is(input:not([type=color]),select,textarea){width:100%;box-sizing:border-box;min-height:44px;font-size:16px}#dlgStk input[type=color]{width:52px;height:44px;padding:3px}
 #stkEdit .stPrev{min-height:110px;display:flex;align-items:center;justify-content:center;background:#6b7280;border-radius:12px;padding:12px;margin-bottom:12px}#stkEdit .stPrev img{max-width:100%;max-height:150px}
-#stkEdit textarea{min-height:76px}#stkEdit .looks{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}#stkEdit .looks button{min-height:42px;flex:1 1 auto}#stkEdit .looks button[aria-pressed=true]{background:#ffd34322;color:#ffd343;border-color:#ffd343}
+#stkEdit textarea{min-height:76px}#stkEdit .looks{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}#stkEdit .looks small{flex:0 0 100%;color:#c2c6cf;font-size:12px;margin-top:6px}#stkEdit .looks button{min-height:42px;flex:1 1 auto}#dlgStk .stTop{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#dlgStk .stTop label{margin:0;min-width:0}#stkEdit .looks button[aria-pressed=true]{background:#ffd34322;color:#ffd343;border-color:#ffd343}
 #stkEdit .cols{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 14px}#stkEdit .cols button{width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;border:2px solid #ffffff44}#stkEdit .cols button[data-c=""]{width:auto;border-radius:10px;padding:0 12px}#stkEdit .cols button[aria-pressed=true]{outline:3px solid #ffd343;outline-offset:2px}
 #stkEdit .go{display:grid;grid-template-columns:auto 1fr;gap:8px}#stkEdit .go button{min-height:48px}
 #dlgStk .eGrid{display:flex;flex-wrap:wrap;gap:4px}#dlgStk .eGrid button{font-size:28px;line-height:1;padding:6px 8px;background:none;border:1px solid transparent;font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}#dlgStk .eGrid button:hover{border-color:var(--line);background:#ffffff0d}`;
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 document.body.insertAdjacentHTML('beforeend', `<dialog id="dlgStk"><div class="dh"><h2>😀 Stickers</h2><button data-close aria-label="Cerrar">✕</button></div><div class="db">
   <div class="stTabs"><button data-st="tags">Con texto</button><button data-st="icons">Íconos</button><button data-st="emoji">Emojis</button></div>
-  <div data-pane="tags"><label id="stkCliRow">Datos de<select id="stkCli"></select></label><div id="stkTags"></div></div>
+  <div data-pane="tags"><div class="stTop"><label>Ver<select id="stkSee"></select></label><label id="stkCliRow">Datos de<select id="stkCli"></select></label></div><div id="stkTags"></div></div>
   <div data-pane="icons"><div class="stRow"><label>Buscar<input id="stkFind" type="search" placeholder="Ej. taco, moto, mapa"></label><label>Estilo<select id="stkStyle">${STY.map(s => `<option value="${s[0]}">${s[1]}</option>`).join('')}</select></label><label title="Los íconos de redes conservan su color">Color<input type="color" id="stkCol" value="#e10600"></label></div><div id="stkIcons"></div></div>
   <div data-pane="emoji">${Object.keys(EMO).map(c => `<div class="eCat">${c}</div><div class="eGrid">${EMO[c].split(' ').filter(Boolean).map(e => `<button data-emo="${e}">${e}</button>`).join('')}</div>`).join('')}</div>
   <div id="stkEdit" hidden><div class="stPrev"><img id="stkPrev" alt="Vista previa del sticker"></div>
     <label>Texto<textarea id="stkTxt" maxlength="160" rows="2"></textarea></label>
     <div class="muted" id="stkMsg" role="status" style="min-height:20px;margin:4px 0 8px"></div>
-    <div>Estilo</div><div class="looks">${LOOKS.map(l => `<button data-look="${l[0]}">${l[1]}</button>`).join('')}</div>
-    <div>Color</div><div class="cols" id="stkCols"></div>
+    <div>Estilo</div><div class="looks">${Object.entries(LOOKS).map(([g, l]) => `<small>${g}</small>` + l.map(x => `<button data-look="${x[0]}">${x[1]}</button>`).join('')).join('')}</div>
+    <div>Color</div><div class="cols" id="stkCols"></div><label id="stkDarkRow" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="stkDark" style="width:22px;min-height:22px;height:22px"> Mi flyer es de fondo claro</label>
     <div class="go"><button id="stkBack">← Regresar</button><button id="stkGo" class="pri">Agregar al diseño</button></div></div>
 </div></dialog>`);
 const dlg = document.getElementById('dlgStk'), $id = k => document.getElementById(k), safe = p => p.catch(e => typeof alertErr === 'function' ? alertErr(e) : console.error(e));
@@ -155,15 +219,20 @@ function clientTags(b) {
   const seen = new Set(); return out.filter(x => { const k = x[0] + x[2]; return !seen.has(k) && seen.add(k); });
 }
 async function drawTags() {
-  await fontReady(); const box = $id('stkTags'), sel = $id('stkCli'), list = typeof brands !== 'undefined' ? brands : [], keep = sel.value || (typeof store !== 'undefined' && store.get('genClient', '')) || '';
+  await fontReady('*'); fabric.util.clearFabricFontCache(); const box = $id('stkTags'), sel = $id('stkCli'), list = typeof brands !== 'undefined' ? brands : [], keep = sel.value || (typeof store !== 'undefined' && store.get('genClient', '')) || '';
   $id('stkCliRow').hidden = !list.length; sel.replaceChildren(new Option('Escribir los datos yo', '')); list.forEach(b => sel.add(new Option(b.name, b.id))); sel.value = list.some(b => b.id === keep) ? keep : list.length === 1 ? list[0].id : '';
   const b = list.find(x => x.id === sel.value), mine = b ? clientTags(b) : []; box.replaceChildren();
   const sec = (title, rows) => { const h = document.createElement('div'); h.className = 'eCat'; h.textContent = title; const g = document.createElement('div'); g.className = 'tGrid';
-    for (const [i, n, t, ph, s, c] of rows) { const x = document.createElement('button'), im = new Image(); im.src = tagURL({ i, t: (t || n).trim(), s, c }); im.alt = t || n; x.title = t || n; x.append(im); x.onclick = () => edit({ i, t: t || '', ph, n, s, c }); g.append(x); } box.append(h, g); };
-  if (mine.length) sec('Listos de ' + b.name, mine);
-  for (const k in TAGS) sec(mine.length && k === 'Datos del negocio' ? 'Otros datos y redes' : k, TAGS[k]);
+    for (const [i, n, t, ph, s, c] of rows) { const x = document.createElement('button'), im = new Image(); im.make = () => im.src = tagURL({ i, t: (t || n).trim(), s, c }); im.alt = ''; x.setAttribute('aria-label', (t || n).trim()); eye.observe(im); x.title = t || n; x.append(im); x.onclick = () => edit({ i, t: t || '', ph, n, s, c }); g.append(x); } box.append(h, g); };
+  const see = $id('stkSee'), all = { ...TAGS, ...TRADES }, own = mine.length ? 'Listos de ' + b.name : '', old = see.value;
+  see.innerHTML = '<option value="">Todos</option>'; if (own) see.add(new Option(own, 'mine')); for (const [label, l] of [['Por tema', TAGS], ['Por tipo de negocio', TRADES]]) { const g = document.createElement('optgroup'); g.label = label; for (const k in l) g.append(new Option(k, k)); see.append(g); }
+  see.value = [...see.options].some(o => o.value === old) ? old : ''; eye.disconnect();
+  if (own && ['', 'mine'].includes(see.value)) sec(own, mine);
+  for (const k in all) if (!see.value || see.value === k) sec(k, all[k]);
 }
-$id('stkCli').onchange = () => safe(drawTags());
+/* cada vista previa se dibuja cuando se asoma en pantalla */
+const eye = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { eye.unobserve(e.target); try { e.target.make(); } catch (x) { console.error('sticker', x); } } }), { root: dlg.querySelector('.db'), rootMargin: '200px' });
+$id('stkCli').onchange = () => { $id('stkSee').value = ''; safe(drawTags()); }; $id('stkSee').onchange = () => safe(drawTags());
 
 /* editor del sticker */
 let prevT = 0;
@@ -173,8 +242,9 @@ function edit(v) { cur = { i: v.i, t: v.t || '', s: v.s || (typeof store !== 'un
   const b = typeof brands !== 'undefined' && brands.find(x => x.id === $id('stkCli').value), cols = [...new Set(['#e10600', '#111111', '#14a44d', '#0b57d0', '#ffc400', '#7b2cbf', '#8a1c14'].concat(((b && b.colors) || []).filter(c => /^#[0-9a-f]{6}$/i.test(c)).map(c => c.toLowerCase())))].slice(0, 11);
   $id('stkCols').innerHTML = `<button data-c="">Original</button>` + cols.map(c => `<button data-c="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('') + `<input type="color" value="${cur.c || iconOf(cur.i).c}" aria-label="Otro color">`;
   $id('stkCols').querySelectorAll('button').forEach(x => x.onclick = () => { cur.c = x.dataset.c; preview(); }); $id('stkCols').querySelector('input').oninput = e => { cur.c = e.target.value; preview(); };
-  preview(); if (!cur.t && !document.body.classList.contains('mob')) $id('stkTxt').focus(); }
-function preview() { const raw = $id('stkTxt').value, t = raw.trim(), half = raw.endsWith('\n') && !t.includes('\n'); cur.t = t; $id('stkPrev').src = tagURL({ ...cur, t: t || $id('stkTxt').placeholder }, 520); $id('stkPrev').style.opacity = t ? 1 : .45; $id('stkGo').disabled = !t; $id('stkMsg').textContent = half ? 'Completa el dato en el segundo renglón.' : t ? '' : 'Escribe tu dato; lo de arriba es solo un ejemplo.';
+  safe(fontReady('*').then(() => { fabric.util.clearFabricFontCache(); if (cur) preview(); })); preview(); if (!cur.t && !document.body.classList.contains('mob')) $id('stkTxt').focus(); }
+$id('stkDark').onchange = e => { cur.dark = e.target.checked; preview(); };
+function preview() { $id('stkDark').checked = cur.dark; $id('stkDarkRow').hidden = !['free', 'script', 'glass'].includes(cur.s); $id('stkDarkRow').style.display = $id('stkDarkRow').hidden ? 'none' : 'flex'; $id('stkPrev').parentElement.style.background = cur.dark && !$id('stkDarkRow').hidden ? '#e9e4da' : ''; const raw = $id('stkTxt').value, t = raw.trim(), half = raw.endsWith('\n') && !t.includes('\n'); cur.t = t; $id('stkPrev').src = tagURL({ ...cur, t: t || $id('stkTxt').placeholder }, 520); $id('stkPrev').style.opacity = t ? 1 : .45; $id('stkGo').disabled = !t; $id('stkMsg').textContent = half ? 'Completa el dato en el segundo renglón.' : t ? '' : 'Escribe tu dato; lo de arriba es solo un ejemplo.';
   $id('stkEdit').querySelectorAll('[data-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === cur.s)); $id('stkCols').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === cur.c)); }
 $id('stkTxt').oninput = () => { clearTimeout(prevT); prevT = setTimeout(() => cur && preview(), 120); };
 $id('stkEdit').querySelectorAll('[data-look]').forEach(b => b.onclick = () => { cur.s = b.dataset.look; if (typeof store !== 'undefined') store.set('stkLook', cur.s); preview(); });
