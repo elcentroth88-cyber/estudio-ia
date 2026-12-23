@@ -182,7 +182,7 @@ const direccion = (() => {
     if(lines.length){
       let [x,y,a,b]=layout.texto;
       if(d.fixed&&b>h*.48){
-        const capped=h*Math.min(.48,.15+.055*lines.length);
+        const capped=h*Math.min(.48,.21+.055*lines.length);
         if(plan.lado!=='arriba')y+=b-capped;
         b=capped;
       }
@@ -192,14 +192,15 @@ const direccion = (() => {
       let ink=d.theme?.ink||color(plan.tinta,'#ffffff');
       if((Math.max(lum(plate),lum(ink))+.05)/(Math.min(lum(plate),lum(ink))+.05)<4.5)ink=lum(plate)>.18?'#000000':'#ffffff';
       list.push(new fabric.Rect({name:'Contraste',left:x,top:y,width:a,height:b,fill:plate,rx:a*.035,ry:a*.035}));
-      const unit=b*.9/(lines.length+.6);
+      const head=lines.length>1?2.8:1.6;/* el titular ocupa más alto que los datos */
+      const unit=b*.9/(lines.length-1+head);
       let top=y+b*.05;
       for(const [i,line] of lines.entries()){
-        const room=i?unit:unit*1.6;
+        const room=i?unit:unit*head;
         const title=d.font||d.theme?.font||(['Arial','Georgia','Impact','Verdana','Trebuchet MS'].includes(plan.fuente)?plan.fuente:'Georgia');
         const secondary=['Arial','Georgia','Verdana','Trebuchet MS'].includes(plan.secundaria)&&plan.secundaria!==title?plan.secundaria:(title==='Arial'?'Verdana':'Arial');
         const align=['left','right'].includes(plan.alineacion)?plan.alineacion:'center';
-        const obj=new fabric.FancyText(line,{name:i?'Dato '+i:'Titular',fontFamily:i?secondary:title,fontSize:Math.min(room*.7,a*(i?.065:.14)),fontWeight:i?'normal':'bold',width:a*.9,fill:ink,textAlign:align,splitByGrapheme:true});
+        const obj=new fabric.FancyText(line,{name:i?'Dato '+i:'Titular',fontFamily:i?secondary:title,fontSize:Math.min(room*.7,a*(i?.065:.14)),fontWeight:i?'normal':'bold',width:a*.9,fill:ink,textAlign:align});
         if(!i){
           if(d.theme){
             const s=d.theme;
@@ -214,6 +215,11 @@ const direccion = (() => {
               outerColor:ink,outerWidth:obj.fontSize*.065,dropShadow:true,paintFirst:'stroke'});
           }
           obj.initDimensions();
+          // Mayor tamaño que quepa sin partir palabras.
+          if(!obj.curve)for(let size=a*.24;size>12;size*=.94){
+            obj.set({fontSize:size,width:a*.87});obj.initDimensions();
+            if(obj.width<=a*.87+1&&obj.height<=room*.89)break;
+          }
         }
         obj.scale(Math.min(1,room*.89/obj.getScaledHeight(),a*.87/obj.getScaledWidth()));
         obj.set({left:x+a*({left:.065,right:.935,center:.5})[align],top:top+room/2,originX:align,originY:'center'});

@@ -193,3 +193,25 @@ body.mob #tools button{min-height:max-content;height:auto}
 }
 #dlgGen #mrArt label.mrCheck{display:flex;align-items:center;gap:10px}
 #dlgGen #mrArt label.mrCheck input{width:20px;min-height:20px;height:20px;flex:none}
+
+/* Pedido rápido dentro de Diseño completo */
+#dlgGen.mrQuick .db>:not(#mrPedido),#dlgGen.mrQuick>.df,#dlgGen:not(.mrQuick) #mrPedido{display:none!important}
+#pdBack{margin:0 0 10px;min-height:40px}
+#mrPedido .pdHead{font-size:16px;font-weight:700;color:var(--txt);margin:0 0 8px}
+#mrPedido :is(textarea,input:not([type=file]),select){width:100%;min-width:0;box-sizing:border-box;margin:4px 0 0;font-size:16px;min-height:44px}
+#mrPedido textarea{min-height:92px;padding:10px 12px;line-height:1.45;margin:0}
+#mrPedido .pdChips{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:8px 0 14px}
+#mrPedido .pdChips button{text-align:left;white-space:normal;line-height:1.35;height:auto;min-height:40px;padding:8px 12px;color:#c2c6cf}
+#mrPedido .pdPics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}#mrPedido .pdPics>div>button{width:100%;min-height:48px;white-space:normal;line-height:1.25}
+#dlgGen .pdThumbs:empty{display:none!important}
+#dlgGen .pdThumbs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+#dlgGen .pdThumbs>*{min-height:0;position:relative;width:68px;height:68px;padding:0;overflow:hidden;border-radius:10px;display:flex;align-items:flex-start;justify-content:flex-end;color:#fff;font-size:14px;line-height:24px}
+#dlgGen .pdThumbs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+#dlgGen .pdThumbs span{position:relative;width:24px;height:24px;background:#000b;border-radius:0 0 0 8px;text-align:center}
+#mrPedido .pdGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;margin:14px 0 0}
+#mrPedido .pdGrid label{margin:0;min-width:0}#mrPedido .pdGrid label[hidden]{display:none}
+#mrPedido .pdWide{grid-column:1/-1}
+#mrPedido #pdInfo{margin:12px 0 0;font-size:13px;line-height:1.45;color:#ffcf8a}#mrPedido #pdInfo:empty{display:none}
+#mrPedido #pdGo{width:100%;min-height:50px;margin:14px 0 6px;font-size:16px;font-weight:700;white-space:normal}
+#mrPedido .pdLink{width:100%;min-height:44px;background:none;border:0;color:#c2c6cf;text-decoration:underline}
+#toast[popover]{inset:auto auto 24px 50%;margin:0;width:max-content;max-width:min(86vw,520px);color:var(--txt);overflow:visible}
