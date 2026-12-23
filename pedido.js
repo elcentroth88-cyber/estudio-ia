@@ -117,17 +117,18 @@
  }
  // Mismos estilos de la galería: los del cliente, los guardados en este equipo y los generales.
  (window.mrPrecios=window.mrPrecios||[]).push(()=>paint());
- window.pdStyles=()=>{
-  const wrap=get('pdStyles'),list=[...mrFlyers.filter(x=>x.flyer),...genStyles,...mrFlyers.filter(x=>!x.flyer)];
-  if(!list.some(x=>x.id===style))style='';
+ window.mrStyleList=()=>[...mrFlyers.filter(x=>x.flyer),...genStyles,...mrFlyers.filter(x=>!x.flyer)];
+ window.mrStyleRow=(wrap,cur,pick)=>{
+  const list=mrStyleList();if(!list.some(x=>x.id===cur))pick(cur='');
   wrap.replaceChildren(...[{id:'',name:'Libre'},...list].map(x=>{
-   const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(x.id===style));
+   const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(x.id===cur));
    if(x.id){const img=new Image();img.alt='';img.loading='lazy';img.src=x.mini||x.imgs[0];b.append(img)}else{const s=document.createElement('span');s.textContent='✨';b.append(s)}
    b.append(x.name.replace('Pastorcito · ',''));
-   b.onclick=()=>{style=x.id;for(const o of wrap.children)o.setAttribute('aria-pressed',String(o===b))};
+   b.onclick=()=>{pick(x.id);for(const o of wrap.children)o.setAttribute('aria-pressed',String(o===b))};
    return b;
   }));
  };
+ window.pdStyles=()=>mrStyleRow(get('pdStyles'),style,id=>{style=id});
  // Fotos ya guardadas en el Banco de platillos: se eligen solas según lo que escribes.
  let bank=[],bankPick=null;/* null = automático; Set = lo que tocó la persona */
  const files=new Map(),stem=w=>w.replace(/(?:es|s)$/,''),SKIP=/^(de|del|al|a|la|las|el|los|con|en|y|para|por|un|una|foto|platillo)$/;

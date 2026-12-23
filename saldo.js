@@ -25,6 +25,8 @@
  }
  add('dlgGen','#pdGo');add('dlgGen','#mjGo');add('dlgGen','#pp-fondo');add('dlgGen','#gpSteps');
  for(const d of ['dlgLetters','dlgElem','dlgZone','dlgEdit']){const db=document.querySelector('#'+d+' .db');if(!db)continue;const end=document.createElement('i');end.hidden=true;db.append(end);add(d,'#'+d+' .db>i:last-child')}
+ /* los motores son fijos: estos menús ya no se eligen */
+ for(const id of ['setModel','setQuality','setGemModel']){const l=document.getElementById(id).closest('label');if(l)l.style.display='none'}
  if(settings.engine==='gemini'&&!settings.gemKey){settings.engine='openai';store.set('settings',settings);updBadge()}
  paint();window.mrSaldo={paint,choose,month};window.mrPrecios?.forEach(f=>f());
 })();

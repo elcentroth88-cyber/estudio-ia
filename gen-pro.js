@@ -179,6 +179,7 @@ function seaStyle() {
   if (p) out += '\nPALETA DE COLOR OBLIGATORIA: ' + p[2] + ' (' + p[1].join(', ') + '). Úsala en fondo, títulos y adornos, con buen contraste para que los textos se lean; la comida y los productos conservan sus colores naturales.';
   return out;
 }
+window.mrTemas = { seasons: SEAS, palettes: PALS };
 window.genProPalette = () => !!PALS[(proSel.col || [])[0]];
 window.genProSeason = () => { const s = SEAS[(proSel.tem || [])[0]], p = PALS[(proSel.col || [])[0]]; return [s && s.n, p && p[0]].filter(Boolean).join(' · '); };
 seaBox.querySelector('#gpSeaClear').onclick = () => { delete proSel.tem; delete proSel.ado; delete proSel.col; proPaint(); summary(); };
