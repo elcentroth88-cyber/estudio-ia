@@ -40,6 +40,14 @@
    all:/\btodas las (?:fotos|imagenes)\b|\b(?:fotos|imagenes) juntas\b/.test(t)};
  }
 
+ // "Hazme 3 diseños de X" llega a la IA como "Un diseño de X": la cantidad la maneja la app.
+ window.mrUnDiseno=text=>{
+  const verb='(?:quiero|necesito|hazme|haz|haga[ns]?|hagas|dame|des|crea|cr[eé]ame|genera|gen[eé]rame|prep[aá]rame|p[aá]same)';
+  const ask=new RegExp('(^|[\\s.,;:])((?:y\\s+)?(?:que\\s+)?(?:por favor\\s+)?(?:me\\s+)?'+verb+'\\s+(?:que\\s+me\\s+hagas\\s+)?|^)'+QTY+'\\s+'+THING+'(?:\\s+(?:distint|diferent)[a-z]+)?(?:\\s+de\\s+diseños?)?(?![a-záéíóúñ])','gi');
+  let first=true;
+  return String(text||'').replace(ask,(all,lead)=>{if(!first)return '';first=false;return lead+'Un diseño'}).replace(/\s+([.,;:])/g,'$1').trim();
+ };
+
  const box=document.createElement('section');box.id='mrPedido';
  box.innerHTML=`<label for="pdText" class="pdHead">Escribe qué quieres</label>
   <textarea id="pdText" rows="3" maxlength="1500" placeholder="Hazme 3 diseños al 2x1 en tacos al pastor"></textarea>
@@ -161,16 +169,16 @@
   const n=+get('pdN').value,title=get('pdTitle').value.trim(),phrases=phrasesOf(),client=get('pdClient').value;
   const each=photos.length>1&&get('pdUse').value==='each',size=get('pdSize').value;
   const saved=[...dlg.querySelectorAll('input,select,textarea')].filter(e=>!box.contains(e)).map(e=>e.type==='file'?[e,[...e.files]]:/checkbox|radio/.test(e.type)?[e,e.checked]:[e,e.value]);
-  const hooks=['genProTexts','genProStyle','genProPalette','genProSaveClientPrefs'].map(k=>[k,window[k]]);
-  const lines=genClientLines,pairs=[genPhrFiles,genPhrMap];
+  const hooks=['genProStyle','genProPalette','genProSaveClientPrefs'].map(k=>[k,window[k]]);
+  const lines=genClientLines,letter=store.get('genDTipo','auto'),pairs=[genPhrFiles,genPhrMap];
   running=true;paint();
   try{
-   window.genProTexts=()=>[];window.genProStyle=()=>'';window.genProPalette=()=>'';window.genProSaveClientPrefs=()=>{};
+   window.genProStyle=()=>'';window.genProPalette=()=>'';window.genProSaveClientPrefs=()=>{};
    for(const id of ['genRefs','genBgs','genElems','genStyle','daLayout','daType'])setFiles(get(id),[]);
    setFiles(get('genRefs'),photos);setFiles(get('genBgs'),backs.slice(0,n));get('genBgMode').value=get('pdBgUse').value;
-   get('genStySel').value='';get('daMesa').value='';get('daStructure').value='free';get('daMode').value='full';get('daFinish').selectedIndex=0;get('daFont').value='';get('genDSty').value='auto';
+   get('genStySel').value='';get('daMesa').value='';get('daStructure').value='free';get('daMode').value='full';get('daFinish').selectedIndex=0;get('daFont').value='';store.set('genDTipo','auto');get('genDSty').value='auto';
    get('genN').value=String(n);
-   get('genPrompt').value=text+(photos.length?'\nUsa las fotos de producto adjuntas tal como son, como protagonistas.':'')+'\nNo inventes precios, fechas, vigencias ni promociones que no estén en este pedido, ni agregues otros textos.';
+   get('genPrompt').value=text+'\nNo inventes precios, fechas, vigencias ni promociones que no estén en este pedido.';
    const heads=title?[title]:phrases;/* el título va primero, antes de los datos del cliente */
    get('genVar').value=heads.length?'phrases':'free';
    get('genPhrLines').value=heads.length?Array.from({length:n},(_,i)=>heads[i%heads.length]).join('\n'):'';
@@ -185,7 +193,7 @@
    window.mrPhotoEach=false;
    for(const [k,v] of hooks)window[k]=v;
    for(const [e,v] of saved){if(e.type==='file')setFiles(e,v);else if(/checkbox|radio/.test(e.type))e.checked=v;else e.value=v}
-   genClientLines=lines;[genPhrFiles,genPhrMap]=pairs;genLogoOwn=false;
+   store.set('genDTipo',letter);genClientLines=lines;[genPhrFiles,genPhrMap]=pairs;genLogoOwn=false;
    get('genClient').value=client;store.set('genClient',client);
    strips.forEach(f=>f());running=false;genVarShow();genCostUpd();paint();
   }

@@ -2,7 +2,7 @@
   const get=id=>document.getElementById(id);
   const panel=document.createElement('section');
   panel.id='mrFlyers';
-  panel.innerHTML=`<div class="mrTitle"><strong>Flyers de estilo</strong><button type="button">Quitar selección</button></div>
+  panel.innerHTML=`<div class="mrTitle"><strong>Flyers de estilo</strong><span><button type="button" id="mrDel">Borrar de mis flyers</button> <button type="button" id="mrNone">Quitar selección</button></span></div>
     <p>Elige un acabado. La composición se adapta a tu campaña.</p>
     <div class="mrGrid" id="mrIncluded"></div>
     <h4>Mis flyers · Este dispositivo</h4>
@@ -16,7 +16,10 @@
     select.value=id;
     select.dispatchEvent(new Event('change',{bubbles:true}));
   }
-  panel.querySelector('button').onclick=()=>choose('');
+  get('mrNone').onclick=()=>choose('');
+  get('mrDel').onclick=()=>get('genStyDel').click();
+  // La galería reemplaza la lista de estilos guardados y su botón de guardar.
+  box.hidden=true;box.style.display='none';get('genStySave').parentElement.style.display='none';
   function cards(grid,items){
     grid.replaceChildren();
     for(const item of items){
@@ -39,7 +42,8 @@
     for(const btn of panel.querySelectorAll('[data-style-id]')){
       btn.setAttribute('aria-pressed',String(btn.dataset.styleId===select.value));
     }
-    panel.querySelector('button').disabled=!select.value;
+    get('mrNone').disabled=!select.value;
+    get('mrDel').hidden=!select.value||!!genStyCur()?.builtin;
     get('genStyDel').disabled=!!genStyCur()?.builtin;
   };
   const input=get('mrFiles');

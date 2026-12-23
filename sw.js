@@ -1,6 +1,6 @@
 // Cambiar la versión al publicar una nueva colección de recursos.
 const prefix='diseno-centro-offline-'+self.registration.scope+'-';
-const cacheName=prefix+'26';
+const cacheName=prefix+'27';
 const urls=new Set([
   'index.html','sesion.js','pedido.js','flyers.png','flyers.js','copy.js','movil.js','movil.css','manifest.json','icon-192.png','icon-512.png','icon-maskable.png','icon-apple.png',
   'revelado.js','gen-pro.js','frases.js','nombres.js','armar.js','revisar.js',
