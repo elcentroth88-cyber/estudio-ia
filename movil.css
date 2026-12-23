@@ -113,3 +113,36 @@ body.mob.mrOpen #mrLayers{display:flex;flex-direction:column;position:fixed;inse
 .mrGrip{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .mrPick canvas{display:block;margin:auto;height:54px;width:100%;object-fit:contain}
 body.mob.mrOpen :is(#phoneDock,#phoneRail,#mobSel,#u2Ctx){visibility:hidden}
+
+/* Dirección artística y navegación del generador */
+#dlgGen #mrArt summary{padding:11px 4px;cursor:pointer;color:var(--txt);font-weight:600}
+#mrArt summary::marker{color:var(--acc)}
+#mrArt>details{padding:0 10px;background:var(--panel2);border-radius:10px}
+#dlgGen #mrArt label{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:12px 0;color:#c2c6cf}
+#dlgGen #mrArt .tip{display:block;line-height:1.55;margin:0;padding:10px 12px;white-space:normal;overflow-wrap:anywhere;border-radius:9px}
+#dlgGen #mrArt :is(input,select,textarea){width:100%;min-width:0;box-sizing:border-box;margin:0}
+#dlgGen #mrArt :is(button,select,input){min-height:42px;border-radius:10px}
+#dlgGen #mrArt select{padding:7px 10px;background:var(--bg);color:var(--txt);border:1px solid var(--line)}
+#mrArt input[type=file]{padding:4px;color:#bfc3ce}
+#mrArt input::file-selector-button{border:0;border-radius:7px;padding:8px 12px;margin-right:10px;background:#30333c;color:white;font:inherit;cursor:pointer}
+#mrArt .mrFontRow,#mrArt .mrReviewRow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;margin:12px 0}
+#mrArt .mrReviewRow{grid-template-columns:repeat(3,minmax(0,1fr))}
+#dlgGen #mrArt button,#dlgGen .df button{white-space:normal;line-height:1.35;height:auto;min-height:42px}
+#dlgGen #mrArt :is(select,button,input):focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+#dlgGen #genGo{background:var(--acc)!important;color:#151515!important;border:0!important}
+#dlgGen .df{flex-shrink:0;align-items:center}
+@media(max-width:650px){
+ #mrArt .mrFontRow,#mrArt .mrReviewRow{grid-template-columns:minmax(0,1fr)}
+ #dlgGen #mrArt select{font-size:16px}
+ #dlgGen .df{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;padding:8px 10px}
+ #dlgGen #gpNav{grid-column:1/-1;width:100%}
+ #dlgGen #gpNav button{flex:1}
+ #dlgGen .df button{min-height:44px;padding:6px 9px}
+}
+#dlgGen .db{scroll-padding-top:68px}
+@media(max-width:520px){
+ #dlgGen #gpSteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ #dlgGen #gpSteps button{min-width:0;flex-direction:column;justify-content:center;gap:3px;font-size:11px;padding:5px 1px;white-space:normal;overflow-wrap:anywhere}
+ #dlgGen .db{scroll-padding-top:84px}
+ #dlgGen .df{padding-bottom:12px}
+}

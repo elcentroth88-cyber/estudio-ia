@@ -1,7 +1,7 @@
 // Dirección para el generador principal. Los informes viven solo en esta pestaña.
 const direccion = (() => {
   const panel=document.createElement('details');
-  panel.open=true;
+  panel.id='mrArt';panel.open=true;
   panel.innerHTML=`<summary>Dirección artística · campaña</summary>
   <label>Composición<select id="daMode">
   <option value="full">IA creativa</option><option value="edit">IA editable · producto y textos por capas</option>
@@ -12,11 +12,11 @@ const direccion = (() => {
   <label>Referencia de composición<input type="file" accept="image/*" id="daLayout"></label>
   <label>Referencia tipográfica<input type="file" accept="image/*" id="daType"></label>
   <label>Acabado del titular<select id="daFinish"><option>Automático</option><option>Lettering personalizado</option><option>Rótulo mexicano pintado a mano</option><option>3D con extrusión, contornos múltiples y sombra proyectada</option><option>Metal con textura, brillos y reflejos</option><option>Texto curvo</option><option>Perspectiva</option></select></label>
-  <button type="button" id="daFonts">Fuentes locales</button>
-  <select id="daFont"><option value="">Pareja sugerida por IA</option></select>
+  <div class="mrFontRow"><button type="button" id="daFonts">Fuentes locales</button>
+  <select id="daFont" aria-label="Fuente del titular"><option value="">Pareja sugerida por IA</option></select></div>
   <p class="tip">La fuente local se aplica al titular en capas. IA creativa interpreta el lettering. En capas se aplican estilos editables, que puedes ajustar en Títulos 3D.</p>
-  <button type="button" id="daReviews">Evaluaciones automáticas</button><button type="button" id="daLog">Ver solicitudes de imagen</button>
-  <button type="button" id="daQA">Revisar lienzo con IA · coste adicional</button>
+  <div class="mrReviewRow"><button type="button" id="daReviews">Evaluaciones automáticas</button><button type="button" id="daLog">Ver solicitudes de imagen</button>
+  <button type="button" id="daQA">Revisar lienzo con IA · coste adicional</button></div>
   <textarea id="daReport" readonly rows="7" placeholder="Prompts y revisión visual"></textarea>`;
   $('#genPrompt').closest('label').after(panel);
   estilosMesa.init(panel);
