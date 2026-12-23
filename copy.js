@@ -12,11 +12,12 @@
  <div class="cpPair"><label class="chk"><input type="checkbox" id="cpEmoji"> Emojis</label><label class="chk"><input type="checkbox" id="cpTags"> Hashtags</label></div>
  <label>Indicaciones para esta publicación<textarea id="cpNotes" rows="2" maxlength="1500" placeholder="Ej. Invita a reservar por WhatsApp"></textarea></label>
  <label id="cpVoiceBox">Voz del cliente · se recuerda al guardar<textarea id="cpVoice" rows="2" maxlength="800" placeholder="Ej. Habla de tú, con frases cortas"></textarea></label>
+ <fieldset id="cpPhrases" hidden><legend>Frases del cliente</legend><div id="cpChoices"></div><small>Selecciona las frases vigentes. Se copiarán tal como están guardadas.</small></fieldset>
  <details><summary>Ver datos que se añadirán al copy</summary><pre id="cpDetails"></pre></details>
  <p class="tip">Una solicitud de texto con imagen a OpenAI. Consume saldo de API. Revisa precios, fechas, teléfonos y direcciones antes de publicar.</p>
  <button class="pri" id="cpRun">Generar 3 propuestas</button>
  <p id="cpStatus" role="status"></p>
- <div id="cpResults"><button id="cpApply">Aplicar emojis y datos · sin costo</button></div></div>
+ <div id="cpResults"><button id="cpApply">Aplicar datos, frases y emojis · sin costo</button></div></div>
  <div class="df"><button id="cpSave" class="pri">Guardar con el diseño</button></div>`;
  document.body.append(dlg);
  const el=k=>dlg.querySelector('#cp'+k);
@@ -37,7 +38,7 @@
  }
  function read(){
    const data=Object.fromEntries(fields.map(k=>[k,el(k).value]));
-   return {...data,footer:lastFooter,emoji:el('Emoji').checked,tags:el('Tags').checked,texts:outputs.map(a=>a.value)};
+   return {...data,phrases:selectedPhrases(),footer:lastFooter,emoji:el('Emoji').checked,tags:el('Tags').checked,texts:outputs.map(a=>a.value)};
  }
  function clientData(){
    const b=clients.find(b=>String(b.id)===el('Brand').value);
@@ -45,6 +46,25 @@
    const contact=({name,address,phone,hours})=>({name,address,phone,hours});
    return {...contact(b),social:b.social,sucursales:brBranches(b).map(contact)};
  }
+ function selectedPhrases(){
+   return [...el('Choices').querySelectorAll('input:checked')].map(box=>box.value);
+ }
+ function loadPhrases(saved){
+   const b=clients.find(b=>String(b.id)===el('Brand').value);
+   const choices=el('Choices');
+   choices.replaceChildren();
+   el('Phrases').hidden=!b;
+   if(!b)return;
+   const phrases=[...new Set(String(b.phrases||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
+   if(!phrases.length)choices.textContent='Agrega frases en Marca → Frases exactas del cliente, una por renglón.';
+   phrases.forEach((phrase,i)=>{
+     const label=document.createElement('label'),box=document.createElement('input');
+     label.className='chk';box.type='checkbox';box.value=phrase;
+     box.checked=Array.isArray(saved)?saved.includes(phrase):i===0;
+     label.append(box,document.createTextNode(' '+phrase));choices.append(label);
+   });
+ }
+ el('Choices').onchange=brandView;
  function footer(b,emoji){
    if(!b)return '';
    const lines=[];
@@ -58,6 +78,7 @@
      add('🕒','Horario: ',row.hours);
    }
    add('🏪','',b.name);
+   for(const phrase of selectedPhrases())add('💬','',phrase);
    location(b);
    add('🌐','Redes: ',b.social);
    for(const branch of b.sucursales){
@@ -88,7 +109,7 @@
    const data=read();
    if(!clientData())return status('Elige un cliente para añadir sus datos.');
    applyTexts(data.texts,data);
-   status('Datos aplicados sin consumir saldo. Revisa los textos antes de guardar.');
+   status('Datos y frases aplicados sin consumir saldo. Revisa los textos antes de guardar.');
  };
  el('Emoji').onchange=brandView;
  function brandView(){
@@ -98,7 +119,7 @@
  }
  el('Brand').onchange=async()=>{
    const id=el('Brand').value;
-   brandView();el('Voice').value='';
+   loadPhrases();brandView();el('Voice').value='';
    const pref=id?await idb.get('cpVoice_'+id):null;
    if(id!==el('Brand').value)return;
    el('Voice').value=pref?.voice||'';
@@ -119,6 +140,7 @@
    if(pick.selectedIndex<0)pick.selectedIndex=0;
    el('Network').value='Facebook';el('Length').value='Media';el('Notes').value='';
    await pick.onchange();
+   loadPhrases(saved?.phrases);
    if(saved)for(const k of fields.slice(1))if(typeof saved[k]==='string')el(k).value=saved[k];
    el('Emoji').checked=saved?.footer===undefined?true:!!saved.emoji;lastFooter=saved?.footer||'';brandView();el('Tags').checked=!!saved?.tags;
    outputs.forEach((a,i)=>a.value=saved?.texts?.[i]||'');
