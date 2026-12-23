@@ -90,5 +90,6 @@ q('#bkArmar').onclick = async () => {
 q('#bkClose').onclick = () => dlg.close();
 async function fillClients() { await loadBrands(); const s = q('#bkCli'), cur = s.value || store.get('genClient', '') || ''; s.innerHTML = '<option value="">(todos los clientes)</option>' + brands.map(b => `<option value="${esc(b.id)}">${esc(b.name || 'Cliente')}</option>`).join(''); s.value = brandById(cur) ? cur : ''; }
 btn.onclick = async () => { await load(); await fillClients(); render(); if (!dlg.open) dlg.show(); };
-window.bancoPlatillos = { load: async () => { await load(); return items; }, list: () => items };
+window.bancoPlatillos = { load: async () => { await load(); return items; }, list: () => items,
+  add: async (files, name, brandId) => { await load(); for (const f of files) await addOne(await fileToDataURL(f, 1400), String(name || 'Platillo').slice(0, 40), false, { brandId }); await save(); return items; } };
 })();

@@ -54,12 +54,16 @@
   <div class="pdChips" id="pdIdeas"><button type="button">Hazme 3 diseños al 2x1 en tacos al pastor</button><button type="button">Dame 3 propuestas de diseños con las siguientes fotos</button></div>
   <div class="pdPics"><div><button type="button" id="pdAdd">＋ Fotos del producto</button><div id="pdThumbs" class="pdThumbs"></div></div>
   <div><button type="button" id="pdAddBg">＋ Fotos de fondo</button><div id="pdBgThumbs" class="pdThumbs"></div></div></div>
+  <div id="pdBank" hidden><p class="pdBankHead" id="pdBankMsg" role="status"></p><div id="pdBankGrid"></div>
+  <div id="pdBankSave" hidden><input id="pdDish" maxlength="40" aria-label="Nombre del platillo" placeholder="Nombre del platillo, ej. Tacos al pastor"><button type="button" id="pdKeep">Guardar para otra vez</button></div></div>
   <input type="file" id="pdFiles" accept="image/*" multiple hidden><input type="file" id="pdBgFiles" accept="image/*" multiple hidden>
   <div class="pdGrid">
    <label>Propuestas<select id="pdN"></select></label>
    <label>Cliente<select id="pdClient"></select></label>
    <label class="pdWide">Título que saldrá en el diseño<input id="pdTitle" maxlength="80"></label>
    <label class="pdWide" id="pdUseBox" hidden>Cómo usar tus fotos<select id="pdUse"><option value="each">Una foto distinta en cada diseño</option><option value="all">Todas las fotos en cada diseño</option></select></label>
+   <label class="pdWide" id="pdDataBox" hidden>Teléfonos, direcciones y horario<select id="pdData"><option value="app">Los pone la app · exactos y corregibles</option><option value="ai">Los dibuja la IA · pueden salir con errores</option><option value="none">No ponerlos</option></select></label>
+   <label class="pdWide" id="pdLookBox" hidden>Estilo de los datos<select id="pdLook"></select></label>
    <label class="pdWide">Tamaño<select id="pdSize"><option value="cur">El de mi diseño actual</option><option value="vert">Post vertical</option><option value="sq">Post cuadrado</option><option value="story">Historia o reel</option></select></label>
   </div>
   <h4 class="pdHead" id="pdStyHead">¿Qué estilo imitar?</h4>
@@ -91,7 +95,8 @@
   paint(o);
  }
  function paint(o=readOrder(get('pdText').value)){
-  const n=+get('pdN').value,each=photos.length>1&&get('pdUse').value==='each',title=get('pdTitle').value.trim(),phrases=phrasesOf();
+  bankPaint();const b=brandById(get('pdClient').value),hasData=!!b&&dataRows(b).length>0;get('pdDataBox').hidden=!hasData;get('pdLookBox').hidden=!hasData||get('pdData').value!=='app';
+  const photos=usePhotos();const n=+get('pdN').value,each=photos.length>1&&get('pdUse').value==='each',title=get('pdTitle').value.trim(),phrases=phrasesOf();
   get('pdUseBox').hidden=photos.length<2;
   get('pdTitle').placeholder=phrases.length?'Vacío: usa las frases de tu cliente':'Ej. 2x1 EN TACOS AL PASTOR';
   const notes=[];
@@ -122,6 +127,24 @@
    return b;
   }));
  };
+ // Fotos ya guardadas en el Banco de platillos: se eligen solas según lo que escribes.
+ let bank=[],bankPick=null;/* null = automático; Set = lo que tocó la persona */
+ const files=new Map(),stem=w=>w.replace(/(?:es|s)$/,''),SKIP=/^(de|del|al|a|la|las|el|los|con|en|y|para|por|un|una|foto|platillo)$/;
+ const wordsOf=t=>plain(t).replace(/[^a-z0-9ñ ]+/g,' ').split(/\s+/).filter(w=>w.length>1&&!/^\d+$/.test(w)&&!SKIP.test(w)).map(stem);
+ const bankMine=()=>{const c=get('pdClient').value;return bank.filter(i=>!i.brandId||i.brandId===c)};
+ function bankAuto(){const said=new Set(wordsOf(get('pdText').value+' '+get('pdTitle').value));let best=0,out=[];
+  for(const i of bankMine()){const w=[...new Set(wordsOf(i.name))];if(!w.length||!w.every(x=>said.has(x)))continue;if(w.length>best){best=w.length;out=[]}if(w.length===best)out.push(i)}return out}
+ const bankUse=()=>photos.length?[]:bankPick?bankMine().filter(i=>bankPick.has(i.id)):bankAuto();
+ const fileOf=i=>{if(!files.has(i.id)){const blob=dataURLtoBlob(i.u);files.set(i.id,new File([blob],(i.name||'platillo')+'.'+(blob.type.split('/')[1]||'png'),{type:blob.type}))}return files.get(i.id)};
+ const usePhotos=()=>photos.length?photos:bankUse().slice(0,12).map(fileOf);
+ function bankPaint(){const mine=bankMine(),used=new Set(bankUse().map(i=>i.id));get('pdBank').hidden=!mine.length&&!photos.length;get('pdBankSave').hidden=!photos.length;get('pdBankGrid').hidden=!!photos.length||!mine.length;
+  const names=[...new Set(mine.filter(i=>used.has(i.id)).map(i=>i.name||'Platillo'))];
+  get('pdBankMsg').textContent=photos.length?'¿Guardas estas fotos? La próxima vez, al escribir el nombre del platillo, se ponen solas.':names.length?'🍽 Uso tus fotos guardadas de: '+names.join(', ')+'. Toca para quitar o agregar.':'🍽 Tus fotos guardadas. Toca las que quieras usar.';
+  const key=mine.map(i=>i.id).join(),grid=get('pdBankGrid');if(grid.dataset.key!==key){grid.dataset.key=key;grid.replaceChildren(...mine.map(i=>{const b=document.createElement('button'),im=new Image(),s=document.createElement('span');b.type='button';b.dataset.id=i.id;im.src=i.thumb;im.alt='';s.textContent=i.name||'Platillo';b.append(im,s);b.onclick=()=>{const set=new Set(bankUse().map(x=>x.id));set.has(i.id)?set.delete(i.id):set.add(i.id);bankPick=set;paint()};return b}))}
+  for(const b of grid.children)b.setAttribute('aria-pressed',String(used.has(b.dataset.id)))}
+ async function bankLoad(){try{bank=[...await bancoPlatillos.load()]}catch(e){bank=[]}files.clear();delete get('pdBankGrid').dataset.key;paint()}
+ get('pdKeep').onclick=async()=>{const name=get('pdDish').value.trim(),b=get('pdKeep');if(!name)return get('pdDish').focus(),toast('Escribe el nombre del platillo');b.disabled=true;try{const list=photos.slice();await bancoPlatillos.add(list,name,get('pdClient').value);get('pdDish').value='';bank=[...bancoPlatillos.list()];files.clear();delete get('pdBankGrid').dataset.key;photos.length=0;bankPick=new Set(bank.slice(0,list.length).map(i=>i.id));thumbs();paint();toast('Guardadas en el banco como “'+name+'”. Se usarán en este pedido.')}catch(e){alertErr(e)}finally{b.disabled=false}};
+ const dataRows=b=>dcStickers.clientTags(b).filter(r=>r[0]!=='phone'||!dcStickers.clientTags(b).some(x=>x[0]==='whatsapp')).map(([i,n,t])=>({i,n,t}));
  function thumbs(){for(const [id,list] of [['pdThumbs',photos],['pdBgThumbs',backs]])draw(get(id),list,i=>{list.splice(i,1);thumbs();sync()})}
  function draw(wrap,list,remove){
   wrap.querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));
@@ -166,15 +189,15 @@
  const fillClients=id=>{const pick=get('pdClient');pick.replaceChildren(new Option('Sin cliente',''),...brands.map(b=>new Option(b.name||'Cliente',b.id)));pick.value=brands.some(b=>b.id===id)?id:''};
  const helpClient=window.clientHelp?.(box.querySelector('.pdGrid'),id=>{fillClients(id);manual.add('pdClient');paint()});
  document.addEventListener('mr-clientes',()=>{if(dlg.open&&!running){fillClients(get('pdClient').value);sync()}});
- get('pdText').oninput=sync;
+ get('pdText').oninput=()=>{bankPick=null;sync()};
  get('pdIdeas').onclick=e=>{const b=e.target.closest('button');if(b){get('pdText').value=b.textContent;manual.clear();sync();get('pdText').focus()}};
- for(const id of ['pdN','pdClient','pdTitle','pdSize','pdUse'])get(id).addEventListener(id==='pdTitle'?'input':'change',()=>{manual.add(id);id==='pdN'?sync():paint()});
+ for(const id of ['pdN','pdClient','pdTitle','pdSize','pdUse','pdData','pdLook'])get(id).addEventListener(id==='pdTitle'?'input':'change',()=>{manual.add(id);id==='pdN'?sync():paint()});
 
  new MutationObserver(()=>{
   if(!dlg.open||running)return;
   const pick=get('pdClient'),cur=get('genClient').value;
   pick.replaceChildren(new Option('Sin cliente',''),...brands.map(b=>new Option(b.name||'Cliente',b.id)));
-  pick.value=cur;base=pick.value;manual.delete('pdClient');strips.forEach(f=>f());pdStyles();helpClient?.();view(false);sync();
+  pick.value=cur;base=pick.value;manual.delete('pdClient');strips.forEach(f=>f());pdStyles();helpClient?.();view(false);bankPick=null;get('pdLook').innerHTML=mrLookOptions();get('pdLook').value=store.get('ppLook','band');if(!get('pdLook').value)get('pdLook').value='band';get('pdData').value=store.get('pdData','app')||'app';sync();bankLoad();
  }).observe(dlg,{attributes:true,attributeFilter:['open']});
 
  // Usa el generador completo con valores propios y devuelve después los ajustes avanzados como estaban.
@@ -182,7 +205,8 @@
  get('pdGo').onclick=async()=>{
   const text=get('pdText').value.trim();
   if(running||!text)return;
-  const n=+get('pdN').value,title=get('pdTitle').value.trim(),phrases=phrasesOf(),client=get('pdClient').value;
+  const photos=usePhotos();const n=+get('pdN').value,title=get('pdTitle').value.trim(),phrases=phrasesOf(),client=get('pdClient').value;
+  const b=brandById(client),dataMode=b&&dataRows(b).length?get('pdData').value:'ai';if(dataMode==='app')store.set('ppLook',get('pdLook').value);store.set('pdData',get('pdData').value);
   const each=photos.length>1&&get('pdUse').value==='each',size=get('pdSize').value;
   const saved=[...dlg.querySelectorAll('input,select,textarea')].filter(e=>!box.contains(e)).map(e=>e.type==='file'?[e,[...e.files]]:/checkbox|radio/.test(e.type)?[e,e.checked]:[e,e.value]);
   const hooks=['genProStyle','genProPalette','genProSaveClientPrefs'].map(k=>[k,window[k]]);
@@ -203,10 +227,16 @@
    get('genClient').value=client;genUbicSel=null;genLogoOwn=false;genClientLines=[];
    get(client||heads.length?'gm2':'gm1').checked=true;
    await genClientApply();
+   if(dataMode!=='ai'){/* la IA solo dibuja el título; sin logo, también el nombre del negocio */
+    genClientLines=[];get('genTexts').value=b.logo?'':b.name||'';
+    get(heads.length||!b.logo?'gm2':'gm1').checked=true;
+    if(dataMode==='app'){window.mrDatos=mrDatosDe(dataRows(b),get('pdLook').value);if(get('genLogoPos').value[0]==='b')get('genLogoPos').value='t'+get('genLogoPos').value[1]}
+    else window.mrDatos={room:async()=>.04,bake:async u=>u,add:async()=>{}};
+   }
    genPhrFiles=[];genPhrMap=[];window.mrPhotoEach=each;
    await get('genGo').onclick.call(get('genGo'));
   }catch(e){alertErr(e)}finally{
-   window.mrPhotoEach=false;
+   window.mrPhotoEach=false;window.mrDatos=null;
    for(const [k,v] of hooks)window[k]=v;
    for(const [e,v] of saved){if(e.type==='file')setFiles(e,v);else if(/checkbox|radio/.test(e.type))e.checked=v;else e.value=v}
    store.set('genDTipo',letter);genClientLines=lines;[genPhrFiles,genPhrMap]=pairs;genLogoOwn=false;

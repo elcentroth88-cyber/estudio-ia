@@ -260,3 +260,16 @@ body.mob.phoneReady #mobSel #stkChange{flex:0 0 78px;color:var(--accent);font-si
 #ppBar{position:fixed;z-index:60;left:50%;top:64px;transform:translateX(-50%);display:flex;gap:4px;padding:5px;border:1px solid var(--line);border-radius:14px;background:#171a21f5;box-shadow:0 8px 26px #0009;max-width:calc(100vw - 16px);box-sizing:border-box}#ppBar[hidden]{display:none}
 #ppBar button{min-height:42px;padding:0 11px;border:0;background:none;color:#fff;font-size:13.5px;white-space:nowrap;border-radius:10px}#ppBar button b{color:#ffd343;margin-right:5px}#ppBar button.ok b{color:#6fdc9a}#ppBar button.ok b::after{content:" ✓"}#ppBar .x{color:#c2c6cf;padding:0 9px}
 body.mob #ppBar{top:auto;bottom:calc(76px + env(safe-area-inset-bottom));width:calc(100vw - 16px);justify-content:space-between}body.mob #ppBar button{padding:0 6px;flex:1 1 auto}
+
+/* Pedido rápido: fotos guardadas */
+#pdBank{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0 14px}#pdBank[hidden],#pdBankGrid[hidden],#pdBankSave[hidden]{display:none!important}.pdBankHead{margin:0 0 10px;font-size:13.5px;line-height:1.4;color:var(--txt)}
+#pdBankGrid{display:flex;gap:8px;overflow-x:auto;padding:2px}#pdBankGrid button{flex:0 0 84px;padding:5px;height:auto;display:block;border:2px solid transparent;border-radius:10px;background:#ffffff0a;opacity:.62}#pdBankGrid button[aria-pressed=true]{border-color:#ffd343;opacity:1}
+#pdBankGrid img{display:block;width:100%;height:66px;object-fit:contain}#pdBankGrid span{display:block;font-size:11.5px;line-height:1.25;margin-top:4px;color:var(--txt);white-space:normal;overflow-wrap:anywhere}
+#pdBankSave{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#pdBankSave>*{min-height:44px;margin:0}body.mob #pdBankSave{grid-template-columns:1fr}
+/* Respaldo */
+#dlgResp{width:min(460px,94vw)}#dlgResp .db>button{display:block;width:100%;min-height:48px;margin:0 0 10px;font-size:15px}#dlgResp .db>button[hidden]{display:none}#dlgResp p{margin:0 0 12px;line-height:1.45;font-size:14px}#dlgResp hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+#rsNote{position:fixed;z-index:70;left:16px;bottom:16px;width:min(340px,calc(100vw - 32px));box-sizing:border-box;padding:14px;border:1px solid var(--line);border-radius:14px;background:#171a21;color:var(--txt);box-shadow:0 12px 36px #000a}#rsNote[hidden]{display:none}#rsNote p{margin:0 0 12px;font-size:14px;line-height:1.4}#rsNote div{display:flex;gap:8px}#rsNote button{min-height:44px;flex:1}
+body.mob #rsNote{bottom:calc(76px + env(safe-area-inset-bottom))}
+/* Menú sencillo */
+.mrFew>.mrRare,#tools>.mrEmpty{display:none!important}.mrMore[hidden]{display:none!important}
+#tools .mrMore,#mobMoreGrid .mrMore{grid-column:1/-1;width:100%;min-height:40px!important;border:1px dashed var(--line);background:none;color:#ffd343;font-size:12px;white-space:normal}#mobMoreGrid .mrMore,body.mob #tools .mrMore{min-height:48px!important;font-size:14px}

@@ -98,8 +98,28 @@
    put(t,'titulo');t.bringToFront();clearLogo();done('titulo','Título','Título listo. Tócalo y abre Tipografías para cambiar la letra.')}catch(e){alertErr(e)}};
 
  /* 4 · datos */
- get('ppLook').innerHTML=Object.entries(dcStickers.looks).map(([g,l])=>`<optgroup label="${g}">${l.filter(x=>!['seal','script','card'].includes(x[0])).map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</optgroup>`).join('');
- get('ppLook').value=store.get('ppLook','pill')||'pill';if(!get('ppLook').value)get('ppLook').value='pill';
+ /* Crea los datos del negocio acomodados en renglones desde abajo; si no caben, se hacen más chicos. */
+ async function mrDatosHaz(rows,look,w,h,free){
+  const band=look==='band',real=band?'free':look;await dcStickers.fontReady(real);fabric.util.clearFabricFontCache();
+  /* cada dirección junto a su teléfono, un renglón por sucursal; el horario al final */
+  const blocks=[];let cur=null;for(const r of rows){if(r.i==='clock'||r.i==='calendar')continue;const place=r.i==='map-marker';if(!cur||(cur.pin&&(place||['whatsapp','phone'].includes(r.i)))){cur={pin:false,l:[]};blocks.push(cur)}cur.l.push(r);if(place)cur.pin=true}
+  const order=blocks.flatMap(b=>b.l.sort((x,y)=>(y.i==='map-marker')-(x.i==='map-marker')).map((r,i)=>({...r,nl:!i&&blocks.length>1}))).concat(rows.filter(r=>r.i==='clock'||r.i==='calendar').map(r=>({...r,nl:true})));
+  const tags=order.map(r=>Object.assign(dcStickers.buildTag({i:r.i,t:r.t,s:real,...(band&&(r.i==='clock'||r.i==='calendar')?{c:'#d98a00'}:{})}),{_nl:r.nl})),gap=w*.018,max=w*.92;let s=Math.min(w,h)*.072/100,lines,tall;
+  for(;;s*=.94){lines=[];for(const g of tags){const gw=g.width*s,l=lines[lines.length-1];if(l&&!g._nl&&l.w+gap+gw<=max){l.w+=gap+gw;l.g.push(g)}else lines.push({w:gw,g:[g]})}
+   tall=lines.reduce((a,l)=>a+Math.max(...l.g.map(g=>g.height*s))+gap,0)-gap;if(s<.12||tall<=h*free&&lines.every(l=>l.w<=max))break}
+  let y=h*.97-tall;const top=y,list=[];
+  if(band){const t=Math.max(0,top-h*.05);list.push(new fabric.Rect({left:0,top:t,width:w,height:h-t,strokeWidth:0,name:'Franja de datos',mrPart:'dato',fill:new fabric.Gradient({type:'linear',gradientUnits:'pixels',coords:{x1:0,y1:0,x2:0,y2:h-t},colorStops:[{offset:0,color:'rgba(12,6,4,0)'},{offset:.26,color:'rgba(12,6,4,.78)'},{offset:1,color:'rgba(12,6,4,.94)'}]})}))}
+  for(const l of lines){const hh=Math.max(...l.g.map(g=>g.height*s));let x=(w-l.w)/2;for(const g of l.g){g.set({scaleX:s,scaleY:s,mrPart:'dato'});g.setPositionByOrigin(new fabric.Point(x+g.width*s/2,y+hh/2),'center','center');g.setCoords();list.push(g);x+=g.width*s+gap}y+=hh+gap}
+  return {list,room:Math.min(.45,(h-top)/h+.03)}}
+ /* Para el pedido rápido: medir el espacio, ponerlos en la vista previa y en el lienzo. */
+ window.mrDatosDe=(rows,look)=>({
+  room:async(w,h)=>(await mrDatosHaz(rows,look,w,h,.25)).room,
+  bake:async url=>{const im=await loadImg(url),w=im.naturalWidth,h=im.naturalHeight,c=new fabric.StaticCanvas(null,{width:w,height:h,renderOnAddRemove:false,enableRetinaScaling:false});try{c.add(new fabric.Image(im,{left:0,top:0}),...(await mrDatosHaz(rows,look,w,h,.25)).list);c.renderAll();return c.toDataURL({format:'png'})}finally{c.dispose()}},
+  add:async()=>{const {list}=await mrDatosHaz(rows,look,W,H,.25);canvas.remove(...parts('dato'));for(const o of list)canvas.add(o);canvas.requestRenderAll()}
+ });
+ const BAND='<option value="band">Franja elegante</option>';window.mrLookOptions=()=>get('ppLook').innerHTML;
+ get('ppLook').innerHTML=BAND+Object.entries(dcStickers.looks).map(([g,l])=>`<optgroup label="${g}">${l.filter(x=>!['seal','script','card'].includes(x[0])).map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</optgroup>`).join('');
+ get('ppLook').value=store.get('ppLook','band')||'band';if(!get('ppLook').value)get('ppLook').value='band';
  let help=null;
  async function fill(){const sel=get('ppCli'),want=sel.value||store.get('genClient','');sel.replaceChildren(new Option('Elige un cliente',''),...brands.map(b=>new Option(b.name||'Cliente',b.id)));sel.value=brands.some(b=>b.id===want)?want:brands.length===1?brands[0].id:'';
   help=help||window.clientHelp?.(get('ppCliRow'),id=>{safe(fill()).then(()=>{get('ppCli').value=id;data();paint()})});help?.();data();photos();paint()}
@@ -110,13 +130,9 @@
  get('ppCli').onchange=()=>{data();paint()};
  get('ppMore').onclick=()=>{dlg.close();dcStickers.open()};
  get('ppDataGo').onclick=async()=>{const b=brandById(get('ppCli').value),rows=[...get('ppData').querySelectorAll('input:checked')].map(c=>c.row);if(!b)return;if(!rows.length)return toast('Marca al menos un dato');const look=get('ppLook').value;store.set('ppLook',look);
-  try{await dcStickers.fontReady(look);fabric.util.clearFabricFontCache();
+  try{
    canvas.remove(...parts('dato'),...parts('logo'));
-   const tags=rows.filter(r=>!r.logo).map(r=>dcStickers.buildTag({i:r.i,t:r.t,s:look}));
-   /* acomoda en renglones desde abajo; si no caben, se hacen más chicos */
-   const gap=W*.018,max=W*.92,free=H*.34;let s=Math.min(W,H)*.072/100,lines;
-   for(;;s*=.94){lines=[];for(const g of tags){const w=g.width*s,l=lines[lines.length-1];if(l&&l.w+gap+w<=max){l.w+=gap+w;l.g.push(g)}else lines.push({w,g:[g]})}
-    const tall=lines.reduce((a,l)=>a+Math.max(...l.g.map(g=>g.height*s))+gap,0);if(s<.12||tall<=free&&lines.every(l=>l.w<=max)){let y=H*.97-tall+gap;for(const l of lines){const hh=Math.max(...l.g.map(g=>g.height*s));let x=(W-l.w)/2;for(const g of l.g){g.set({scaleX:s,scaleY:s,mrPart:'dato'});g.setPositionByOrigin(new fabric.Point(x+g.width*s/2,y+hh/2),'center','center');g.setCoords();canvas.add(g);x+=g.width*s+gap}y+=hh+gap}break}}
+   for(const o of (await mrDatosHaz(rows.filter(r=>!r.logo),look,W,H,.34)).list)canvas.add(o);
    if(rows.some(r=>r.logo)){const img=await fabricImage(b.logo),k=Math.min(W*.2/img.width,H*.15/img.height);img.set({scaleX:k,scaleY:k,left:W*.96-img.width*k,top:H*.03,name:'Logo',mrPart:'logo'});
     canvas.add(img);clearLogo()}
    dlg.close();done('dato','Datos del negocio','Datos listos. Selecciona uno para moverlo o cambiarlo.')}catch(e){alertErr(e)}};
