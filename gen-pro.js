@@ -316,6 +316,9 @@ function summary() {
   const tipo = { free: 'varias versiones del mismo pedido', same: 'todas con el mismo pedido', custom: 'personalizadas', phrases: pair ? 'una frase y una foto por diseño' : 'una frase por diseño' }[v] || v;
   try { genLogoEnsure(); } catch (e) {}
   const warn = [];
+  if(v==='phrases'&&pl.length&&n>pl.length)warn.push('Se repetirán las frases en orden para completar las propuestas.');
+  if(v==='phrases'&&n<pl.length)warn.push('Solo se usarán las primeras '+n+' frases. Ajusta Propuestas para incluirlas todas.');
+  $('#genCost').parentElement.hidden=true;
   if (v === 'phrases' && !pl.length) warn.push('Escribe tus frases en el paso ②.');
   if (pair && nPairs < Math.min(pl.length, 12)) warn.push(`${Math.min(pl.length, 12) - nPairs} frase(s) no tienen foto propia: usarán las fotos generales.`);
   if (!$('#genPrompt').value.trim()) warn.push('Falta describir el diseño en el paso ②.');
@@ -340,7 +343,7 @@ window.genProSaveClientPrefs = () => { const id = $('#genClient').value; if (!id
 function setSel(id, v) { const e = document.getElementById(id); if (e && v != null && [...(e.options || [])].some(o => o.value === String(v))) { e.value = String(v); e.dispatchEvent(new Event('change')); } }
 function applyClientPrefs() {
   const id = $('#genClient').value; if (!id) return; const p = lsGet('genPrefs:' + id, null); if (!p) return;
-  setSel('genQ', p.genQ); setSel('genLogoPos', p.logoPos); if (p.logoSize) { $('#genLogoSize').value = p.logoSize; $('#genLogoSize').dispatchEvent(new Event('input')); }
+  if (!$('#daFinal').value) setSel('genQ', p.genQ); setSel('genLogoPos', p.logoPos); if (p.logoSize) { $('#genLogoSize').value = p.logoSize; $('#genLogoSize').dispatchEvent(new Event('input')); }
   $('#genLogoBadge').checked = !!p.logoBadge; if (p.sty) setSel('genStySel', p.sty);
   if (p.sizes) document.querySelectorAll('#gpSizes [data-gsz]').forEach(c => c.checked = p.sizes.includes(c.dataset.gsz));
   if (p.mode) { const r = document.querySelector(`input[name=genMode][value="${p.mode}"]`); if (r) r.checked = true; }
@@ -432,7 +435,7 @@ $('#gpOrderLoad').onclick = async () => {
     await setFiles('genRefs', o.refs); await setFiles('genBgs', o.bgs); setSel('genBgMode', o.bgMode||'original'); await setFiles('genElems', o.elems); await setFiles('genStyle', o.style);
     if (typeof genPhrFiles !== 'undefined') { genPhrFiles.length = 0; for (const x of o.pairs || []) genPhrFiles.push(await urlToFile(x.u, x.n)); genPhrMap.length = 0; (o.pairMap || []).forEach(v => genPhrMap.push(v)); }
     $('#genPhrLines').dispatchEvent(new Event('input'));
-    if (o.prefs) { const p = o.prefs; setSel('genQ', p.genQ); setSel('genN', p.genN); setSel('genLogoPos', p.logoPos); if (p.sty) setSel('genStySel', p.sty); if (p.sizes) document.querySelectorAll('#gpSizes [data-gsz]').forEach(c => c.checked = p.sizes.includes(c.dataset.gsz)); }
+    if (o.prefs) { const p = o.prefs; if (!$('#daFinal').value) setSel('genQ', p.genQ); setSel('genN', p.genN); setSel('genLogoPos', p.logoPos); if (p.sty) setSel('genStySel', p.sty); if (p.sizes) document.querySelectorAll('#gpSizes [data-gsz]').forEach(c => c.checked = p.sizes.includes(c.dataset.gsz)); }
     if (typeof genVarShow === 'function') genVarShow(); if (typeof genPhrPicRender === 'function') genPhrPicRender(); if (typeof genCostUpd === 'function') genCostUpd();
     go(3); T('📂 Pedido cargado: revisa y genera', 4000);
   } catch (e) { if (typeof alertErr === 'function') alertErr(e); } finally { if (typeof busy === 'function') busy(); }

@@ -29819,7 +29819,7 @@ async function filesToBlobs(files,max){const out=[];for(const f of [...files].sl
 async function runPool(n,job,onDone,limit=4){const res=new Array(n);let next=0,done=0;
   const worker=async()=>{while(next<n){const i=next++;try{res[i]={status:'fulfilled',value:await job(i)};}catch(e){res[i]={status:'rejected',reason:e};}done++;onDone&&onDone(done,n);}};
   await Promise.all(Array.from({length:Math.min(limit,n)},worker));return res;}
-function genCostUpd(){const n=+$('#genN').value,q=window.daQuality?.()||$('#genQ').value;const ns=(typeof window.genSizesSel==='function'&&window.genSizesSel()||[1]).length;$('#genCost').innerHTML=q==='max'?'Calidad máxima · costo variable según tamaño, texto y fotos.':`Costo aproximado: <b>$${(n*ns*IMG_PRICE[q]).toFixed(2)} USD</b>.`;if(window.genProSummary)window.genProSummary();}
+function genCostUpd(){const n=+$('#genN').value,q=window.daQuality?.()||$('#genQ').value;const ns=(typeof window.genSizesSel==='function'&&window.genSizesSel()||[1]).length;$('#genCost').parentElement.hidden=!!window.genProSummary;$('#genCost').innerHTML=q==='max'?'Calidad máxima · costo variable según tamaño, texto y fotos.':`Costo aproximado: <b>$${(n*ns*IMG_PRICE[q]).toFixed(2)} USD</b>.`;if(window.genProSummary)window.genProSummary();}
 async function aiEditOAI(a){return withModelFallback(a.model,m=>aiEdit0(Object.assign({},a,{model:m,size:m===a.model?a.size:'auto'})));}
 async function aiEditGem(a){const imgs=(a.images||[]).slice();let w=W,h=H;let im0=null;try{im0=await loadImg(URL.createObjectURL(imgs[0]));w=im0.naturalWidth||im0.width;h=im0.naturalHeight||im0.height;}catch(e){}
   let prompt=a.prompt;
@@ -29844,7 +29844,7 @@ const transpModel=()=>isG2(settings.model)?'gpt-image-1.5':settings.model;
 function selImage(){const o=canvas.getActiveObject();if(isImg(o))return o;toast('Primero selecciona una imagen (haz clic en ella o en su capa)');return null;}
 
 /* Diseño completo */
-$('#aDesign').onclick=async()=>{if(needKey())return;genUbicSel=null;genLogoOwn=false;$('#genQ').value='medium';window.refreshDelivery?.();genCostUpd();await genClientFill();if(brandById($('#genClient').value)){const mNone=$('#gm1').checked;await genClientApply();if(mNone)$('#gm1').checked=true;}if(!genLogo&&!genLogoOwn){const b=brandById($('#genClient').value);if(b&&b.logo&&$('#gcLogo').checked)genLogoSet(b.logo,'Logo de '+b.name);}openDialog('dlgGen');};
+$('#aDesign').onclick=async()=>{if(needKey())return;genUbicSel=null;genLogoOwn=false;$('#genQ').value='medium';$('#daFinal').value='medium';window.refreshDelivery?.();genCostUpd();await genClientFill();if(brandById($('#genClient').value)){const mNone=$('#gm1').checked;await genClientApply();if(mNone)$('#gm1').checked=true;}if(!genLogo&&!genLogoOwn){const b=brandById($('#genClient').value);if(b&&b.logo&&$('#gcLogo').checked)genLogoSet(b.logo,'Logo de '+b.name);}openDialog('dlgGen');};
 
 /* ---------- 🔒 Logo fijo: se pega encima del diseño de la IA, sin cambios ---------- */
 let genLogo=null,genLogoOwn=false;
@@ -29959,10 +29959,12 @@ $('#genPhrPics').onchange=e=>{const fs=[...e.target.files].filter(f=>/^image\//.
 $('#genPhrPicBtn').onclick=()=>$('#genPhrPics').click();
 $('#genPhrAuto').onclick=()=>{if(!genPhrFiles.length)return toast('Primero elige las fotos');const n=genPhrMatch(true);toast(`🔗 ${n} frase(s) emparejadas`);};
 $('#genPhrPicClear').onclick=()=>{genPhrUrls.forEach(u=>URL.revokeObjectURL(u));genPhrUrls.clear();genPhrFiles=[];genPhrMap=[];genPhrPicRender();};
-function genPhrCount(){if($('#genVar').value!=='phrases')return;const n=Math.min(12,$('#genPhrLines').value.split('\n').map(x=>x.trim()).filter(Boolean).length);if(n>0){$('#genN').value=String(n);genCostUpd();}}
+let manualProposals=false;
+$('#genN').addEventListener('change',()=>{manualProposals=true});
+function genPhrCount(){if(manualProposals||$('#genVar').value!=='phrases')return;const n=Math.min(12,$('#genPhrLines').value.split('\n').map(x=>x.trim()).filter(Boolean).length);if(n>0){$('#genN').value=String(n);genCostUpd();}}
 $('#genVar').onchange=()=>{genVarShow();genPhrCount();store.set('genVar',$('#genVar').value);};
 $('#genPhrLines').oninput=()=>{genPhrCount();clearTimeout(window._gpT);window._gpT=setTimeout(()=>{if(genPhrFiles.length)genPhrMatch(true);},500);};
-try{const gv=store.get('genVar','free');if(gv)$('#genVar').value=gv;genVarShow();}catch(e){}$('#genQ').onchange=e=>{if(e.isTrusted)$('#daFinal').value='';genCostUpd()};
+try{const gv=store.get('genVar','free');if(gv)$('#genVar').value=gv;genVarShow();}catch(e){}$('#genQ').onchange=()=>{$('#daFinal').value='';genCostUpd()};
 /* ---------- estilos de diseño (Diseño completo, Mejorar pedido y chat) ---------- */
 const DSTY={
  auto:{n:'🎲 Variado (la IA elige según tu pedido)',a:'El ambiente, los colores (claros u oscuros) y los adornos los define la descripción.',t:'Elige la tipografía que mejor vaya con el tema (serif elegante, script fina, sans gruesa o manuscrita); no uses letras 3D salvo que se pidan.'},

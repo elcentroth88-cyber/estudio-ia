@@ -230,6 +230,7 @@ const direccion = (() => {
   const supportsMax=()=>!useGemini()&&detailedImage(settings.model);
   window.refreshDelivery=()=>{
     const select=$('#daFinal'), enabled=supportsMax();
+    $('#genQ').closest('label').hidden=false;
     select.options[0].disabled=!enabled;
     if(select.value==='max'&&!enabled)select.value='high';
   };
@@ -239,6 +240,10 @@ const direccion = (() => {
     return q==='max'&&!supportsMax()?'high':q;
   };
   window.daLog=log;window.daQuality=quality;
-  $("#daFinal").onchange=$("#daMode").onchange=()=>{genCostUpd();window.genProSummary?.()};
+  $("#daFinal").onchange=$("#daMode").onchange=()=>{
+    const q=$('#daFinal').value;
+    if(q&&q!=='max')$('#genQ').value=q;
+    $('#genQ').closest('label').hidden=q==='max'&&$('#daMode').value!=='classic';
+    genCostUpd();window.genProSummary?.()};
   return {run,place,options,log,quality};
 })();
