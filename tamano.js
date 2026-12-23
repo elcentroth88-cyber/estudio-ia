@@ -19,7 +19,7 @@ css.textContent = `#sizeBar{position:fixed;z-index:28;display:none;flex-directio
 #sizeBar .full{font-size:16px}`;
 document.head.appendChild(css);
 const bar = document.createElement('div'); bar.id = 'sizeBar';
-bar.innerHTML = `<button type="button" data-z="0.8" title="Achicar (Ctrl + rueda)">−</button><span></span><button type="button" data-z="1.25" title="Agrandar (Ctrl + rueda)">＋</button><button type="button" class="full" data-z="fit" title="Hacerlo tan grande como el diseño">⤢</button>`;
+bar.innerHTML = `<button type="button" data-z="0.8" title="Achicar (Ctrl + rueda)">−</button><span></span><button type="button" data-z="1.25" title="Agrandar (Ctrl + rueda)">＋</button><button type="button" class="full" data-z="fit" title="Ajustar dentro del lienzo">⤢</button>`;
 document.body.appendChild(bar);
 const lbl = bar.querySelector('span');
 
@@ -40,6 +40,25 @@ function fill(o) {
   resize(o, Math.min(W * 0.92 / b.width, H * 0.92 / b.height));
   o.setPositionByOrigin(new fabric.Point(W / 2, H / 2), 'center', 'center'); o.setCoords(); canvas.requestRenderAll(); place();
 }
+function coverPhoto(){
+  const o=target();
+  if(!isImg(o))return;
+  if(o.clipPath&&!confirm('Para cubrir todo el lienzo se quitará la máscara de esta foto. ¿Continuar?'))return;
+  const [w,h]=imgDims(o);
+  if(!w||!h)return;
+  const factor=Math.max(W/w,H/h);
+  clearTimeout(histT);
+  o.set({cropX:0,cropY:0,width:w,height:h,angle:0,skewX:0,skewY:0,
+    clipPath:null,scaleX:factor,scaleY:factor,dirty:true});
+  o.setPositionByOrigin(new fabric.Point(W/2,H/2),'center','center');
+  o.setCoords();
+  histLabel='Cubrir lienzo';
+  canvas.requestRenderAll();pushHistory();renderProps();renderLayers();place();
+  toast('Foto centrada. Arrástrala para ajustar el encuadre.');
+}
+const cover=document.createElement('button');
+cover.textContent='Cubrir';cover.title='Cubrir lienzo con la foto sin deformar';
+cover.onclick=coverPhoto;bar.append(cover);
 bar.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { const o = target(); if (!o) return; if (b.dataset.z === 'fit') fill(o); else { resize(o, +b.dataset.z); place(); } });
 stage.addEventListener('wheel', e => {
   if (!(e.ctrlKey || e.altKey || e.metaKey)) return; const o = target(); if (!o) return;
@@ -50,6 +69,7 @@ let busyDrag = false;
 function place() {
   const o = target(), blocked = busyDrag || !o || !!document.querySelector('dialog:modal') || !!document.querySelector('#lzWin.show,#busy.show');
   if (blocked) { bar.style.display = 'none'; return; }
+  cover.hidden=!isImg(o);
   const sr = stage.getBoundingClientRect();
   lbl.textContent = Math.round(Math.max(o.getScaledWidth() / W, o.getScaledHeight() / H) * 100) + '%';
   bar.style.display = 'flex';
@@ -71,5 +91,5 @@ canvas.on('object:scaling', () => { busyDrag = true; place(); }); canvas.on('obj
 canvas.on('mouse:up', () => { busyDrag = false; place(); });
 stage.addEventListener('scroll', place); addEventListener('resize', place);
 setInterval(place, 350);
-window.sizeBar = { resize, fill };
+window.sizeBar = { resize, fill, coverPhoto };
 })();

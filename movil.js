@@ -53,7 +53,7 @@
  },true);
  selection.id='phoneSelection';get('tools').append(selection);
  const nav=get('mobNav');
- for(const [k,label] of [['ai','IA'],['tpl','Plantillas'],['elem','Elementos'],['text','Texto'],['img','Fotos'],['brand','Marca'],['layers','Capas'],['tools','Más']]){
+ for(const [k,label] of [['ai','IA'],['tpl','Plantillas'],['layers','Capas'],['elem','Elementos'],['text','Texto'],['img','Fotos'],['brand','Marca'],['tools','Más']]){
    const orig=nav.querySelector('[data-mn="'+k+'"]');
    const b=button(k,label,()=>{
      body.classList.remove('phoneZoom','phoneSize');
@@ -224,4 +224,124 @@
  const launch=()=>openPanel(store.get('genClient',''));
  get('phoneDock').querySelector('[data-action=ai]').onclick=launch;
  get('mobSel').querySelector('[data-ms=ai]').onclick=e=>{e.stopPropagation();launch()};
+})();
+
+// Capas táctiles. La lista original sigue disponible desde Más opciones.
+(()=>{
+ const dock=document.querySelector('#phoneDock [data-action=layers]');
+ const sel=document.getElementById('mobSel');
+ const cover=document.createElement('button');
+ cover.id='mrCover';cover.textContent='Cubrir lienzo';cover.onclick=()=>window.sizeBar.coverPhoto();
+ sel.querySelector('[data-action=done]').after(cover);
+ function showCover(){
+   const o=canvas.getActiveObject();
+   cover.hidden=!(isImg(o)&&o.selectable&&!o.lockedLayer);
+   if(!cover.hidden)sel.scrollLeft=0;
+ }
+ for(const event of ['selection:created','selection:updated','selection:cleared'])canvas.on(event,showCover);
+ showCover();
+ const sheet=document.createElement('section');
+ sheet.id='mrLayers';sheet.setAttribute('aria-label','Capas');
+ sheet.innerHTML=`<div class="mrHead"><button title="Contenido, historial y controles de capas">Más opciones</button><strong>Capas</strong><button aria-label="Cerrar capas">✕</button></div>
+ <div class="mrTabs"><button>Todas</button><button>Superposición</button></div>
+ <div class="mrList"></div>`;
+ document.body.append(sheet);
+ const list=sheet.lastElementChild,tabs=sheet.querySelectorAll('.mrTabs button');
+ let active=false,overlap=false,drag=null,frame=0;
+ const body=document.body;
+ function close(){
+   active=false;cancelAnimationFrame(frame);drag=null;
+   body.classList.remove('mrOpen');dock.classList.remove('chosen');
+   list.replaceChildren();fit();
+ }
+ sheet.querySelector('.mrHead button').onclick=()=>{close();mobSide('layers','layers')};
+ sheet.querySelector('.mrHead button:last-child').onclick=close;
+ function preview(o){
+   const el=document.createElement('canvas');
+   el.width=340;el.height=104;
+   const ctx=el.getContext('2d'),r=o.getBoundingRect(true,true);
+   const z=Math.min(328/Math.max(1,r.width),96/Math.max(1,r.height));
+   ctx.translate(170,52);ctx.scale(z,z);ctx.translate(-r.left-r.width/2,-r.top-r.height/2);
+   const visible=o.visible;
+   try{o.visible=true;o.render(ctx)}catch{}finally{o.visible=visible}
+   return el;
+ }
+ function draw(){
+   if(!active||drag)return;
+   const selected=canvas.getActiveObjects(),items=canvas.getObjects();
+   if(!selected.length)overlap=false;
+   tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(!!i===overlap)));
+   const scroll=list.scrollTop,rows=document.createDocumentFragment();
+   for(const o of items.slice().reverse()){
+     if(o.temp)continue;
+     const chosen=selected.includes(o);
+     if(overlap&&!chosen&&!selected.some(s=>s.intersectsWithObject(o,true,true)||s.isContainedWithinObject(o,true,true)||o.isContainedWithinObject(s,true,true)))continue;
+     const row=document.createElement('div');
+     row.className='mrRow'+(chosen?' current':'');
+     row.dataset.index=items.indexOf(o);
+     row.innerHTML='<button class="mrGrip" aria-label="Arrastrar para ordenar">⠿</button><button class="mrPick"></button><button class="mrVis"></button>';
+     const pick=row.children[1],vis=row.lastElementChild;
+     const name=o.name||typeName(o);
+     pick.append(preview(o));pick.setAttribute('aria-label',name);
+     pick.onclick=()=>{
+       if(o.lockedLayer)return toast('Capa bloqueada. Desbloquéala en Más opciones.');
+       if(!o.visible)return toast('Muestra la capa para seleccionarla.');
+       canvas.setActiveObject(o);canvas.requestRenderAll();renderLayers();renderProps();
+     };
+     vis.textContent=o.visible?'◉':'○';
+     vis.setAttribute('aria-label',(o.visible?'Ocultar ':'Mostrar ')+name);
+     vis.onclick=()=>{
+       if(chosen)canvas.discardActiveObject();
+       o.visible=!o.visible;histLabel='Visibilidad';canvas.requestRenderAll();pushHistory();renderLayers();
+     };
+     if(!o.visible)row.classList.add('mutedLayer');
+     row.firstChild.onpointerdown=e=>{
+       if(drag||e.button!==0)return;
+       e.preventDefault();row.firstChild.setPointerCapture(e.pointerId);
+       drag={id:e.pointerId,o,row,y:e.clientY,start:e.clientY};
+       row.classList.add('moving');
+       frame=requestAnimationFrame(()=>track());
+     };
+     rows.append(row);
+   }
+   list.replaceChildren(rows);list.scrollTop=scroll;
+   if(!list.children.length)list.textContent='Todavía no hay capas.';
+ }
+ function track(final=false){
+   if(!drag)return;
+   const r=list.getBoundingClientRect(),y=drag.y;
+   if(Math.abs(y-drag.start)>5){
+     if(y<r.top+32)list.scrollTop-=7;
+     if(y>r.bottom-32)list.scrollTop+=7;
+     const hit=document.elementFromPoint(r.left+r.width/2,Math.max(r.top+3,Math.min(y,r.bottom-3)))?.closest('.mrRow');
+     if(hit&&hit!==drag.hit){
+       drag.hit?.classList.remove('destination');drag.hit=hit;hit.classList.add('destination');
+     }
+   }
+   if(!final)frame=requestAnimationFrame(()=>track());
+ }
+ list.onpointermove=e=>{if(drag?.id===e.pointerId)drag.y=e.clientY};
+ list.onpointercancel=list.onlostpointercapture=list.onpointerup=e=>{
+   if(drag?.id!==e.pointerId)return;
+   if(e.type==='pointerup'){drag.y=e.clientY;track(true)}
+   const {o,hit}=drag;drag=null;cancelAnimationFrame(frame);
+   if(e.type==='pointerup'&&hit&&canvas.getObjects().includes(o)&&+hit.dataset.index!==canvas.getObjects().indexOf(o)){
+     canvas.moveTo(o,+hit.dataset.index);histLabel='Ordenar capas';canvas.requestRenderAll();pushHistory();renderLayers();
+   }
+   draw();
+ };
+ tabs.forEach((b,i)=>b.onclick=()=>{
+   if(i&&!canvas.getActiveObject())return toast('Selecciona una capa para ver cuáles se superponen.');
+   overlap=!!i;draw();list.scrollTop=0;
+ });
+ new MutationObserver(()=>{if(active&&!drag)draw()}).observe(document.getElementById('layers'),{childList:true});
+ dock.onclick=()=>{
+   if(active)return close();
+   mobCloseAll();body.classList.remove('phoneZoom','phoneSize');
+   if(document.getElementById('chat').classList.contains('show'))document.getElementById('bChat').click();
+   active=true;overlap=false;body.classList.add('mrOpen');dock.classList.add('chosen');
+   fit();draw();list.querySelector('.current')?.scrollIntoView({block:'nearest'});
+ };
+ document.addEventListener('click',e=>{if(active&&e.target.closest('#phoneTop button'))close()},true);
+ window.addEventListener('resize',()=>{if(active&&!isMob())close()});
 })();
