@@ -63,5 +63,5 @@
   wait=true;setCfg({folder,key});say('Conectando…');try{await loadBrands();await load(true);get('dvKey').value='';wait=false;say('')}catch(e){setCfg(null);items=[];wait=false;say(e.message,true)}tell()};
  get('dvNow').onclick=refresh;get('dvOff').onclick=()=>{setCfg(null);items=[];lost=[];at=0;cache.clear();say('Drive quedó desconectado en este equipo.');tell()};
  dlg.querySelector('[data-x]').onclick=()=>dlg.close();dlg.addEventListener('close',()=>{get('dvKey').value=''});get('bDrive').onclick=open;
- window.mrDrive={open,load,file,on:()=>!!cfg(),list:()=>cfg()?items:[]};
+ window.mrDrive={open,connect:async(u,k)=>{get('dvUrl').value=u;get('dvKey').value=k;await get('dvGo').onclick();return bad?msg:''},load,file,on:()=>!!cfg(),list:()=>cfg()?items:[]};
 })();

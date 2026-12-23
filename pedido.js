@@ -55,7 +55,7 @@
   <div class="pdChips" id="pdIdeas"><button type="button">Hazme 3 diseños al 2x1 en tacos al pastor</button><button type="button">Dame 3 propuestas de diseños con las siguientes fotos</button></div>
   <div class="pdPics"><div><button type="button" id="pdAdd">＋ Fotos del producto</button><div id="pdThumbs" class="pdThumbs"></div></div>
   <div><button type="button" id="pdAddBg">＋ Fotos de fondo</button><div id="pdBgThumbs" class="pdThumbs"></div></div></div>
-  <button type="button" class="pdLink" id="pdDrive"></button>
+  <button type="button" id="pdDrive"></button>
   <div id="pdBank" hidden><p class="pdBankHead" id="pdBankMsg" role="status"></p><div id="pdBankGrid"></div>
   <div id="pdBankSave" hidden><input id="pdDish" maxlength="40" aria-label="Nombre del platillo" placeholder="Nombre del platillo, ej. Tacos al pastor"><button type="button" id="pdKeep">Guardar para otra vez</button></div></div>
   <input type="file" id="pdFiles" accept="image/*" multiple hidden><input type="file" id="pdBgFiles" accept="image/*" multiple hidden>

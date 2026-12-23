@@ -199,5 +199,5 @@
  get('bSync').onclick=open;
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')soon(1200)});addEventListener('online',()=>soon(1500));
  setInterval(()=>{if(document.visibilityState==='visible'&&!running&&!problem)soon(0)},120000);
- soon(7000);window.mrSync={open,run,recent:()=>{const c=cfg();return !!(c&&!c.off&&Date.now()-(c.at||0)<7*DAY)}};
+ soon(7000);window.mrSync={open,run,on:()=>!!cfg(),connect:async(r,k)=>{get('syRepo').value=r;get('syTok').value=k;await get('syGo').onclick();return problem?status:''},recent:()=>{const c=cfg();return !!(c&&!c.off&&Date.now()-(c.at||0)<7*DAY)}};
 })();
