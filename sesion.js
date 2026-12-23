@@ -6,7 +6,7 @@ const sesionIA=(()=>{
   note.hidden=true;
   document.getElementById('busySec').after(note);
   let current=null;
-  const interrupted='Se interrumpió la sesión anterior. Consulta Historial IA antes de repetir. El proveedor podría haber cobrado una solicitud pendiente.';
+  const interrupted='Se interrumpió la sesión anterior. Consulta Mis imágenes con IA antes de repetir. El proveedor podría haber cobrado una solicitud pendiente.';
   try{
     if(sessionStorage.getItem(key)){
       sessionStorage.removeItem(key);

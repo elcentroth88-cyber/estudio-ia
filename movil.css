@@ -302,3 +302,15 @@ body.mob.phoneReady #mobSel button[data-ms=del]:active{background:#8f1414;color:
 .kvBody{padding:2px 14px 14px}.kvFields label{margin:0 0 12px}.kvFields input{min-height:46px;font-size:16px}.kvFields [hidden],.kvBtns [hidden]{display:none!important}
 .kvMsg{margin:0 0 10px;font-size:13.5px;line-height:1.4;color:#7fe0a5}.kvMsg:empty{display:none}.kvMsg.bad{color:#ffb4a8}
 .kvBtns{display:flex;flex-wrap:wrap;gap:8px}.kvBtns button{min-height:44px;flex:1 1 auto}
+/* barra al terminar un trabajo de IA, opciones automáticas e historial */
+#mrDone{position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:62px;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 16px);padding:6px 8px 6px 12px;border-radius:14px;background:#15171bf2;border:1px solid #ffd23f66;box-shadow:0 10px 34px #000a;color:#fff;font-size:13px;white-space:nowrap}
+#mrDone[hidden],#mrDone [hidden]{display:none}
+#mrDone button{min-height:40px;padding:0 11px;border-radius:10px;border:0;background:#ffffff14;color:#fff;font-weight:600;font-size:13px}
+#mrDone [data-a=copy]{background:#ffd23f;color:#17140a}#mrDone [data-a=x]{background:none;padding:0 8px}
+.mob #mrDone{top:calc(env(safe-area-inset-top) + 66px)}.mob #mrDone b{display:none}
+.mrAuto{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:10px 0;font-size:13px}.mrAuto>span{flex-basis:100%;color:var(--muted)}
+.mrAuto label{display:flex!important;align-items:center;gap:8px;min-height:40px;margin:0!important;color:var(--txt)!important;font-size:13.5px}.mrAuto input{width:20px!important;height:20px;margin:0;flex:none}.mrAuto small{color:var(--muted)}
+.mrPickCopy{position:absolute;top:6px;left:6px;padding:4px 10px;min-height:34px;border-radius:8px;background:#ffd23f!important;color:#17140a!important;font-weight:700;border:0}
+#histGrid.mrMany .hcard{outline:2px dashed #ffffff40;outline-offset:-2px}#histGrid .hcard.mrOn{outline:4px solid #ffd23f!important;outline-offset:-4px}
+.mrTag{position:absolute;left:6px;top:6px;background:#000b;color:#fff;border-radius:7px;padding:2px 7px;font-size:12px}
+.mrOne{position:absolute;right:6px;top:6px;width:40px;height:40px;padding:0;border-radius:10px;border:0;background:#000b;color:#fff;font-size:17px}.mrMany .mrOne{display:none}.hcard .hs{right:52px!important}

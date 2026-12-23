@@ -24,12 +24,13 @@
  const el=k=>dlg.querySelector('#cp'+k);
  const status=s=>el('Status').textContent=s;
  const fields=['Brand','Network','Tone','Length','Notes','Voice','Main'];
- let clients=[],running=false,dirty=false;
+ let clients=[],running=false,dirty=false,src=null,onKeep=null;
  const outputs=[];
  for(let i=1;i<=3;i++){
    const row=document.createElement('section');
-   row.innerHTML='<div><strong>Propuesta '+i+'</strong><button>Copiar</button></div><textarea rows="5" aria-label="Propuesta '+i+'"></textarea>';
-   const area=row.querySelector('textarea'),btn=row.querySelector('button');
+   row.innerHTML='<div><strong>Propuesta '+i+'</strong><button>Copiar</button><button>⬇ Con imagen</button></div><textarea rows="5" aria-label="Propuesta '+i+'"></textarea>';
+   const area=row.querySelector('textarea'),[btn,both]=row.querySelectorAll('button');
+   both.onclick=async()=>{try{await mrResultado.give([src?await mrResultado.urlFile(src):await mrResultado.canvasFile()],area.value)}catch(e){alertErr(e)}};
    outputs.push(area);
    btn.onclick=async()=>{
      try{await navigator.clipboard.writeText(area.value);btn.textContent='Copiado';setTimeout(()=>btn.textContent='Copiar',1600)}
@@ -165,14 +166,17 @@
  dlg.oninput=()=>dirty=true;
  dlg.oncancel=e=>{e.preventDefault();el('Close').click()};
  el('Close').onclick=()=>{if(!running&&(!dirty||confirm('¿Descartar los cambios del copy?')))dlg.close()};
- document.getElementById('aCopyMR').onclick=async()=>{
+ document.getElementById('aCopyMR').onclick=()=>window.mrCopiar();
+ /* image: otra imagen en vez del diseño abierto; run: redactar de una vez */
+ window.mrCopiar=async(o={})=>{
   try{
+   if(running||dlg.open)return;
    if(restoring)return toast('Espera a que termine de cargar el diseño.');
-   const saved=pageCopy;
+   src=o.image||null;onKeep=o.onKeep||null;const saved=src?o.saved:pageCopy;
    clients=await idb.get('brands')||[];
    const pick=el('Brand');
    pick.replaceChildren(new Option('Sin cliente',''),...clients.map(b=>new Option(b.name,b.id)));
-   const client=document.getElementById('clientPick')?.value||clients.find(b=>b.name===curDesign?.client)?.id||store.get('genClient','');
+   const client=o.client!==undefined?o.client:document.getElementById('clientPick')?.value||clients.find(b=>b.name===curDesign?.client)?.id||store.get('genClient','');
    pick.value=saved?.Brand??client;
    if(pick.selectedIndex<0)pick.selectedIndex=0;
    el('Network').value='Facebook';el('Length').value='Media';el('Notes').value='';
@@ -182,8 +186,10 @@
    el('Emoji').checked=saved?.footer===undefined?true:!!saved.emoji;lastFooter=saved?.footer||'';brandView();el('Tags').checked=saved?.tags??food();
    outputs.forEach((a,i)=>a.value=saved?.texts?.[i]||'');
    el('Results').hidden=!outputs.some(a=>a.value);
-   el('Preview').src=withHidden(()=>canvas.toDataURL({format:'jpeg',quality:.88,multiplier:Math.min(1,1280/Math.max(W,H))/zoom}));
-   dirty=false;status('');dlg.showModal();dlg.querySelector('.db').scrollTop=0;
+   if(src){const im=await loadImg(src),k=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);el('Preview').src=c.toDataURL('image/jpeg',.88)}
+   else el('Preview').src=withHidden(()=>canvas.toDataURL({format:'jpeg',quality:.88,multiplier:Math.min(1,1280/Math.max(W,H))/zoom}));
+   dirty=false;status('');dlg.showModal();dlg.querySelector('.db').scrollTop=0;el('Save').textContent=src?'Guardar con la imagen':'Guardar con el diseño';
+   if(o.run&&!outputs.some(a=>a.value))await write(true);
   }catch(e){alertErr(e)}
  };
  el('Save').onclick=async()=>{
@@ -191,6 +197,7 @@
   try{
    const data=read();
    if(data.Brand)await idb.set('cpVoice_'+data.Brand,{tone:data.Tone,voice:data.Voice,main:data.Main});
+   if(src){await keep(data);dirty=false;dlg.close();return toast('Copy guardado con la imagen.')}
    pageCopy=data;histLabel='Copy para redes';pushHistory();
    await idb.set('autosave',JSON.stringify(project()));pgSave();
    dirty=false;dlg.close();await openSave(false);
@@ -200,12 +207,15 @@
    running=value;
    dlg.querySelectorAll('button,textarea,select,input').forEach(e=>e.disabled=value);
  }
- el('Run').onclick=async()=>{
+ /* lo que ya se pagó queda guardado aunque se cierre la ventana */
+ async function keep(data){if(src)return onKeep?onKeep(data):mrResultado.keep(src,data);pageCopy=data;histLabel='Copy para redes';pushHistory()}
+ el('Run').onclick=()=>write(false);
+ async function write(direct){
   if(running)return;
   if(!navigator.onLine)return status('Conéctate para generar. Puedes editar y copiar los textos guardados.');
   const google=useGemini();if(!settings.key&&!google)return status('Configura tu clave de OpenAI o de Google en Ajustes de IA.');
   const data=read();
-  if(!confirm((data.texts.some(Boolean)?'Se sustituirán las tres propuestas del panel. ':'')+'¿Enviar la vista previa, los datos del cliente y tus indicaciones a '+(google?'Google':'OpenAI')+'? Se cobrará una solicitud pequeña.'))return;
+  if(!direct&&!confirm((data.texts.some(Boolean)?'Se sustituirán las tres propuestas del panel. ':'')+'¿Enviar la vista previa, los datos del cliente y tus indicaciones a '+(google?'Google':'OpenAI')+'? Se cobrará una solicitud pequeña.'))return;
   busyCopy(true);status('Redactando tres propuestas…');
   try{
    const brief={cliente:clientData(),voz:data.Brand?data.Voice:'',red:data.Network,estilo:data.Tone,extension:data.Length,emojis:data.emoji,hashtags:data.tags,indicaciones:data.Notes};
@@ -217,9 +227,9 @@
    if(!Array.isArray(list)||list.length!==3||list.some(x=>typeof x!=='string'||!x.trim()))throw Error('Respuesta incompleta. Se conservaron los textos anteriores.');
    if(food()&&list.some(x=>x.split('[[DATOS]]').length!==2))throw Error('Formato incompleto. Se conservaron los textos anteriores.');
    applyTexts(list,data);
-   dirty=true;el('Results').hidden=false;status('Puedes editar cada propuesta antes de copiarla.');
+   el('Results').hidden=false;await keep(read());dirty=false;status('Puedes editar cada propuesta antes de copiarla.');
    el('Status').scrollIntoView({block:'start'});
   }catch(e){status('No se completó la solicitud. '+aiErrorMsg(e))}
   finally{busyCopy(false)}
- };
+ }
 })();

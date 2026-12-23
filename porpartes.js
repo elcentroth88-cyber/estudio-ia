@@ -51,7 +51,7 @@
  function put(o,k,at){const old=parts(k);let i=at;if(old.length){i=canvas.getObjects().indexOf(old[0]);canvas.remove(...old)}o.set({mrPart:k});if(!canvas.getObjects().includes(o))canvas.add(o);if(i!=null)o.moveTo(i);return o}
  function done(k,label,msg){canvas.discardActiveObject();canvas.requestRenderAll();histLabel=label;pushHistory();renderLayers();renderProps();const next=STEPS.find(([z])=>!has(z));toast('✅ '+msg+(next?' Sigue: '+next[1]+'.':' Ya tienes todas las partes. Acomódalas y descarga.'),7000);barShow()}
  async function work(msg,fn){if(running)return;running=true;const page=pg.list[pg.cur],session=sesionIA.start();paint();dlg.close();busy(msg);
-  try{await fn(()=>{if(session.signal.aborted)return false;if(pg.list[pg.cur]!==page)throw Error('Cambiaste de diseño mientras trabajaba la IA. La imagen quedó en Historial IA.');return true})}
+  try{await fn(()=>{if(session.signal.aborted)return false;if(pg.list[pg.cur]!==page)throw Error('Cambiaste de diseño mientras trabajaba la IA. La imagen quedó en Mis imágenes con IA.');return true})}
   catch(e){if(!session.signal.aborted)alertErr(e)}finally{busy();running=false;session.end();paint();barShow()}}
 
  /* 1 · fondo */
@@ -82,7 +82,7 @@
   const el=o._originalElement||o.getElement(),iw=el.naturalWidth||el.width,ih=el.naturalHeight||el.height,q=get('ppQ').value,model=settings.model;
   const prompt='Retoca esta fotografía real como un fotógrafo publicitario. Mejora luz, nitidez, balance de color, contraste y limpieza. Conserva EXACTAMENTE el mismo encuadre, los mismos alimentos o productos, cantidades, ingredientes, personas, rostros, manos, empaques, letreros y logotipos. No agregues, quites ni cambies nada. Aspecto natural, sin saturar.';
   safe(work('Mejorando tu foto con IA… (30 s a 2 min)',async ok=>{const url=await aiEdit({prompt,model,images:[await canvasToBlob(elToCanvas(el,iw,ih))],mask:null,size:apiSize(model,iw,ih,q),quality:q,histLabel:'Foto mejorada',histPrompt:o.name||'Foto'});if(!ok())return;
-   if(!canvas.getObjects().includes(o))throw Error('La foto ya no está en el diseño. La versión mejorada quedó en Historial IA.');await replaceImageSrc(o,url,'cover');done('foto','Foto mejorada','Foto mejorada. Compárala con la original: con Deshacer regresa.')}))}
+   if(!canvas.getObjects().includes(o))throw Error('La foto ya no está en el diseño. La versión mejorada quedó en Mis imágenes con IA.');await replaceImageSrc(o,url,'cover');done('foto','Foto mejorada','Foto mejorada. Compárala con la original: con Deshacer regresa.')}))}
 
  /* 3 · título */
  get('ppLet').innerHTML=LETTER_STYLES.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('');
