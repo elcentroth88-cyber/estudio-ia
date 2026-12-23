@@ -20,8 +20,8 @@
   <button type="button" class="pri" id="mjGo"></button>`;
  box.prepend(tabs,pane);
  let file=null,read=null,plan=[],running=false;
- function tab(improve){box.classList.toggle('mjOn',improve);[...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(!!i===improve)));box.closest('.db').scrollTop=0;paint()}
- tabs.children[0].onclick=()=>tab(false);tabs.children[1].onclick=()=>tab(true);
+ function tab(k){box.classList.toggle('mjOn',k===1);box.classList.toggle('ppOn',k===2);[...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===k)));box.closest('.db').scrollTop=0;paint()}
+ tabs.children[0].onclick=()=>tab(0);tabs.children[1].onclick=()=>tab(1);window.pdTab=tab;
  function paint(){
   const n=+get('mjN').value,cost=(n*IMG_PRICE[get('mjQ').value]).toFixed(2);
   get('mjTextBox').hidden=!read;

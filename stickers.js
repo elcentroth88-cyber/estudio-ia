@@ -93,7 +93,7 @@ function buildCard(v, d, c) { /* ícono arriba y texto al centro */
 const GOLD = (w, h) => new fabric.Gradient({ type: 'linear', coords: { x1: 0, y1: 0, x2: w, y2: h }, colorStops: [{ offset: 0, color: '#b8862d' }, { offset: .3, color: '#fff0b8' }, { offset: .55, color: '#d9a83f' }, { offset: .8, color: '#fbe7a1' }, { offset: 1, color: '#a87420' }] });
 const icon = (d, size, fill, x, y) => { const p = new fabric.Path(d.p, { fill, name: 'Ícono' }), k = size / Math.max(p.width, p.height, 18); return p.set({ scaleX: k, scaleY: k, originX: 'center', originY: 'center', left: x, top: y }); };
 const shade = (c, f) => '#' + [1, 3, 5].map(k => { const n = parseInt(c.slice(k, k + 2), 16); return Math.round(f < 0 ? n * (1 + f) : n + (255 - n) * f).toString(16).padStart(2, '0'); }).join('');
-const lookText = (v, size, max, o) => { const [f, w] = LOOK_FONT[v.s] || ['Poppins', '700']; return new fabric.Text(wrap(v.t, max), { fontFamily: f, fontWeight: w, fontSize: size, lineHeight: 1.1, name: 'Texto', ...o }); };
+const lookText = (v, size, max, o) => { const [f, w] = LOOK_FONT[v.s] || ['Poppins', '700']; return new fabric.Text(wrap(v.t, max >= 28 && (v.i === 'clock' || v.i === 'calendar') ? 44 : max), { fontFamily: f, fontWeight: w, fontSize: size, lineHeight: 1.1, name: 'Texto', ...o }); };
 /* estilos elegantes y de tendencia con composición propia */
 const FANCY = {
   gold(v, d) {
@@ -272,5 +272,5 @@ const sync = () => { const o = canvas.getActiveObject(); change.hidden = !(o && 
 const tb = $id('tStickers'); if (tb) tb.onclick = () => launch();
 /* la pestaña Stickers de Elementos abre esta misma galería, en PC y teléfono */
 const lt = document.querySelector('#libTabs [data-lt=stickers]'); if (lt) lt.addEventListener('click', e => { e.stopPropagation(); $id('dlgShapes').close(); launch(); });
-window.dcStickers = { open: launch, addIcon, addTag, addEmoji, brandSvg, reopen };
+window.dcStickers = { clientTags, buildTag, fontReady, looks: LOOKS, open: launch, addIcon, addTag, addEmoji, brandSvg, reopen };
 })();
