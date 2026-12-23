@@ -146,3 +146,13 @@ body.mob.mrOpen :is(#phoneDock,#phoneRail,#mobSel,#u2Ctx){visibility:hidden}
  #dlgGen .db{scroll-padding-top:84px}
  #dlgGen .df{padding-bottom:12px}
 }
+
+/* Reservar espacio para ambas filas de acciones y el indicador de inicio de iOS. */
+#dlgGen[open]{display:flex;flex-direction:column;max-height:90dvh;overflow:hidden}
+#dlgGen>.dh,#dlgGen>.df{flex:none}
+#dlgGen>.db{min-height:0;max-height:none;overflow:auto}
+body.mob #dlgGen[open]{max-height:92dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(max-height:500px){
+ #dlgGen #gpSteps{position:static}
+ #dlgGen .df{padding-block:4px}
+}
