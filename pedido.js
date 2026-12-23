@@ -63,6 +63,8 @@
    <label class="pdWide" id="pdBgBox" hidden>Qué hacer con el fondo<select id="pdBgUse"><option value="original">Dejar mi foto tal cual, con los textos encima</option><option value="ambient">Que la IA la integre al diseño</option></select></label>
    <label class="pdWide">Tamaño<select id="pdSize"><option value="cur">El de mi diseño actual</option><option value="vert">Post vertical</option><option value="sq">Post cuadrado</option><option value="story">Historia o reel</option></select></label>
   </div>
+  <h4 class="pdHead" id="pdStyHead">¿Qué estilo imitar?</h4>
+  <div id="pdStyles" role="group" aria-labelledby="pdStyHead"></div>
   <p id="pdInfo" role="status"></p>
   <button type="button" class="pri" id="pdGo"></button>
   <button type="button" class="pdLink" id="pdAdvanced">Opciones avanzadas</button>`;
@@ -71,7 +73,7 @@
  body.prepend(box,back);
  for(let i=1;i<=12;i++)get('pdN').add(new Option(i,i));
 
- let photos=[],backs=[],base='',manual=new Set(),running=false;
+ let photos=[],backs=[],style='',base='',manual=new Set(),running=false;
  function view(advanced){dlg.classList.toggle('mrQuick',!advanced);body.scrollTop=0;if(!advanced)paint()}
  get('pdAdvanced').onclick=()=>view(true);
  back.onclick=()=>view(false);
@@ -109,6 +111,18 @@
   get('pdGo').textContent='✨ Crear '+n+' diseño'+(n>1?'s':'')+(fixed?' · solo análisis':(price?' · $'+(n*price).toFixed(2):'')+' + análisis');
   get('pdGo').disabled=running||!get('pdText').value.trim();
  }
+ // Mismos estilos de la galería: los del cliente, los guardados en este equipo y los generales.
+ window.pdStyles=()=>{
+  const wrap=get('pdStyles'),list=[...mrFlyers.filter(x=>x.flyer),...genStyles,...mrFlyers.filter(x=>!x.flyer)];
+  if(!list.some(x=>x.id===style))style='';
+  wrap.replaceChildren(...[{id:'',name:'Libre'},...list].map(x=>{
+   const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(x.id===style));
+   if(x.id){const img=new Image();img.alt='';img.loading='lazy';img.src=x.mini||x.imgs[0];b.append(img)}else{const s=document.createElement('span');s.textContent='✨';b.append(s)}
+   b.append(x.name.replace('Pastorcito · ',''));
+   b.onclick=()=>{style=x.id;for(const o of wrap.children)o.setAttribute('aria-pressed',String(o===b))};
+   return b;
+  }));
+ };
  function thumbs(){for(const [id,list] of [['pdThumbs',photos],['pdBgThumbs',backs]])draw(get(id),list,i=>{list.splice(i,1);thumbs();sync()})}
  function draw(wrap,list,remove){
   wrap.querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));
@@ -158,7 +172,7 @@
   if(!dlg.open||running)return;
   const pick=get('pdClient'),cur=get('genClient').value;
   pick.replaceChildren(new Option('Sin cliente',''),...brands.map(b=>new Option(b.name||'Cliente',b.id)));
-  pick.value=cur;base=pick.value;manual.delete('pdClient');strips.forEach(f=>f());view(false);sync();
+  pick.value=cur;base=pick.value;manual.delete('pdClient');strips.forEach(f=>f());pdStyles();view(false);sync();
  }).observe(dlg,{attributes:true,attributeFilter:['open']});
 
  // Usa el generador completo con valores propios y devuelve después los ajustes avanzados como estaban.
@@ -176,7 +190,7 @@
    window.genProStyle=()=>'';window.genProPalette=()=>'';window.genProSaveClientPrefs=()=>{};
    for(const id of ['genRefs','genBgs','genElems','genStyle','daLayout','daType'])setFiles(get(id),[]);
    setFiles(get('genRefs'),photos);setFiles(get('genBgs'),backs.slice(0,n));get('genBgMode').value=get('pdBgUse').value;
-   get('genStySel').value='';get('daMesa').value='';get('daStructure').value='free';get('daMode').value='full';get('daFinish').selectedIndex=0;get('daFont').value='';store.set('genDTipo','auto');get('genDSty').value='auto';
+   get('genStySel').value=style;get('daMesa').value='';get('daStructure').value='free';get('daMode').value='full';get('daFinish').selectedIndex=0;get('daFont').value='';store.set('genDTipo','auto');get('genDSty').value='auto';
    get('genN').value=String(n);
    get('genPrompt').value=text+'\nNo inventes precios, fechas, vigencias ni promociones que no estén en este pedido.';
    const heads=title?[title]:phrases;/* el título va primero, antes de los datos del cliente */

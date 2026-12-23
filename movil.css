@@ -215,3 +215,9 @@ body.mob #tools button{min-height:max-content;height:auto}
 #mrPedido #pdGo{width:100%;min-height:50px;margin:14px 0 6px;font-size:16px;font-weight:700;white-space:normal}
 #mrPedido .pdLink{width:100%;min-height:44px;background:none;border:0;color:#c2c6cf;text-decoration:underline}
 #toast[popover]{inset:auto auto 24px 50%;margin:0;width:max-content;max-width:min(86vw,520px);color:var(--txt);overflow:visible}
+
+#pdStyHead{margin:18px 0 8px!important}
+#pdStyles{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+#pdStyles button{flex:0 0 96px;display:flex;flex-direction:column;align-items:center;gap:5px;height:auto;min-height:44px;padding:4px 4px 7px;border:2px solid transparent;border-radius:10px;font-size:12px;line-height:1.25;white-space:normal;scroll-snap-align:start}
+#pdStyles :is(img,span){width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:6px}#pdStyles span{display:grid;place-items:center;font-size:26px;background:#ffffff0d}
+#pdStyles button[aria-pressed=true]{border-color:#ffd343;color:#ffd343;background:#ffd34314}

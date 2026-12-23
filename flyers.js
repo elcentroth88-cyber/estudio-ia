@@ -4,6 +4,9 @@
   panel.id='mrFlyers';
   panel.innerHTML=`<div class="mrTitle"><strong>Flyers de estilo</strong><span><button type="button" id="mrDel">Borrar de mis flyers</button> <button type="button" id="mrNone">Quitar selección</button></span></div>
     <p>Elige un acabado. La composición se adapta a tu campaña.</p>
+    <h4>El Pastorcito</h4>
+    <div class="mrGrid" id="mrPastorcito"></div>
+    <h4>Generales</h4>
     <div class="mrGrid" id="mrIncluded"></div>
     <h4>Mis flyers · Este dispositivo</h4>
     <div class="mrGrid" id="mrSaved"></div>
@@ -25,7 +28,7 @@
     for(const item of items){
       const btn=document.createElement('button'),img=new Image();
       btn.type='button';
-      img.src=item.imgs[0];
+      img.src=item.mini||item.imgs[0];
       img.alt='';
       btn.append(img,item.name);
       btn.dataset.styleId=item.id;
@@ -35,6 +38,7 @@
   }
   let previous;
   window.renderFlyerGallery=()=>{
+    window.pdStyles?.();
     if(previous!==genStyles){
       cards(get('mrSaved'),genStyles);
       previous=genStyles;
@@ -72,14 +76,34 @@
     const names=['Talavera','Postal vintage','Nevada','Negro y oro','Bordado mexicano','Cabaña','Belén','Dulce','Esmeralda'];
     const tile=document.createElement('canvas');
     tile.width=366;tile.height=455;
-    mrFlyers=names.map((name,i)=>{
+    mrFlyers=mrFlyers.concat(names.map((name,i)=>{
       tile.getContext('2d').drawImage(sheet,374*(i%3)+4,[5,470,938][Math.floor(i/3)],366,455,0,0,366,455);
       return {id:'mr-nav-'+i,name,imgs:[tile.toDataURL('image/jpeg',.94)],builtin:true};
-    });
-    cards(get('mrIncluded'),mrFlyers);
+    }));
+    cards(get('mrIncluded'),mrFlyers.filter(x=>!x.flyer));
     genStyRender(select.value||store.get('genStyLast',''));
     genRefUI();
   };
   sheet.onerror=()=>get('mrIncluded').textContent='No se descargaron las muestras. Vuelve a abrir con conexión.';
   sheet.src='flyers.png';
+  // Flyers terminados del cliente: las miniaturas vienen juntas y cada original se carga aparte.
+  const dir='estilos/pastorcito/',own=[['taquero','Taquero y tacos'],['negro-oro','Negro y oro'],['bordado','Bordado mexicano'],['cabana','Cabaña'],['belen','Belén'],['esmeralda','Esmeralda'],['dulce','Dulce'],['posada','Posada y piñata'],['vintage','Postal vintage'],['talavera','Talavera'],['nevada','Nevada'],['ano-nuevo','Año Nuevo azul y oro']];
+  const mini=new Image();
+  mini.onload=async()=>{
+    const c=document.createElement('canvas');c.width=240;c.height=300;
+    try{
+      const items=[];
+      for(const [i,[file,name]] of own.entries()){
+        c.getContext('2d').drawImage(mini,240*(i%4),300*Math.floor(i/4),240,300,0,0,240,300);
+        const r=await fetch(dir+file+'.jpg');if(!r.ok)throw Error(r.status);
+        items.push({id:'mr-pas-'+file,name:'Pastorcito · '+name,mini:c.toDataURL('image/jpeg',.85),imgs:[await readFileAsDataURL(await r.blob())],builtin:true,flyer:true});
+      }
+      mrFlyers=items.concat(mrFlyers);
+      cards(get('mrPastorcito'),items.map(x=>({...x,name:x.name.split(' · ')[1]})));
+      genStyRender(select.value||store.get('genStyLast',''));
+      genRefUI();
+    }catch{mini.onerror()}
+  };
+  mini.onerror=()=>get('mrPastorcito').textContent='No se descargaron estos estilos. Vuelve a abrir con conexión.';
+  mini.src=dir+'mini.jpg';
 })();

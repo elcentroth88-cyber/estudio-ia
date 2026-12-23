@@ -20,10 +20,14 @@ async function getBytes(key, onp) {
   for (const p of m.parts) {
     const url = BASE + p; let r = cache ? await cache.match(url) : null;
     if (!r) {
+      /* si se corta la conexión, vuelve a intentar solo la parte que faltó */
+      let chunks, got;
+      for (let n = 1; ; n++) { try {
       const net = await fetch(url, { cache: 'no-store' });
       if (!net.ok) throw new Error('No pude descargar el ' + m.label + ' (' + net.status + ')');
-      const total = +net.headers.get('content-length') || 0; const rd = net.body.getReader(); const chunks = []; let got = 0;
+      const rd = net.body.getReader(); chunks = []; got = 0;
       for (;;) { const { done: d, value } = await rd.read(); if (d) break; chunks.push(value); got += value.length; if (onp) onp(`Descargando ${m.label}… ${Math.round((done + got) / (m.mb * 1e6) * 100)}% (solo la primera vez)`); }
+      break; } catch (e) { if (n >= 3) throw e; if (cancelFn && cancelFn()) throw new Error('Cancelado'); if (onp) onp('La conexión falló. Reintentando…'); await new Promise(r => setTimeout(r, 1500 * n)); } }
       const blob = new Blob(chunks); if (cache) { try { await cache.put(url, new Response(blob)); } catch (e) {} }
       bufs.push(new Uint8Array(await blob.arrayBuffer())); done += got; continue;
     }

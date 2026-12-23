@@ -1,0 +1,1 @@
+u2netp.onnx: U²-Net (Xuebin Qin y otros), licencia Apache 2.0. https://github.com/xuebinqin/U-2-Net · archivo ONNX publicado por https://github.com/danielgatis/rembg
