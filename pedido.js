@@ -31,6 +31,7 @@
   if(s.length<3||s.length>60||/^(?:y|con|para|de|que|me|al)$/i.test(s))return '';
   return s.toUpperCase().replace(/(\d)X(\d)/g,'$1x$2');
  }
+ window.mrClienteDe=clientIn;
  function readOrder(text){
   const t=plain(text),m=new RegExp('(?:^|[^a-z0-9])'+QTY+'\\s+'+THING+'(?![a-z])').exec(t);
   const asked=m?(NUM[m[1]]||+m[1]):0,client=clientIn(text);
@@ -54,6 +55,7 @@
   <div class="pdChips" id="pdIdeas"><button type="button">Hazme 3 diseños al 2x1 en tacos al pastor</button><button type="button">Dame 3 propuestas de diseños con las siguientes fotos</button></div>
   <div class="pdPics"><div><button type="button" id="pdAdd">＋ Fotos del producto</button><div id="pdThumbs" class="pdThumbs"></div></div>
   <div><button type="button" id="pdAddBg">＋ Fotos de fondo</button><div id="pdBgThumbs" class="pdThumbs"></div></div></div>
+  <button type="button" class="pdLink" id="pdDrive"></button>
   <div id="pdBank" hidden><p class="pdBankHead" id="pdBankMsg" role="status"></p><div id="pdBankGrid"></div>
   <div id="pdBankSave" hidden><input id="pdDish" maxlength="40" aria-label="Nombre del platillo" placeholder="Nombre del platillo, ej. Tacos al pastor"><button type="button" id="pdKeep">Guardar para otra vez</button></div></div>
   <input type="file" id="pdFiles" accept="image/*" multiple hidden><input type="file" id="pdBgFiles" accept="image/*" multiple hidden>
@@ -91,7 +93,7 @@
   if(!manual.has('pdClient'))get('pdClient').value=o.client?o.client.id:base;
   if(!manual.has('pdTitle'))get('pdTitle').value=o.title;
   if(!manual.has('pdSize'))get('pdSize').value=o.size||'cur';
-  if(!manual.has('pdUse'))get('pdUse').value=o.all?'all':o.each||photos.length===+get('pdN').value?'each':'all';
+  if(!manual.has('pdUse'))get('pdUse').value=o.all?'all':o.each||usePhotos().length===+get('pdN').value?'each':'all';
   paint(o);
  }
  function paint(o=readOrder(get('pdText').value)){
@@ -135,17 +137,26 @@
  const wordsOf=t=>plain(t).replace(/[^a-z0-9ñ ]+/g,' ').split(/\s+/).filter(w=>w.length>1&&!/^\d+$/.test(w)&&!SKIP.test(w)).map(stem);
  const bankMine=()=>{const c=get('pdClient').value;return bank.filter(i=>!i.brandId||i.brandId===c)};
  function bankAuto(){const said=new Set(wordsOf(get('pdText').value+' '+get('pdTitle').value));let best=0,out=[];
-  for(const i of bankMine()){const w=[...new Set(wordsOf(i.name))];if(!w.length||!w.every(x=>said.has(x)))continue;if(w.length>best){best=w.length;out=[]}if(w.length===best)out.push(i)}return out}
+  for(const i of bankMine()){const w=[...new Set(wordsOf(i.name))];if(!w.length||!w.every(x=>said.has(x)))continue;if(w.length>best){best=w.length;out=[]}if(w.length===best)out.push(i)}
+  /* de Drive se toma una foto por diseño, y se van turnando de un pedido a otro */
+  const n=+get('pdN').value||1;if(out.length>n&&out.some(i=>i.file)){const s=(store.get('driveTurn',0)||0)%out.length;out=[...out.slice(s),...out.slice(0,s)].slice(0,n)}return out}
  const bankUse=()=>photos.length?[]:bankPick?bankMine().filter(i=>bankPick.has(i.id)):bankAuto();
- const fileOf=i=>{if(!files.has(i.id)){const blob=dataURLtoBlob(i.u);files.set(i.id,new File([blob],(i.name||'platillo')+'.'+(blob.type.split('/')[1]||'png'),{type:blob.type}))}return files.get(i.id)};
+ const fileOf=i=>{if(i.file)return i;/* de Drive: se baja al crear */if(!files.has(i.id)){const blob=dataURLtoBlob(i.u);files.set(i.id,new File([blob],(i.name||'platillo')+'.'+(blob.type.split('/')[1]||'png'),{type:blob.type}))}return files.get(i.id)};
  const usePhotos=()=>photos.length?photos:bankUse().slice(0,12).map(fileOf);
- function bankPaint(){const mine=bankMine(),used=new Set(bankUse().map(i=>i.id));get('pdBank').hidden=!mine.length&&!photos.length;get('pdBankSave').hidden=!photos.length;get('pdBankGrid').hidden=!!photos.length||!mine.length;
+ async function realPhotos(){const list=usePhotos(),far=list.filter(i=>!(i instanceof File));if(!far.length)return list;busy('Bajando tus fotos de Drive…');
+  try{const out=[],bad=[];let why='';for(const i of list){if(i instanceof File){out.push(i);continue}try{out.push(await mrDrive.file(i))}catch(e){bad.push(i.title);why=e.message}}
+   if(bad.length)toast((out.length?'No se pudo usar: '+bad.join(', ')+'. ':'No pude bajar las fotos de Drive. ')+why,9000);if(!out.length)return null;if(!bankPick)store.set('driveTurn',(store.get('driveTurn',0)||0)+out.length);return out}finally{busy()}}
+ function bankPaint(){const hit=new Set(photos.length?[]:bankAuto().map(i=>i.name)),mine=bankMine().sort((a,b)=>hit.has(b.name)-hit.has(a.name)),used=new Set(bankUse().map(i=>i.id));get('pdBank').hidden=!mine.length&&!photos.length;get('pdBankSave').hidden=!photos.length;get('pdBankGrid').hidden=!!photos.length||!mine.length;
   const names=[...new Set(mine.filter(i=>used.has(i.id)).map(i=>i.name||'Platillo'))];
-  get('pdBankMsg').textContent=photos.length?'¿Guardas estas fotos? La próxima vez, al escribir el nombre del platillo, se ponen solas.':names.length?'🍽 Uso tus fotos guardadas de: '+names.join(', ')+'. Toca para quitar o agregar.':'🍽 Tus fotos guardadas. Toca las que quieras usar.';
-  const key=mine.map(i=>i.id).join(),grid=get('pdBankGrid');if(grid.dataset.key!==key){grid.dataset.key=key;grid.replaceChildren(...mine.map(i=>{const b=document.createElement('button'),im=new Image(),s=document.createElement('span');b.type='button';b.dataset.id=i.id;im.src=i.thumb;im.alt='';s.textContent=i.name||'Platillo';b.append(im,s);b.onclick=()=>{const set=new Set(bankUse().map(x=>x.id));set.has(i.id)?set.delete(i.id):set.add(i.id);bankPick=set;paint()};return b}))}
+  get('pdBankMsg').textContent=photos.length?'¿Guardas estas fotos? La próxima vez, al escribir el nombre del platillo, se ponen solas.':names.length?(mine.some(i=>i.file&&used.has(i.id))?'📁 Uso tus fotos de Drive de: ':'🍽 Uso tus fotos guardadas de: ')+names.join(', ')+'. Toca para quitar o agregar.':'🍽 Tus fotos guardadas. Toca las que quieras usar.';
+  const key=mine.map(i=>i.id).join(),grid=get('pdBankGrid');if(grid.dataset.key!==key){grid.dataset.key=key;grid.replaceChildren(...mine.map(i=>{const b=document.createElement('button'),im=new Image(),s=document.createElement('span');b.type='button';b.dataset.id=i.id;im.loading='lazy';im.referrerPolicy='no-referrer';im.src=i.thumb;im.alt='';s.textContent=i.name||'Platillo';b.append(im,s);b.onclick=()=>{const set=new Set(bankUse().map(x=>x.id));set.has(i.id)?set.delete(i.id):set.add(i.id);bankPick=set;paint()};return b}))}
   for(const b of grid.children)b.setAttribute('aria-pressed',String(used.has(b.dataset.id)))}
- async function bankLoad(){try{bank=[...await bancoPlatillos.load()]}catch(e){bank=[]}files.clear();delete get('pdBankGrid').dataset.key;paint()}
- get('pdKeep').onclick=async()=>{const name=get('pdDish').value.trim(),b=get('pdKeep');if(!name)return get('pdDish').focus(),toast('Escribe el nombre del platillo');b.disabled=true;try{const list=photos.slice();await bancoPlatillos.add(list,name,get('pdClient').value);get('pdDish').value='';bank=[...bancoPlatillos.list()];files.clear();delete get('pdBankGrid').dataset.key;photos.length=0;bankPick=new Set(bank.slice(0,list.length).map(i=>i.id));thumbs();paint();toast('Guardadas en el banco como “'+name+'”. Se usarán en este pedido.')}catch(e){alertErr(e)}finally{b.disabled=false}};
+ let own=[];const drivePaint=t=>{get('pdDrive').textContent='📁 '+(t||(mrDrive.on()?'Drive conectado · '+mrDrive.list().length+' fotos':'Usar fotos de mi Drive'))};
+ async function bankLoad(){try{own=[...await bancoPlatillos.load()]}catch(e){own=[]}files.clear();bankJoin();drivePaint();
+  if(window.mrDrive&&mrDrive.on()){if(!mrDrive.list().length)drivePaint('Buscando tus fotos de Drive…');try{await mrDrive.load();drivePaint()}catch(e){drivePaint('Drive: '+e.message)}bankJoin()}}
+ function bankJoin(){bank=[...own,...(window.mrDrive?mrDrive.list():[])];delete get('pdBankGrid').dataset.key;sync()}
+ document.addEventListener('mr-drive',()=>{drivePaint();bankJoin()});get('pdDrive').onclick=()=>mrDrive.open();
+ get('pdKeep').onclick=async()=>{const name=get('pdDish').value.trim(),b=get('pdKeep');if(!name)return get('pdDish').focus(),toast('Escribe el nombre del platillo');b.disabled=true;try{const list=photos.slice();await bancoPlatillos.add(list,name,get('pdClient').value);get('pdDish').value='';own=[...bancoPlatillos.list()];files.clear();bank=[...own,...(window.mrDrive?mrDrive.list():[])];delete get('pdBankGrid').dataset.key;photos.length=0;bankPick=new Set(bank.slice(0,list.length).map(i=>i.id));thumbs();paint();toast('Guardadas en el banco como “'+name+'”. Se usarán en este pedido.')}catch(e){alertErr(e)}finally{b.disabled=false}};
  const dataRows=b=>dcStickers.clientTags(b).filter(r=>r[0]!=='phone'||!dcStickers.clientTags(b).some(x=>x[0]==='whatsapp')).map(([i,n,t])=>({i,n,t}));
  function thumbs(){for(const [id,list] of [['pdThumbs',photos],['pdBgThumbs',backs]])draw(get(id),list,i=>{list.splice(i,1);thumbs();sync()})}
  function draw(wrap,list,remove){
@@ -177,9 +188,10 @@
  get('pdBgFiles').onchange=e=>add(e.target,backs);
 
  // Opciones avanzadas: miniaturas de lo que se subió, para ver que la app sí tomó las fotos.
- const strips=['genRefs','genBgs'].map(id=>{
-  const input=get(id),strip=document.createElement('div');strip.className='pdThumbs';input.after(strip);
-  const show=()=>draw(strip,[...input.files]);
+ const strips=['genRefs','genBgs','genStyle','genElems'].map(id=>{
+  const input=get(id),strip=document.createElement('div');strip.className='pdThumbs gnThumbs';input.after(strip);
+  strip.onclick=e=>{if(!e.target.closest('button'))e.preventDefault()};/* está dentro de la etiqueta: no reabrir el selector */
+  const show=()=>draw(strip,[...input.files],i=>{setFiles(input,[...input.files].filter((_,k)=>k!==i));input.dispatchEvent(new Event('change',{bubbles:true}))});
   input.addEventListener('change',async()=>{
    const files=[...input.files],{ok,bad}=await readable(files);
    if(files.length!==input.files.length||files.some((f,i)=>f!==input.files[i]))return;
@@ -207,7 +219,7 @@
  get('pdGo').onclick=async()=>{
   const text=get('pdText').value.trim();
   if(running||!text)return;
-  const photos=usePhotos();const n=+get('pdN').value,title=get('pdTitle').value.trim(),phrases=phrasesOf(),client=get('pdClient').value;
+  running=true;get('pdGo').disabled=true;const photos=await realPhotos().catch(()=>null);running=false;get('pdGo').disabled=false;if(!photos)return;const n=+get('pdN').value,title=get('pdTitle').value.trim(),phrases=phrasesOf(),client=get('pdClient').value;
   const b=brandById(client),dataMode=b&&dataRows(b).length?get('pdData').value:'ai';if(dataMode==='app')store.set('ppLook',get('pdLook').value);store.set('pdData',get('pdData').value);
   const each=photos.length>1&&get('pdUse').value==='each',size=get('pdSize').value;
   const saved=[...dlg.querySelectorAll('input,select,textarea')].filter(e=>!box.contains(e)).map(e=>e.type==='file'?[e,[...e.files]]:/checkbox|radio/.test(e.type)?[e,e.checked]:[e,e.value]);
