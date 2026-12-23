@@ -24678,6 +24678,7 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
   <button id="t3d"><span class="i">🧊</span>3D</button>
   <button id="tBrand"><span class="i">🎨</span>Marcas</button>
   <div class="sep">IA</div>
+  <button id="aCopyMR" class="ai" title="Redactar publicaciones desde el diseño"><span class="i">✎</span>Generar copy con IA</button>
   <button id="aDesign" class="ai"><span class="i">✨</span>Diseño completo</button>
   <button id="aArmar" class="ai" title="Sube varias fotos reales y la app arma la propuesta"><span class="i">📸</span>Armar con mis fotos</button>
   <button id="aElem" class="ai"><span class="i">🧩</span>Elemento PNG</button>
@@ -28566,10 +28567,11 @@ function setZoom(z){zoom=Math.max(0.05,Math.min(z,4));canvas.setDimensions({widt
 window.addEventListener('resize',()=>fit());
 $('#zIn').onclick=()=>setZoom(zoom*1.2);$('#zOut').onclick=()=>setZoom(zoom/1.2);$('#zFit').onclick=fit;
 let guideType=null,guideOn=true;
-function resetCanvas(w,h,bg){guideType=null;if(typeof curRules!=='undefined'&&!pgSwitching){curRules='';curRecipeName='';curRecipeId='';setTimeout(()=>{if(typeof renderRecipeTab==='function')renderRecipeTab();updRecipeBadge();},0);}if(typeof rGuides!=='undefined')rGuides=[];if(typeof chatReset==='function'&&!pgSwitching)chatReset();DPI=72;restoring=true;canvas.clear();W=w;H=h;canvas.backgroundColor=bg||'#ffffff';fit();restoring=false;undoStack=[];redoStack=[];if(typeof updGuideBtn==='function')updGuideBtn();}
+let pageCopy=null;
+function resetCanvas(w,h,bg){pageCopy=null;guideType=null;if(typeof curRules!=='undefined'&&!pgSwitching){curRules='';curRecipeName='';curRecipeId='';setTimeout(()=>{if(typeof renderRecipeTab==='function')renderRecipeTab();updRecipeBadge();},0);}if(typeof rGuides!=='undefined')rGuides=[];if(typeof chatReset==='function'&&!pgSwitching)chatReset();DPI=72;restoring=true;canvas.clear();W=w;H=h;canvas.backgroundColor=bg||'#ffffff';fit();restoring=false;undoStack=[];redoStack=[];if(typeof updGuideBtn==='function')updGuideBtn();}
 
-function project(){const j=canvas.toJSON(EXTRA);j.objects=j.objects.filter(o=>!o.temp);return {app:'estudio-ia',v:1,W,H,dpi:DPI,recipeRules:curRules||'',recipeName:curRecipeName||'',recipeId:curRecipeId||'',guide:guideType||null,guides:(typeof rGuides!=='undefined'?rGuides:[]).map(g=>({a:g.a,p:g.p})),canvas:j};}
-function loadProject(p,cb){try{const ae=canvas.getActiveObject();if(ae&&ae.isEditing)ae.exitEditing();}catch(e){}restoring=true;if(typeof curRules!=='undefined'){curRules=p.recipeRules||'';curRecipeName=p.recipeName||'';curRecipeId=p.recipeId||'';setTimeout(()=>{if(typeof renderRecipeTab==='function')renderRecipeTab();updRecipeBadge();},0);}W=p.W;H=p.H;DPI=p.dpi||72;guideType=p.guide||null;if(typeof rGuides!=='undefined')rGuides=(p.guides||[]).map(g=>({a:g.a,p:g.p}));fit();canvas.loadFromJSON(p.canvas,()=>{canvas.getObjects().forEach(o=>{if(o.lockedLayer){o.selectable=false;o.evented=false;}else if(!o.temp){o.selectable=true;o.evented=true;}});restoring=false;if(typeof updGuideBtn==='function')updGuideBtn();canvas.requestRenderAll();renderLayers();renderProps();ensureFonts().then(refreshFonts);cb&&cb();});}
+function project(){const j=canvas.toJSON(EXTRA);j.objects=j.objects.filter(o=>!o.temp);return {app:'estudio-ia',v:1,W,H,dpi:DPI,...(pageCopy?{pageCopy}:{}),recipeRules:curRules||'',recipeName:curRecipeName||'',recipeId:curRecipeId||'',guide:guideType||null,guides:(typeof rGuides!=='undefined'?rGuides:[]).map(g=>({a:g.a,p:g.p})),canvas:j};}
+function loadProject(p,cb){pageCopy=p.pageCopy||null;try{const ae=canvas.getActiveObject();if(ae&&ae.isEditing)ae.exitEditing();}catch(e){}restoring=true;if(typeof curRules!=='undefined'){curRules=p.recipeRules||'';curRecipeName=p.recipeName||'';curRecipeId=p.recipeId||'';setTimeout(()=>{if(typeof renderRecipeTab==='function')renderRecipeTab();updRecipeBadge();},0);}W=p.W;H=p.H;DPI=p.dpi||72;guideType=p.guide||null;if(typeof rGuides!=='undefined')rGuides=(p.guides||[]).map(g=>({a:g.a,p:g.p}));fit();canvas.loadFromJSON(p.canvas,()=>{canvas.getObjects().forEach(o=>{if(o.lockedLayer){o.selectable=false;o.evented=false;}else if(!o.temp){o.selectable=true;o.evented=true;}});restoring=false;if(typeof updGuideBtn==='function')updGuideBtn();canvas.requestRenderAll();renderLayers();renderProps();ensureFonts().then(refreshFonts);cb&&cb();});}
 
 /* ---------- fuentes ---------- */
 function fontSpecs(objs){const s=new Set();const walk=o=>{if(o._objects&&o.type!=='activeSelection')o._objects.forEach(walk);if(isText(o))s.add(`${o.fontStyle==='italic'?'italic ':''}${o.fontWeight||'normal'} 40px "${o.fontFamily}"`);};(objs||canvas.getObjects()).forEach(walk);return [...s];}
@@ -32773,5 +32775,6 @@ body.mob dialog{padding-bottom:env(safe-area-inset-bottom,0px)}
 
 <link rel="stylesheet" href="movil.css">
 <script src="movil.js"></script>
+<script src="copy.js"></script>
 </body>
 </html>
