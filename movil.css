@@ -172,3 +172,14 @@ body.mob #dlgGen[open]{max-height:92dvh;padding-bottom:env(safe-area-inset-botto
 #mrCopy pre{white-space:pre-wrap;overflow-wrap:anywhere}
 #cpResults section>div{display:flex;align-items:center;justify-content:space-between;margin:12px 0 6px}
 #cpStatus{color:var(--acc);overflow-wrap:anywhere}
+
+#mrFlyers{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:14px}
+#mrFlyers .mrTitle{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#mrFlyers p,#mrFlyers h4{font-size:13px;margin:10px 0;color:#cbcdd4}
+#mrFlyers .mrGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:8px;margin-bottom:12px}
+#mrFlyers .mrGrid button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 4px 8px;border:2px solid transparent;border-radius:10px;white-space:normal;overflow-wrap:anywhere;font-size:12px;height:auto;min-width:0;line-height:1.3;max-width:155px}
+#mrFlyers img{width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:6px}
+#mrFlyers button[aria-pressed=true]{border-color:#ffd343;color:#ffd343;background:#ffd34314}
+#mrFlyers #mrFiles{display:none}
+#mrFlyers #mrAdd{min-height:44px;color:#ffd343}
+@media(max-width:560px){#mrFlyers .mrGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#mrFlyers{padding:8px}}

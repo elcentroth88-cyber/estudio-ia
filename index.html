@@ -30009,6 +30009,7 @@ $('#genGo').onclick=async()=>{genLogoEnsure();
   const SZ=(typeof window.genSizesSel==='function'&&window.genSizesSel())||[[W,H,'actual']];
   const mkPrompt=(NR,ow=W,oh=H,ns)=>{const nSty=ns==null?nStyAll:ns;const orient=ow>oh*1.1?'horizontal':oh>ow*1.1?'vertical':'cuadrado';let prompt=`Diseño gráfico publicitario profesional para redes sociales, formato ${orient}. Calidad de agencia publicitaria. ${dsty().a}`;
   prompt+=refPrompt3(NR,elemFiles.length,nSty);
+  if(savedSt?.builtin)prompt+=" De las referencias de estilo toma únicamente materiales, luz, paleta y tratamiento tipográfico. Crea una composición original. Omite palabras, productos y motivos festivos de la muestra salvo petición expresa.";
   {const nBefore=NR+elemFiles.length+nSty;
    if(NR)prompt+=' Las FOTOS PARA INTEGRAR son lo PRINCIPAL del diseño: colócalas al frente, grandes y protagonistas, bien iluminadas, sin deformarlas.';
    if(bgFiles.length)prompt+=` ${bgFiles.length===1?'La imagen '+(nBefore+1)+' es':'Las imágenes '+(nBefore+1)+' a '+(nBefore+bgFiles.length)+' son'} FOTO DE FONDO: úsala solo como fondo/ambiente detrás de todo (puede ir un poco desenfocada u oscurecida para que resalten los textos y las fotos principales); no la pongas al frente ni la recortes como elemento.`;}
@@ -30064,12 +30065,13 @@ $('#genStyle').addEventListener('change',()=>{if($('#genStyle').files.length>MAX
 $('#genStySel').addEventListener('change',genRefUI);$('#genRefMode').addEventListener('change',genRefUI);
 $('#genRefEach').onclick=()=>{const n=genRefCount();if(n<2)return toast('Sube al menos 2 referencias');$('#genRefMode').value='each';$('#genN').value=String(Math.min(12,n));$('#genN').dispatchEvent(new Event('change'));try{genCostUpd();}catch(e){}genRefUI();toast('Listo: '+Math.min(12,n)+' propuestas, cada una con una referencia distinta',5000);};
 let genStyles=[];
+let mrFlyers=[];const allStyles=()=>mrFlyers.concat(genStyles);
 async function genStyLoad(){try{const l=await idb.get('genStyles');genStyles=Array.isArray(l)?l:[];}catch(e){genStyles=[];}genStyRender();}
 function genStyRender(keep){const sel=$('#genStySel');if(!sel)return;const cur=keep!==undefined?keep:sel.value;
-  sel.innerHTML='<option value="">(ninguno)</option>'+genStyles.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
-  sel.value=genStyles.some(x=>x.id===cur)?cur:'';genStyPrev();}
-function genStyCur(){const id=$('#genStySel').value;return genStyles.find(x=>x.id===id)||null;}
-function genStyPrev(){const st=genStyCur(),box=$('#genStyPrev');box.innerHTML='';if(!st)return;
+  sel.innerHTML='<option value="">(ninguno)</option>'+allStyles().map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+  sel.value=allStyles().some(x=>x.id===cur)?cur:'';genStyPrev();}
+function genStyCur(){const id=$('#genStySel').value;return allStyles().find(x=>x.id===id)||null;}
+function genStyPrev(){window.renderFlyerGallery?.();const st=genStyCur(),box=$('#genStyPrev');box.innerHTML='';if(!st)return;
   st.imgs.forEach(u=>{const im=new Image();im.src=u;im.style.cssText='height:70px;border-radius:6px;border:1px solid #3a3f52';box.appendChild(im);});}
 $('#genStySel').onchange=()=>{genStyPrev();try{store.set('genStyLast',$('#genStySel').value);}catch(e){}};
 $('#genStySave').onclick=async()=>{
@@ -30086,6 +30088,7 @@ $('#genStySave').onclick=async()=>{
     toast('Estilo "'+name+'" guardado. Ya puedes elegirlo en la lista.',6000);
   }catch(e){busy();alertErr(e);}};
 $('#genStyDel').onclick=async()=>{const st=genStyCur();if(!st)return toast('Elige primero el estilo que quieres borrar');
+  if(st.builtin)return toast("Los flyers incluidos siempre están disponibles");
   if(!confirm('¿Borrar el estilo "'+st.name+'"?'))return;
   genStyles=genStyles.filter(x=>x!==st);try{await idb.set('genStyles',genStyles);}catch(e){}genStyRender('');};
 genStyLoad().then(()=>{try{const last=store.get('genStyLast','');if(last)genStyRender(last);}catch(e){}});
@@ -32776,5 +32779,6 @@ body.mob dialog{padding-bottom:env(safe-area-inset-bottom,0px)}
 <link rel="stylesheet" href="movil.css">
 <script src="movil.js"></script>
 <script src="copy.js"></script>
+<script src="flyers.js"></script>
 </body>
 </html>
