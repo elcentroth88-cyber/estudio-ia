@@ -32175,6 +32175,36 @@ $('#serZip').onclick=async()=>{if(!serie.zip)return;busy('Armando ZIP…');try{d
 /* ---------- inicio ---------- */
 (()=>{
   const state=document.getElementById('offlineState'),button=document.getElementById('offlineCheck');
+  // Recargar solo una sesión intacta, nunca interrumpir al usuario.
+  const service=navigator.serviceWorker;
+  let controller=service?.controller, interacted=false, pending=false, reloading=false;
+  for(const type of ['pointerdown','keydown','input','paste','drop','touchstart']){
+    document.addEventListener(type,e=>{if(e.isTrusted)interacted=true},{capture:true,passive:true});
+  }
+  function applyUpdate(){
+    if(!pending||reloading||document.hidden)return;
+    if(interacted||document.querySelector('#busy.show,dialog[open]')){
+      pending=false;
+      toast('Actualización descargada. Guarda tu trabajo y vuelve a abrir la app para aplicarla.',8000);
+      return;
+    }
+    reloading=true;
+    location.reload();
+  }
+  service?.addEventListener('controllerchange',()=>{
+    const next=service.controller;
+    if(!next||controller===next)return;
+    pending=!!controller;
+    controller=next;
+    applyUpdate();
+  });
+  function resume(){
+    if(document.hidden)return;
+    applyUpdate();
+    if(!reloading&&navigator.onLine)check();
+  }
+  document.addEventListener('visibilitychange',resume);
+  window.addEventListener('pageshow',e=>{if(e.persisted)resume()});
   async function check(manual=false){
     if(button.disabled)return;
     button.disabled=true;
@@ -32185,7 +32215,7 @@ $('#serZip').onclick=async()=>{if(!serie.zip)return;busy('Armando ZIP…');try{d
       const timeout=new Promise((_,reject)=>{timer=setTimeout(reject,60000)});
       const verify=async()=>{
         const sw=navigator.serviceWorker;
-        const registration=await sw.getRegistration('./')||await sw.register('./sw.js');
+        const registration=await sw.register('./sw.js',{updateViaCache:'none'});
         if(registration.active&&navigator.onLine)registration.update().catch(()=>{});
         const worker=(await sw.ready).active;
         const channel=new MessageChannel();
