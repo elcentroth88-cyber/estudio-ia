@@ -44,8 +44,6 @@ body.mob.phoneReady :is(#mobMore,#tools,#side){padding-bottom:16px}
  body.mob.phoneSize #sizeBar,body.mob.phoneZoom #zoomBar{bottom:calc(var(--navH) + var(--selectionH,0px) + 6px)!important}
 }
 /* En teléfonos estrechos, el desplazamiento conserva el tamaño de cada acción. */
-body.mob.phoneReady #mobSel button{min-width:clamp(36px,calc((100vw - 20px)/9),44px);flex:1 0 clamp(36px,calc((100vw - 20px)/9),44px)}
-body.mob.phoneReady #mobSel button[data-ms=del]{color:var(--accent)}
 body.mob.phoneReady #selBox{display:none!important}
 body.mob.phoneReady.phoneSelection #selBox{display:block!important;top:calc(var(--topH) + 4px)!important;left:var(--leftPad)!important;max-height:calc(100dvh - var(--topH) - var(--navH) - var(--selectionH,0px) - 12px);overflow:auto;z-index:78}
 #phoneSelection{display:none}
@@ -94,7 +92,6 @@ body.mob #brForm [data-bc]{flex:1;min-width:0}
 @media(max-width:360px){#tplGrid{grid-template-columns:1fr}}
 
 #mrLayers,body.mob.phoneReady #mrCover[hidden]{display:none}
-body.mob.phoneReady #mobSel #mrCover{flex:0 0 102px;color:var(--accent);font-size:13px}
 body.mob.mrOpen{--sheetH:min(49dvh,520px)}
 body.mob.mrOpen.phoneReady #stage{margin-bottom:calc(var(--sheetH) - var(--navH))}
 body.mob.mrOpen #mrLayers{display:flex;flex-direction:column;position:fixed;inset:auto 0 0;z-index:130;height:var(--sheetH);background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:5px var(--rightPad) env(safe-area-inset-bottom,0px) var(--leftPad);box-sizing:border-box}
@@ -246,7 +243,7 @@ body.mob #dlgGen :is(fieldset,.genBox){min-width:0;max-width:100%;box-sizing:bor
 #mrPedido #mjGo{width:100%;min-height:50px;margin:6px 0;font-size:16px;font-weight:700;white-space:normal}
 .mjBefore{position:relative;opacity:.9}.mjBefore img{width:100%;display:block;border-radius:8px;cursor:default!important}.mjBefore span{position:absolute;left:6px;bottom:6px;background:#000c;color:#fff;font-size:11px;border-radius:6px;padding:3px 7px}
 body.mob.phoneReady #mobSel #stkChange[hidden]{display:none}
-body.mob.phoneReady #mobSel #stkChange{flex:0 0 78px;color:var(--accent);font-size:13px}
+
 
 /* Diseño completo: por partes */
 #pdTabs{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -284,3 +281,9 @@ body.mob #rsNote{bottom:calc(76px + env(safe-area-inset-bottom))}
 .mrSaldo button{min-height:48px;height:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.25;border:1px solid #ffffff24;border-radius:10px}.mrSaldo small{font-size:11.5px;color:var(--muted)}
 .mrSaldo button[aria-pressed=true]{border-color:#ffd343;background:#ffd34322!important}.mrSaldo button[aria-pressed=true] b{color:#ffd343}
 @media(max-width:600px){.mrSaldo{grid-template-columns:1fr 1fr}.mrSaldo span{grid-column:1/-1}}
+/* Barra del objeto elegido: icono con nombre y Borrar siempre a la vista. */
+body.mob.phoneReady #mobSel button{flex:1 0 50px;min-width:50px;height:52px;flex-direction:column;gap:3px;font-size:10.5px;white-space:nowrap}
+body.mob.phoneReady #mobSel button[data-ms=del]{position:sticky;right:-3px;z-index:1;flex:0 0 56px;margin-left:4px;background:#c81e1e;color:#fff;box-shadow:-6px 0 8px var(--surface)}
+body.mob.phoneReady #mobSel button[data-ms=del]:active{background:#8f1414;color:#fff}
+#u2Ctx button.u2del{position:sticky;right:0;background:#c81e1e;color:#fff;box-shadow:-6px 0 8px #15171b}
+#u2Ctx button.u2del:hover{background:#a81616}

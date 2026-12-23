@@ -65,11 +65,13 @@
    if(orig)new MutationObserver(()=>b.classList.toggle('chosen',orig.classList.contains('on'))).observe(orig,{attributes:true,attributeFilter:['class']});
  }
  const sel=get('mobSel');
- for(const [k,l] of Object.entries({edit:'Editar',text:'Texto',ai:'IA',dup:'Duplicar',fwd:'Adelante',bwd:'Atrás',del:'Eliminar'})){
-   const b=sel.querySelector('[data-ms="'+k+'"]');b.innerHTML=icon(k);b.title=l;b.setAttribute('aria-label',l);
+ for(const [k,l] of Object.entries({edit:'Editar',text:'Texto',ai:'IA',dup:'Duplicar',fwd:'Subir',bwd:'Bajar',del:'Borrar'})){
+   const b=sel.querySelector('[data-ms="'+k+'"]');b.innerHTML=icon(k)+'<span>'+l+'</span>';b.title=l;b.setAttribute('aria-label',l);
  }
- sel.prepend(button('done','Terminar edición',()=>{canvas.discardActiveObject();canvas.requestRenderAll()}));
- sel.querySelector('[data-ms="ai"]').after(button('size','Tamaño del objeto',()=>{body.classList.remove('phoneZoom');body.classList.toggle('phoneSize')}));
+ sel.prepend(button('done','Listo',()=>{canvas.discardActiveObject();canvas.requestRenderAll()},true));
+ sel.append(button('size','Tamaño',()=>{body.classList.remove('phoneZoom');body.classList.toggle('phoneSize')},true));
+ // De lo más usado a lo menos usado. Borrar va al final y queda fijo a la derecha.
+ for(const q of ['[data-ms=text]','[data-ms=edit]','[data-ms=dup]','[data-action=size]','[data-ms=fwd]','[data-ms=bwd]','[data-ms=ai]','[data-ms=del]'])sel.append(sel.querySelector(q));
  const pages=button('pages','Diseños abiertos',()=>run('mobPagesBtn'));
  const zoomBtn=button('size','Zoom del lienzo',()=>{body.classList.remove('phoneSize');body.classList.toggle('phoneZoom')});
  const theme=button('tpl','Cambiar fondo del espacio de trabajo',()=>{
@@ -256,12 +258,13 @@
  const dock=document.querySelector('#phoneDock [data-action=layers]');
  const sel=document.getElementById('mobSel');
  const cover=document.createElement('button');
- cover.id='mrCover';cover.textContent='Cubrir lienzo';cover.onclick=()=>window.sizeBar.coverPhoto();
- sel.querySelector('[data-action=done]').after(cover);
+ cover.id='mrCover';cover.title='Cubrir lienzo';cover.setAttribute('aria-label','Cubrir lienzo');
+ cover.innerHTML='<svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M8 8h8v8H8z"/></svg><span>Cubrir</span>';cover.onclick=()=>window.sizeBar.coverPhoto();
+ sel.querySelector('[data-ms=ai]').before(cover);
  function showCover(){
    const o=canvas.getActiveObject();
    cover.hidden=!(isImg(o)&&o.selectable&&!o.lockedLayer);
-   if(!cover.hidden)sel.scrollLeft=0;
+   sel.scrollLeft=0;
  }
  for(const event of ['selection:created','selection:updated','selection:cleared'])canvas.on(event,showCover);
  showCover();

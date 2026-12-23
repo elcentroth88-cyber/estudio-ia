@@ -146,6 +146,8 @@ body.ui2 #props button.ai{background:#8b5cf614!important;color:#d9ccff!important
 #u2Ctx button.u2acc{color:#ffe48a}
 #u2Ctx .u2d{width:1px;height:20px;background:#ffffff18;margin:0 3px}
 #u2Ctx .u2only{padding:6px 7px}
+body:not(.mob) #u2Ctx button{padding-inline:7px}body:not(.mob) #u2Ctx .u2only{padding-inline:6px}
+@media(max-width:1400px){body:not(.mob) #u2Ctx button.u2acc span{display:none}body:not(.mob) #u2Ctx button{padding-inline:5px;gap:4px}body:not(.mob) #u2Ctx{gap:0}}
 #u2CtxMenu{position:fixed;z-index:56;display:none;flex-direction:column;min-width:200px;background:#15171b;border:1px solid #ffffff16;border-radius:12px;padding:5px;box-shadow:0 16px 40px #000c}
 #u2CtxMenu.show{display:flex}
 #u2CtxMenu button{display:flex;align-items:center;gap:9px;background:none;border:0;color:var(--txt);padding:8px 10px;border-radius:8px;font-size:12.5px;text-align:left}
@@ -470,13 +472,17 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
   function B(icon, label, title, fn, cls) { return { icon: icon, label: label, title: title, fn: fn, cls: cls || '' }; }
   function ctxActions(o) {
     var c = cv(), list = [];
-    var common = [null, B('copy', '', 'Duplicar', function () { act('dup'); }), B(o.lockedLayer ? 'lock-open' : 'lock', '', o.lockedLayer ? 'Desbloquear' : 'Bloquear', function () { act('lock'); }), B('trash-2', '', 'Eliminar (Supr)', function () { act('delete'); })];
-    if (o.type === 'activeSelection') return [B('group', 'Agrupar', 'Agrupar (Ctrl+G)', function () { act('group'); }), null, B('copy', '', 'Duplicar', function () { act('dup'); }), B('trash-2', '', 'Eliminar', function () { act('delete'); })];
+    /* en el teléfono, Duplicar y Borrar ya están en la barra de abajo */
+    var phone = document.body.classList.contains('mob'), dup = B('copy', 'Duplicar', 'Duplicar', function () { act('dup'); }), del = B('trash-2', 'Eliminar', 'Eliminar (Supr)', function () { act('delete'); }, 'u2del');
+    var lock = B(o.lockedLayer ? 'lock-open' : 'lock', o.lockedLayer ? 'Desbloquear' : phone ? 'Bloquear' : '', o.lockedLayer ? 'Desbloquear' : 'Bloquear', function () { act('lock'); }), common = phone ? [lock] : [null, dup, lock, del];
+    if (!phone && isImg(o)) dup.label = ''; /* la barra de fotos es la más larga */
+    if (o.type === 'activeSelection') return [B('group', 'Agrupar', 'Agrupar (Ctrl+G)', function () { act('group'); })].concat(phone ? [] : [null, dup, del]);
     var SEC = function (icon, label, k, title) { return B(icon, label, title || label, function () { openSec(k); }); };
     if (o.type === 'group') { list.push(B('ungroup', 'Desagrupar', 'Desagrupar (Ctrl+Shift+G)', function () { act('ungroup'); })); list.push(SEC('blend', 'Efectos', 'fx')); }
     else if (typeof isImg === 'function' && isImg(o)) {
-      list.push(SEC('sliders-horizontal', 'Editar', 'edit', 'Luz, color y retoque'));
-      list.push(B('aperture', 'Revelado', 'Revelado profesional tipo Lightroom', function () { act('dev-open'); }, 'u2acc'));
+      list.push(SEC('sliders-horizontal', phone ? 'Luz y color' : 'Editar', 'edit', 'Luz, color y retoque'));
+      list.push(B('eraser', 'Quitar fondo', 'Quitar fondo gratis', function () { act('img-rmbg-free'); }));
+      list.push(B('scissors', 'Recortar', 'Recortar persona u objeto', function () { act('recortar'); }));
       list.push(B('wand-sparkles', 'Auto', 'Corrección automática de luz, color y tonos (otro clic la quita)', function () { if (o.autoFxOn) { autoPhotoOff(o); toast('Corrección automática quitada'); } else if (!autoPhotoFix(o, false, true)) toast('No pude analizar esta imagen'); try { renderProps(); } catch (e) {} }, 'u2acc'));
       list.push(B('smile-plus', 'Retoque ▾', 'Retoque de fotos', function (btn) { ctxMenu(btn, [
         B('smile-plus', 'Suavizar piel', 'Gratis', function () { act('ret-skin'); }),
@@ -490,11 +496,11 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
         B('smile-plus', 'Labios / Rubor', 'Pincel gratis', function () { window.devZone && devZone('lips', o); }),
         B('sparkles', 'Quitar brillos', 'Pincel gratis', function () { window.devZone && devZone('shine', o); }),
         B('sliders-horizontal', 'Ajustes por zona…', 'Color y luz solo en una parte', function () { window.devZone && devZone(null, o); })]); }));
-      list.push(B('eraser', 'Quitar fondo', 'Quitar fondo gratis', function () { act('img-rmbg-free'); }));
-      list.push(B('scissors', 'Recortar', 'Recortar persona u objeto', function () { act('recortar'); }));
-      list.push(SEC('crop', '', 'crop', 'Recortar y encuadrar'));
-      list.push(SEC('wand-sparkles', '', 'tools', 'Herramientas: borrador, IA, vectorizar…'));
       list.push(SEC('blend', 'Efectos', 'fx'));
+      list.push(SEC('layers', 'Posición', 'pos', 'Giro, alinear, orden'));
+      list.push(SEC('crop', phone ? 'Encuadrar' : '', 'crop', 'Recortar y encuadrar'));
+      list.push(B('aperture', 'Revelado', 'Revelado profesional tipo Lightroom', function () { act('dev-open'); }, 'u2acc'));
+      list.push(SEC('wand-sparkles', phone ? 'Más' : '', 'tools', 'Herramientas: borrador, IA, vectorizar…'));
     } else if (typeof isText === 'function' && isText(o)) {
       list.push(B('pencil', 'Editar texto', 'Escribir en el texto', function () { try { o.enterEditing && o.enterEditing(); o.selectAll && o.selectAll(); c.requestRenderAll(); } catch (e) {} }));
       list.push(SEC('type', 'Fuente', 'text', 'Texto y fuente'));
@@ -506,14 +512,16 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
       list.push(SEC('palette', 'Color', 'color', 'Color y contorno'));
       list.push(SEC('blend', 'Efectos', 'fx'));
     }
-    list.push(SEC('clapperboard', '', 'anim', 'Animar'));
-    list.push(SEC('layers', 'Posición', 'pos', 'Giro, alinear, orden'));
+    if (!isImg(o)) list.push(SEC('layers', 'Posición', 'pos', 'Giro, alinear, orden'));
+    list.push(SEC('clapperboard', phone ? 'Animar' : '', 'anim', 'Animar'));
     return list.concat(common);
   }
+  var ctxObj = null;
   function ctxBuild() {
     var c = cv(), x = byId('u2Ctx'); if (!c || !x) return;
     var o = c.getActiveObject();
     if (!o || o.isEditing || anyModeBar()) return ctxHide();
+    if (ctxObj !== o) { ctxObj = o; x.scrollLeft = 0; }
     x.innerHTML = '';
     ctxActions(o).forEach(function (a) {
       if (!a) { var d = document.createElement('span'); d.className = 'u2d'; x.appendChild(d); return; }

@@ -266,7 +266,7 @@ function launch(t) { from = null; cur = null; if (typeof openDialog === 'functio
 function reopen(o) { if (!o || !o.mrStk || o.lockedLayer || !(BR[o.mrStk.i] || IC[o.mrStk.i])) return false; if (typeof openDialog === 'function') openDialog('dlgStk'); else dlg.showModal(); from = o; edit(o.mrStk); return true; }
 if (typeof EXTRA !== 'undefined' && !EXTRA.includes('mrStk')) EXTRA.push('mrStk');
 canvas.on('mouse:dblclick', e => { if (e.target && e.target.mrStk) { canvas.setActiveObject(e.target); reopen(e.target); } });
-const mob = $id('mobSel'), change = document.createElement('button'); change.id = 'stkChange'; change.textContent = 'Cambiar'; change.hidden = true; change.onclick = e => { e.stopPropagation(); reopen(canvas.getActiveObject()); }; if (mob) { const done = mob.querySelector('[data-action=done]'); done ? done.after(change) : mob.prepend(change); }
+const mob = $id('mobSel'), change = document.createElement('button'); change.id = 'stkChange'; change.innerHTML = (mob && mob.querySelector('[data-ms=edit] svg') || { outerHTML: '' }).outerHTML + '<span>Cambiar</span>'; change.hidden = true; change.onclick = e => { e.stopPropagation(); reopen(canvas.getActiveObject()); }; if (mob) { const done = mob.querySelector('[data-action=done]'); done ? done.after(change) : mob.prepend(change); }
 const sync = () => { const o = canvas.getActiveObject(); change.hidden = !(o && o.mrStk); if (!change.hidden) mob.scrollLeft = 0; };
 ['selection:created', 'selection:updated', 'selection:cleared'].forEach(k => canvas.on(k, sync));
 const tb = $id('tStickers'); if (tb) tb.onclick = () => launch();
