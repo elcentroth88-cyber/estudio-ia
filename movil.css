@@ -316,3 +316,14 @@ body.mob.phoneReady #mobSel button[data-ms=del]:active{background:#8f1414;color:
 .mrOne{position:absolute;right:6px;top:6px;width:40px;height:40px;padding:0;border-radius:10px;border:0;background:#000b;color:#fff;font-size:17px}.mrMany .mrOne{display:none}.hcard .hs{right:52px!important}
 #dlgHist .df{flex-wrap:wrap}.mob #dlgHist .df{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mob #dlgHist .df button{margin:0;min-height:44px}#dlgHist .df [hidden]{display:none!important}
 #dlgHist[open]{display:flex;flex-direction:column;max-height:90dvh}#dlgHist .db{min-height:0;overflow:auto;flex:1}#dlgHist .dh,#dlgHist .df{flex:none}
+/* ideas propuestas por la IA */
+#mrPedido [hidden]{display:none!important}
+#pdPlan{border:1px solid #ffd23f55;border-radius:12px;padding:12px;margin:14px 0}#pdPlan h4{margin-top:0}
+.pdIdea{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;padding:14px 0;border-top:1px solid var(--line)}.pdIdea>*{margin:0!important}
+.pdIdea>:not(.pdIdeaT,.pdIdeaDel){grid-column:1/-1}.pdIdea>input,.pdIdea>select{width:100%;min-width:0;min-height:44px;font-size:16px}.pdIdea .pdIdeaT{font-weight:700}
+.pdIdeaPics{display:flex;flex-wrap:wrap;gap:8px}.pdIdeaPics>div{position:relative;width:76px}.pdIdeaPics small{display:block;font-size:11.5px;line-height:1.25;margin-top:4px;color:var(--muted);overflow-wrap:anywhere}
+#dlgGen .pdIdeaPic{position:relative;display:block;width:76px;height:88px;min-height:0;padding:0;overflow:hidden;border-radius:10px;opacity:1}.pdIdeaPic img{width:100%;height:100%;object-fit:cover;display:block}.pdIdeaPic span{position:absolute;left:0;bottom:0;padding:3px 6px;background:#000b;border-radius:0 8px 0 0;font-size:13px}
+#dlgGen .pdIdeaNo{position:absolute;right:0;top:0;width:30px;height:30px;min-height:0;padding:0;border-radius:0 10px 0 10px;background:#000b;color:#fff;font-size:13px}
+#dlgGen .pdIdeaDel{width:44px;height:44px;min-height:0;padding:0}
+.pdPlanBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pdPlanBtns button,#pdThink{min-height:44px}#pdThink{width:100%;margin-top:10px}
+.pdIdea>input{padding:0 12px!important}

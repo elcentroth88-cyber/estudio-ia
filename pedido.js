@@ -5,7 +5,7 @@
  const NUM={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12};
  const GENERIC=/^(el|la|los|las|de|del|y|taqueria|restaurante|cafeteria|tacos|tortas|pizzeria|cocina|tienda|negocio)$/;
  const plain=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- const THING='(?:diseños?|disenos?|propuestas?|flyers?|opciones|opci[oó]n|versiones|versi[oó]n|publicaciones|publicaci[oó]n|posts?|carteles|cartel|anuncios?|historias?|reels?)';
+ const THING='(?:diseños?|disenos?|propuestas?|flyers?|opciones|opci[oó]n|versiones|versi[oó]n|publicaciones|publicaci[oó]n|posts?|carteles|cartel|anuncios?|historias?|reels?|collages?)';
  const QTY='(\\d{1,2}|'+Object.keys(NUM).join('|')+')';
 
  function clientIn(text){
@@ -52,7 +52,7 @@
  const box=document.createElement('section');box.id='mrPedido';
  box.innerHTML=`<label for="pdText" class="pdHead">Escribe qué quieres</label>
   <textarea id="pdText" rows="3" maxlength="1500" placeholder="Hazme 3 diseños al 2x1 en tacos al pastor"></textarea>
-  <div class="pdChips" id="pdIdeas"><button type="button">Hazme 3 diseños al 2x1 en tacos al pastor</button><button type="button">Dame 3 propuestas de diseños con las siguientes fotos</button></div>
+  <div class="pdChips" id="pdIdeas"><button type="button">Hazme 3 diseños al 2x1 en tacos al pastor</button><button type="button">Hazme 10 flyers con títulos virales y las fotos de mi Drive</button><button type="button">Hazme 5 collages con varios platillos</button><button type="button">Dame 3 propuestas de diseños con las siguientes fotos</button></div>
   <div class="pdPics"><div><button type="button" id="pdAdd">＋ Fotos del producto</button><div id="pdThumbs" class="pdThumbs"></div></div>
   <div><button type="button" id="pdAddBg">＋ Fotos de fondo</button><div id="pdBgThumbs" class="pdThumbs"></div></div></div>
   <button type="button" id="pdDrive"></button>
@@ -70,14 +70,18 @@
   </div>
   <h4 class="pdHead" id="pdStyHead">¿Qué estilo imitar?</h4>
   <div id="pdStyles" role="group" aria-labelledby="pdStyHead"></div>
+  <div id="pdPlan" hidden><h4 class="pdHead">Ideas de la IA</h4><p class="pdBankHead">Corrige los títulos, cambia la foto o quita las que no te gusten. Todavía no se crea ninguna imagen.</p><div id="pdIdeaList"></div>
+  <div class="pdPlanBtns"><button type="button" id="pdMore">🔄 Otras ideas</button><button type="button" id="pdNoPlan">Quitar ideas</button></div></div>
   <p id="pdInfo" role="status"></p>
   <button type="button" class="pri" id="pdGo"></button>
+  <button type="button" id="pdThink">💡 Que la IA proponga títulos y fotos</button>
   <button type="button" class="pdLink" id="pdAdvanced">Opciones avanzadas</button>`;
  const back=document.createElement('button');
  back.type='button';back.id='pdBack';back.textContent='‹ Volver al pedido rápido';
  body.prepend(box,back);
  for(let i=1;i<=12;i++)get('pdN').add(new Option(i,i));
 
+ let plan=null;/* ideas propuestas por la IA: título, frase, platillo, foto y escena */
  let photos=[],backs=[],style='',base='',manual=new Set(),running=false;
  function view(advanced){dlg.classList.toggle('mrQuick',!advanced);body.scrollTop=0;if(!advanced)paint()}
  get('pdAdvanced').onclick=()=>view(true);
@@ -99,22 +103,26 @@
  function paint(o=readOrder(get('pdText').value)){
   bankPaint();const b=brandById(get('pdClient').value),hasData=!!b&&dataRows(b).length>0;get('pdDataBox').hidden=!hasData;get('pdLookBox').hidden=!hasData||get('pdData').value!=='app';
   const photos=usePhotos();const n=+get('pdN').value,each=photos.length>1&&get('pdUse').value==='each',title=get('pdTitle').value.trim(),phrases=phrasesOf();
-  get('pdUseBox').hidden=photos.length<2;
+  const ideas=freeOrder(o);get('pdPlan').hidden=!plan;get('pdUseBox').hidden=photos.length<2||!!plan||ideas;
+  for(const id of ['pdN','pdTitle'])get(id).closest('label').hidden=!!plan||id==='pdTitle'&&ideas;if(plan||ideas)get('pdBank').hidden=true;
+  get('pdThink').hidden=!!plan||ideas||!get('pdText').value.trim();get('pdThink').disabled=running;
   get('pdTitle').placeholder=phrases.length?'Vacío: usa las frases de tu cliente':'Ej. 2x1 EN TACOS AL PASTOR';
   const notes=[];
   if(o.asked>12)notes.push('El máximo es 12 por pedido.');
   if(each&&photos.length>n)notes.push('Solo se usarán las primeras '+n+' fotos. Aumenta las propuestas para usarlas todas.');
   if(each&&photos.length<n)notes.push('Hay menos fotos que propuestas: se repetirán en orden.');
-  if(!title&&!phrases.length)notes.push(get('pdClient').value?'Sin título: solo saldrán los datos del cliente.':'Sin título ni cliente: saldrán imágenes sin texto.');
+  if(plan||ideas)notes.splice(0);
+  else if(!title&&!phrases.length)notes.push(get('pdClient').value?'Sin título: solo saldrán los datos del cliente.':'Sin título ni cliente: saldrán imágenes sin texto.');
   const said=plain(get('pdText').value);
   if(/\bfotos?\b|\bimagenes\b/.test(said)&&!photos.length&&!backs.length)notes.push('Mencionaste fotos: agrégalas con los botones de arriba.');
   else if(/\b(fotos?|imagen(es)?) de fondo\b/.test(said)&&!backs.length)notes.push('Si estas fotos son para el fondo, súbelas en “Fotos de fondo”.');
   if(backs.length>n)notes.push('Solo se usarán los primeros '+n+' fondos. Aumenta las propuestas para usarlos todos.');
   if(backs.length>1&&backs.length<n)notes.push('Hay menos fondos que propuestas: se repetirán en orden.');
   if(photos.length||backs.length)notes.push('La IA integra tus fotos y crea el diseño completo.');
+  if(ideas&&!plan){notes.splice(0);notes.push('La IA propondrá '+n+' idea'+(n>1?'s':'')+' con título y foto'+(bankMine().length?' de tus platillos':'')+'. Las revisas antes de crear.');if(!bankMine().length&&!usePhotos().length)notes.push('Este cliente no tiene fotos en Drive ni guardadas: saldrían sin foto real.')}
   get('pdInfo').textContent=said.trim()?notes.join(' '):'';
   const q=window.daQuality?.()||'medium',price=IMG_PRICE[q];
-  get('pdGo').textContent='✨ Crear '+n+' diseño'+(n>1?'s':'')+' con '+(useGemini()?'Google':'OpenAI')+(price?' · $'+(n*price).toFixed(2):'')+' + análisis';
+  const nn=plan?plan.length:n;get('pdGo').textContent=ideas&&!plan?'💡 Proponer '+n+' idea'+(n>1?'s':'')+' · cobro mínimo':'✨ Crear '+nn+' diseño'+(nn>1?'s':'')+' con '+(useGemini()?'Google':'OpenAI')+(price?' · $'+(nn*price).toFixed(2):'')+' + análisis';
   get('pdGo').disabled=running||!get('pdText').value.trim();
  }
  // Mismos estilos de la galería: los del cliente, los guardados en este equipo y los generales.
@@ -158,6 +166,55 @@
  function bankJoin(){bank=[...own,...(window.mrDrive?mrDrive.list():[])];delete get('pdBankGrid').dataset.key;sync()}
  document.addEventListener('mr-drive',()=>{drivePaint();bankJoin()});get('pdDrive').onclick=()=>mrDrive.open();
  get('pdKeep').onclick=async()=>{const name=get('pdDish').value.trim(),b=get('pdKeep');if(!name)return get('pdDish').focus(),toast('Escribe el nombre del platillo');b.disabled=true;try{const list=photos.slice();await bancoPlatillos.add(list,name,get('pdClient').value);get('pdDish').value='';own=[...bancoPlatillos.list()];files.clear();bank=[...own,...(window.mrDrive?mrDrive.list():[])];delete get('pdBankGrid').dataset.key;photos.length=0;bankPick=new Set(bank.slice(0,list.length).map(i=>i.id));thumbs();paint();toast('Guardadas en el banco como “'+name+'”. Se usarán en este pedido.')}catch(e){alertErr(e)}finally{b.disabled=false}};
+ // "Hazme 10 flyers": sin tema ni título, o si se le pide que proponga, la IA hace primero una lista de ideas.
+ const ASK=/\b(propon(?:ga|gas|me|er|gan)?|propongas?|sorprende(?:me)?|a tu criterio|como tu quieras|tu (?:decide|decides|elige|escoge|pon)|decide tu|elige tu|libertad|virale?s?|tendencias?|collages?|(?:varios|diferentes|distintos) platillos)\b/;
+ const EMPTY=/^(?:|un[oa]?s?|de|para|con|variad[oa]s?|diferentes?|distint[oa]s?|nuev[oa]s?|por favor|\s|[.,!¡])*$/;
+ function freeOrder(o){const t=get('pdText').value;if(!t.trim()||manual.has('pdTitle')&&get('pdTitle').value.trim())return false;if(ASK.test(plain(t)))return true;return o.asked>0&&!photos.length&&!/\b(siguientes|estas|adjunt[oa]s?) (fotos|imagenes)\b/.test(plain(t))&&!manual.has('pdTitle')&&EMPTY.test(plain(o.title))&&bankMine().length>0}
+ function dishes(){const g=new Map();if(photos.length)g.set('Fotos que subí',photos.slice());else for(const i of bankMine()){const k=i.name||'Platillo';g.has(k)?g.get(k).push(i):g.set(k,[i])}return [...g].map(([name,list])=>({name,list}))}
+ const PLAN_SYS='Eres director creativo de una agencia de publicidad en México. Propones ideas de flyers para redes sociales, variadas entre sí y listas para diseñar. Tus títulos detienen el dedo: usas ganchos que se comparten, como una pregunta que divide opiniones, humor cotidiano, un reto, etiquetar a alguien, un antojo muy visual o una frase que cualquiera diría. Evitas frases gastadas como "Los mejores" o "Ven y disfruta", y no usas groserías, marcas ajenas ni letras de canciones. Escribes en español de México, con acentos y signos ¡! ¿? correctos. NUNCA inventes precios, descuentos, promociones, fechas, vigencias, servicios, premios ni ingredientes: úsalos solo si vienen en el pedido. Responde solo JSON.';
+ async function think(){
+  const text=get('pdText').value.trim();if(running||!text||needKey())return;
+  const n=plan?Math.max(plan.length,+get('pdN').value):+get('pdN').value,b=brandById(get('pdClient').value),list=dishes(),past=store.get('pdPast',[])||[],known=phrasesOf();
+  running=true;get('pdGo').disabled=get('pdThink').disabled=true;busy('Pensando '+n+' idea'+(n>1?'s':'')+'…');
+  try{
+   const ask='Pedido: "'+text+'"\nNegocio: '+(b?b.name:'sin nombre')+'\nHoy es '+new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.\n'
+    +(list.length?'Carpetas con fotos reales (número. nombre):\n'+list.map((d,i)=>(i+1)+'. '+d.name).join('\n')+'\nUsa solo esas carpetas. Si alguna es una sucursal, un local, una fecha o un mes y no un producto, no la uses como platillo.\n':'No hay fotos: propón temas generales del negocio.\n')
+    +(known.length?'Frases que ya usa el negocio, como guía de tono: '+known.slice(0,12).join(' / ')+'\n':'')
+    +(past.length?'Títulos ya usados, no los repitas: '+past.slice(-40).join(' / ')+'\n':'')
+    +'Propón exactamente '+n+' ideas distintas. Si el pedido limita el tema, respétalo; si no, reparte los platillos sin repetir hasta usarlos todos y cambia el enfoque: antojo, sabor, compartir en familia, hora de la cena, tradición, invitación a pedir. Si pide varios platillos, usa de 2 a 4 carpetas en cada idea; si pide collage, además pon formato "collage"; si no pide nada de eso, usa una carpeta por idea. Usa una temporada solo si está muy cerca de hoy o viene en el pedido.\n'
+    +'JSON: {"ideas":[{"titulo":"título principal, de 2 a 8 palabras, fácil de leer","frase":"frase corta de apoyo, máximo 9 palabras, o vacío","carpetas":'+(list.length?'[números de carpeta, de 1 a 4]':'[]')+',"formato":"escena o collage","escena":"dirección visual en una oración: ambiente, encuadre, luz y colores, incluyendo lo que pida el pedido; sin textos, precios ni platillos distintos al de la foto"}]}';
+   const j=parseJsonLoose(await aiText(PLAN_SYS,ask),'{','}'),clean=(v,m)=>String(v||'').replace(/\s+/g,' ').replace(/["“”]/g,'').trim().slice(0,m);
+   const got=(j.ideas||[]).map(x=>({title:clean(x.titulo,80),sub:clean(x.frase,90),scene:clean(x.escena,400),form:/collage/i.test(x.formato)?'collage':'scene',pics:[...new Set([].concat(x.carpetas??[]).map(k=>list[Number(k)-1]).filter(Boolean))].slice(0,4).map(dish=>({dish,at:0}))})).filter(x=>x.title).slice(0,n);
+   if(!got.length)throw new Error('La IA no devolvió ideas. Intenta otra vez.');
+   /* fotos distintas de cada platillo, siguiendo donde se quedó el pedido anterior */
+   const turn=store.get('driveTurn',0)||0,used=new Map();for(const x of got)for(const p of x.pics){const k=used.get(p.dish)||0;p.at=(turn+k)%p.dish.list.length;used.set(p.dish,k+1)}
+   store.set('driveTurn',turn+Math.max(0,...used.values()));store.set('pdPast',past.concat(got.map(x=>x.title)).slice(-60));
+   plan=got;if(got.length<n)toast('La IA propuso '+got.length+' de '+n+' ideas. Puedes pedir otras.',7000);planPaint();
+  }catch(e){alertErr(e)}finally{busy();running=false;paint()}
+  if(plan)get('pdPlan').scrollIntoView({block:'start',behavior:'smooth'});
+ }
+ function planPaint(){
+  const wrap=get('pdIdeaList');wrap.querySelectorAll('img[data-u]').forEach(i=>URL.revokeObjectURL(i.src));
+  wrap.replaceChildren(...(plan||[]).map((x,i)=>{
+   const el=t=>document.createElement(t),row=el('div'),t=el('input'),f=el('input'),strip=el('div'),d=el('select'),form=el('select'),del=el('button'),all=dishes();
+   row.className='pdIdea';strip.className='pdIdeaPics';
+   const show=()=>{strip.querySelectorAll('img[data-u]').forEach(m=>URL.revokeObjectURL(m.src));
+    strip.replaceChildren(...x.pics.map((q,k)=>{const p=q.dish.list[q.at],box=el('div'),b=el('button'),im=new Image(),no=el('button'),cap=el('small');b.type=no.type='button';b.className='pdIdeaPic';b.disabled=q.dish.list.length<2;b.setAttribute('aria-label','Cambiar la foto de '+q.dish.name);
+     im.alt='';im.referrerPolicy='no-referrer';if(p instanceof File){im.dataset.u=1;im.src=URL.createObjectURL(p)}else im.src=p.thumb;b.append(im);if(!b.disabled){const s=el('span');s.textContent='🔄';b.append(s)}b.onclick=()=>{q.at=(q.at+1)%q.dish.list.length;show()};
+     no.className='pdIdeaNo';no.textContent='✕';no.setAttribute('aria-label','Quitar '+q.dish.name);no.onclick=()=>{x.pics.splice(k,1);show()};cap.textContent=q.dish.name;box.append(b,no,cap);return box}));
+    d.hidden=x.pics.length>3||!all.length;form.hidden=x.pics.length<2;if(!x.pics.length){const s=el('small');s.textContent='Sin foto real';strip.prepend(s)}};
+   d.append(new Option('＋ Agregar platillo',''),...all.map((g,k)=>new Option(g.name,k)));d.setAttribute('aria-label','Agregar platillo a la idea '+(i+1));d.onchange=()=>{const g=all[+d.value];d.value='';if(g){const same=x.pics.filter(q=>q.dish.name===g.name).length;x.pics.push({dish:g,at:same%g.list.length});show()}};
+   form.append(new Option('Todos en una escena','scene'),new Option('Collage de fotos','collage'));form.value=x.form;form.setAttribute('aria-label','Formato de la idea '+(i+1));form.onchange=()=>{x.form=form.value};
+   t.value=x.title;t.maxLength=80;t.setAttribute('aria-label','Título '+(i+1));t.oninput=()=>{x.title=t.value.trim()};
+   f.value=x.sub;f.maxLength=90;f.placeholder='Frase de apoyo (opcional)';f.setAttribute('aria-label','Frase '+(i+1));f.oninput=()=>{x.sub=f.value.trim()};
+   del.type='button';del.className='pdIdeaDel';del.textContent='✕';del.setAttribute('aria-label','Quitar la idea '+(i+1));del.onclick=()=>{plan.splice(i,1);if(!plan.length)plan=null;planPaint();paint()};
+   t.className='pdIdeaT';row.append(t,del,f,strip,d,form);show();return row}));
+ }
+ async function planFiles(){const out=[],bad=[];let why='';const got=new Map();busy('Preparando las fotos…');try{for(const x of plan){const mine=[];for(const q of x.pics){const p=q.dish.list[q.at];
+   if(!got.has(p))try{const f=p instanceof File?p:fileOf(p);got.set(p,f instanceof File?f:await mrDrive.file(p))}catch(e){got.set(p,null);bad.push(q.dish.name);why=e.message}
+   if(got.get(p))mine.push(got.get(p))}out.push(mine)}}finally{busy()}
+  if(bad.length&&!confirm('No pude abrir la foto de: '+[...new Set(bad)].join(', ')+'. '+why+'\n\n¿Crear esos diseños sin tu foto real?'))return null;return out}
+ get('pdThink').onclick=get('pdMore').onclick=think;get('pdNoPlan').onclick=()=>{plan=null;paint()};
  const dataRows=b=>dcStickers.clientTags(b).filter(r=>r[0]!=='phone'||!dcStickers.clientTags(b).some(x=>x[0]==='whatsapp')).map(([i,n,t])=>({i,n,t}));
  function thumbs(){for(const [id,list] of [['pdThumbs',photos],['pdBgThumbs',backs]])draw(get(id),list,i=>{list.splice(i,1);thumbs();sync()})}
  function draw(wrap,list,remove){
@@ -204,9 +261,9 @@
  const fillClients=id=>{const pick=get('pdClient');pick.replaceChildren(new Option('Sin cliente',''),...brands.map(b=>new Option(b.name||'Cliente',b.id)));pick.value=brands.some(b=>b.id===id)?id:''};
  const helpClient=window.clientHelp?.(box.querySelector('.pdGrid'),id=>{fillClients(id);manual.add('pdClient');paint()});
  document.addEventListener('mr-clientes',()=>{if(dlg.open&&!running){fillClients(get('pdClient').value);sync()}});
- get('pdText').oninput=()=>{bankPick=null;sync()};
- get('pdIdeas').onclick=e=>{const b=e.target.closest('button');if(b){get('pdText').value=b.textContent;manual.clear();sync();get('pdText').focus()}};
- for(const id of ['pdN','pdClient','pdTitle','pdSize','pdUse','pdData','pdLook'])get(id).addEventListener(id==='pdTitle'?'input':'change',()=>{manual.add(id);id==='pdN'?sync():paint()});
+ get('pdText').oninput=()=>{bankPick=null;plan=null;sync()};
+ get('pdIdeas').onclick=e=>{const b=e.target.closest('button');if(b){get('pdText').value=b.textContent;manual.clear();plan=null;sync();get('pdText').focus()}};
+ for(const id of ['pdN','pdClient','pdTitle','pdSize','pdUse','pdData','pdLook'])get(id).addEventListener(id==='pdTitle'?'input':'change',()=>{manual.add(id);if(id==='pdClient')plan=null;id==='pdN'?sync():paint()});
 
  new MutationObserver(()=>{
   if(!dlg.open||running)return;
@@ -220,7 +277,9 @@
  get('pdGo').onclick=async()=>{
   const text=get('pdText').value.trim();
   if(running||!text)return;
-  running=true;get('pdGo').disabled=true;const photos=await realPhotos().catch(()=>null);running=false;get('pdGo').disabled=false;if(!photos)return;const n=+get('pdN').value,title=get('pdTitle').value.trim(),phrases=phrasesOf(),client=get('pdClient').value;
+  if(!plan&&freeOrder(readOrder(text)))return think();
+  if(plan){const k=plan.findIndex(x=>!x.title);if(k>=0){toast('Escribe el título de la idea '+(k+1)+' o quítala.');return get('pdIdeaList').children[k].querySelector('input').focus()}}
+  const mine=plan&&plan.map(x=>({...x}));running=true;get('pdGo').disabled=true;const files=mine?await planFiles().catch(()=>null):null,photos=mine?files&&[]:await realPhotos().catch(()=>null);running=false;get('pdGo').disabled=false;if(!photos)return;const n=mine?mine.length:+get('pdN').value,title=mine?'':get('pdTitle').value.trim(),phrases=phrasesOf(),client=get('pdClient').value;
   const b=brandById(client),dataMode=b&&dataRows(b).length?get('pdData').value:'ai';if(dataMode==='app')store.set('ppLook',get('pdLook').value);store.set('pdData',get('pdData').value);
   const each=photos.length>1&&get('pdUse').value==='each',size=get('pdSize').value;
   const saved=[...dlg.querySelectorAll('input,select,textarea')].filter(e=>!box.contains(e)).map(e=>e.type==='file'?[e,[...e.files]]:/checkbox|radio/.test(e.type)?[e,e.checked]:[e,e.value]);
@@ -234,7 +293,8 @@
    get('genStySel').value=style;get('daMesa').value='';get('daStructure').value='free';get('daMode').value='full';get('daFinish').selectedIndex=0;get('daFont').value='';store.set('genDTipo','auto');get('genDSty').value='auto';
    get('genN').value=String(n);
    get('genPrompt').value=text+'\nNo inventes precios, fechas, vigencias ni promociones que no estén en este pedido.';
-   const heads=title?[title]:phrases;/* el título va primero, antes de los datos del cliente */
+   if(mine)get('genPrompt').value='Un flyer publicitario'+(b?' de '+b.name:'')+'. No inventes precios, fechas, vigencias ni promociones.';
+   const heads=mine?mine.map(x=>x.title):title?[title]:phrases;/* el título va primero, antes de los datos del cliente */
    get('genVar').value=heads.length?'phrases':'free';
    get('genPhrLines').value=heads.length?Array.from({length:n},(_,i)=>heads[i%heads.length]).join('\n'):'';
    get('genTexts').value='';
@@ -249,9 +309,10 @@
     else window.mrDatos={room:async()=>.04,bake:async u=>u,add:async()=>{}};
    }
    genPhrFiles=[];genPhrMap=[];window.mrPhotoEach=each;
+   if(mine)window.mrIdeas=mine.map((x,i)=>({...x,files:files[i]}));
    await get('genGo').onclick.call(get('genGo'));
   }catch(e){alertErr(e)}finally{
-   window.mrPhotoEach=false;window.mrDatos=null;
+   window.mrPhotoEach=false;window.mrDatos=null;window.mrIdeas=null;
    for(const [k,v] of hooks)window[k]=v;
    for(const [e,v] of saved){if(e.type==='file')setFiles(e,v);else if(/checkbox|radio/.test(e.type))e.checked=v;else e.value=v}
    store.set('genDTipo',letter);genClientLines=lines;[genPhrFiles,genPhrMap]=pairs;genLogoOwn=false;
