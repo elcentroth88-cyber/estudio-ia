@@ -118,7 +118,7 @@
 
  /* ---------- carpetas ---------- */
  let folder=null,run=0;
- window.mrCarpeta=c=>{folder=c?'c:'+key(c):'none'};
+ window.mrCarpeta=c=>{folder=c?'c:'+key(c):'none'};mrCarpeta.ir=f=>{folder=f;openTemplatesNew()};
  async function openTemplatesNew(){try{
   await loadBrands();const token=++run,mine=(await idb.tpls()).sort((a,z)=>z.id.localeCompare(a.id)),stars=new Set(await idb.get('tplFavorites')||[]),grid=get('tplGrid'),head=get('tplHead');
   const alive=()=>token===run&&get('dlgTpl').open;
@@ -134,18 +134,20 @@
   put('gen',{name:'Generales',ico:'🧩',inc:BUILTIN.filter(t=>!news(t)&&!(past&&food(t)))});
   const cards=f=>[...f.own.map(t=>({t,own:true,id:t.id,name:t.name})),...(f.set?SET.map(d=>({d,b:f.set,id:'set:'+f.set.id+':'+d[0],name:d[1]})):[]),...f.inc.map(t=>({t,id:t.id,name:t.name}))];
   const starred=[...folders.values()].flatMap(cards).filter(x=>stars.has(x.id));if(starred.length)put('stars',{name:'Favoritas',ico:'⭐',fav:true});
+  put('team',{name:'Mi equipo',ico:'👥',team:true});
   if(folder&&!folders.has(folder))folder=null;
   const home=()=>{folder=null;openTemplatesNew()};
 
   if(!folder){head.replaceChildren(el('p','muted','Cada cliente tiene su carpeta, con plantillas hechas con su logo, colores y datos.'));get('tplSave').hidden=true;grid.className='tgrid mrFolders';
-   grid.replaceChildren(...[...folders.values()].map(f=>{const n=f.fav?starred.length:cards(f).length,b=el('button','mrFolder'),top=el('span','mrFolderIn');
+   grid.replaceChildren(...[folders.get('team'),...[...folders.values()].filter(f=>!f.team)].map(f=>{const n=f.fav?starred.length:cards(f).length,b=el('button','mrFolder'),top=el('span','mrFolderIn');
      if(f.brand){const p=palette(f.brand);b.style.setProperty('--f',p.main);b.style.setProperty('--f2',p.deep)}
      if(f.brand&&f.brand.logo||f.logo){const im=new Image();im.src=f.logo||f.brand.logo;im.alt='';top.append(im)}else top.append(el('b',f.ico?'ico':'',f.ico||(f.name.trim()[0]||'?').toUpperCase()));
-     b.append(top,el('strong','',f.name),el('small','',n+(n===1?' plantilla':' plantillas')));b.onclick=()=>{folder=f.id;openTemplatesNew()};return b}),
+     b.append(top,el('strong','',f.name),el('small','',f.team?(mrEquipo.on()?'Compartidas':'Comparte plantillas'):n+(n===1?' plantilla':' plantillas')));b.onclick=()=>{folder=f.id;openTemplatesNew()};return b}),
     (()=>{const b=el('button','mrFolder mrFolderNew'),top=el('span','mrFolderIn');top.append(el('b','','＋'));b.append(top,el('strong','','Nuevo cliente'),el('small','','Crea su carpeta'));b.onclick=async()=>{get('dlgTpl').close();await get('tBrand').onclick();get('brNew').click();get('dlgBrand').addEventListener('close',()=>openTemplatesNew(),{once:true})};return b})());
   }else{const f=folders.get(folder),back=el('button','','‹ Carpetas'),h=el('h3','',f.name);back.onclick=home;head.replaceChildren(back,h);if(f.inc.some(news)){const e=el('button','','📰 Títulos de noticias');e.onclick=()=>{get('dlgTpl').close();mrNoticias.open().catch(alertErr)};head.append(e)}
    if(f.brand){const e=el('button','','🎨 Logo, colores y datos');e.onclick=async()=>{get('dlgTpl').close();await get('tBrand').onclick();brSel=f.brand.id;renderBrList();renderBrForm();get('dlgBrand').addEventListener('close',()=>openTemplatesNew(),{once:true})};head.append(e)}
-   const save=get('tplSave');save.hidden=!!f.fav||f.id==='news'||f.id==='gen';save.textContent='＋ Guardar mi diseño abierto en esta carpeta';save.onclick=()=>{get('dlgTpl').close();templateForm(null,f.id==='none'?'':f.name).catch(alertErr)};
+   const save=get('tplSave');if(f.team){grid.className='tgrid';mrEquipo.view(head,save,grid,alive);if(!get('dlgTpl').open)openDialog('dlgTpl');get('dlgTpl').querySelector('.db').scrollTop=0;return}
+   save.hidden=!!f.fav||f.id==='news'||f.id==='gen';save.textContent='＋ Guardar mi diseño abierto en esta carpeta';save.onclick=()=>{get('dlgTpl').close();templateForm(null,f.id==='none'?'':f.name).catch(alertErr)};
    grid.className='tgrid';const list=f.fav?starred:cards(f);
    grid.replaceChildren(...list.map(x=>{const t=x.t,card=el('div','tcard'),th=el('div','th'),tn=el('div','tn',x.name),act=el('div','tplActions'),star=el('button','',stars.has(x.id)?'★':'☆');
      card.tabIndex=0;card.setAttribute('role','button');card.dataset[x.own?'u':x.d?'k':'b']=x.d?x.id:t.id;const src=x.own?t.thumb:x.d?null:tplThumbs[t.id];
