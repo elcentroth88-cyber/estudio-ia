@@ -167,7 +167,7 @@ body.mob #dlgGen[open]{max-height:92dvh;padding-bottom:env(safe-area-inset-botto
 #mrCopy :is(select,textarea){width:100%;min-width:0;font-size:16px}
 #mrCopy :is(button,select){min-height:44px}
 #mrCopy [hidden]{display:none!important}
-#cpRun{width:100%}
+#mrCopy .df{display:flex;gap:8px}#mrCopy .df button{flex:1;margin:0}#cpPhoto{width:100%;margin:8px 0 0;padding:0 6px;font-size:13px;white-space:normal}
 #mrCopy summary{cursor:pointer;color:var(--acc);padding:10px 0}
 #mrCopy pre{white-space:pre-wrap;overflow-wrap:anywhere}
 #cpResults section>div{display:flex;align-items:center;justify-content:space-between;margin:12px 0 6px}

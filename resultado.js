@@ -25,7 +25,7 @@
  async function urlFile(u){const b=u.startsWith('data:')?dataURLtoBlob(u):await(await fetch(u)).blob();return new File([b],'diseno_'+stamp()+ext(b),{type:b.type})}
  async function keepCopy(id,copy){const x=(await idb.gal()).find(g=>g.id===id);if(x){x.copy=copy;await idb.putGal(x)}}
  const copyOf=new Map();let last=null;
- window.mrResultado={give,canvasFile,urlFile,keep:(u,c)=>{copyOf.set(u,c);const id=idOf.get(keyOf(u));return id?keepCopy(id,c):null},copyFor:u=>copyOf.get(u),page:c=>last&&last.page===pg.list[pg.cur]?keepCopy(last.id,c):null};
+ window.mrResultado={photo:async(u,c,id)=>{id=id||await add0(u,{label:'Foto con copy',prompt:'Copy para redes'});if(id)await keepCopy(id,c);else toast('No se pudo guardar el copy en Mis imágenes. Cópialo antes de cerrar.',9000);return id},give,canvasFile,urlFile,keep:(u,c)=>{copyOf.set(u,c);const id=idOf.get(keyOf(u));return id?keepCopy(id,c):null},copyFor:u=>copyOf.get(u),page:c=>last&&last.page===pg.list[pg.cur]?keepCopy(last.id,c):null};
 
  /* qué hacer solo al terminar */
  const opt=k=>!!store.get(k,false),boxes=[];

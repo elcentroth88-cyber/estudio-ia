@@ -4,7 +4,7 @@
  dlg.id='mrCopy';
  dlg.innerHTML=`<div class="dh"><h2>Copy para redes</h2><button id="cpClose" aria-label="Cerrar">✕</button></div>
  <div class="db">
- <div class="cpIntro"><img id="cpPreview" alt="Vista de la página que se enviará">
+ <div class="cpIntro"><div><img id="cpPreview" alt="Imagen que se enviará"><button type="button" id="cpPhoto">📷 Usar otra foto</button><input type="file" id="cpFile" accept="image/*" hidden></div>
  <div><label>Cliente<select id="cpBrand"></select></label>
  <label>Publicar en<select id="cpNetwork"><option>Facebook</option><option>Instagram</option><option>WhatsApp</option></select></label></div></div>
  <div class="cpPair"><label>Estilo<select id="cpTone"><option>Publicitario</option><option>Gastronómico</option><option>Centro Noticias</option><option>Emocional</option><option>Viral</option><option>Institucional</option></select></label>
@@ -16,10 +16,9 @@
  <fieldset id="cpPhrases" hidden><legend>Frases del cliente</legend><div id="cpChoices"></div><small>Selecciona las frases vigentes. Se copiarán tal como están guardadas.</small></fieldset>
  <details><summary>Ver datos que se añadirán al copy</summary><pre id="cpDetails"></pre></details>
  <p class="tip">Una solicitud de texto con imagen al proveedor de IA que elegiste. Consume saldo de API. Revisa precios, fechas, teléfonos y direcciones antes de publicar.</p>
- <button class="pri" id="cpRun">Generar 3 propuestas</button>
  <p id="cpStatus" role="status"></p>
  <div id="cpResults"><button id="cpApply">Aplicar datos, frases y emojis · sin costo</button></div></div>
- <div class="df"><button id="cpSave" class="pri">Guardar con el diseño</button></div>`;
+ <div class="df"><button class="pri" id="cpRun">✍ Crear 3 copys</button><button id="cpSave">Guardar con el diseño</button></div>`;
  document.body.append(dlg);
  const el=k=>dlg.querySelector('#cp'+k);
  const status=s=>el('Status').textContent=s;
@@ -163,9 +162,20 @@
    el('Tone').value=pref?.tone||'Publicitario';
    el('Tone').onchange();
  };
- dlg.oninput=()=>dirty=true;
+ dlg.oninput=e=>{if(e.target!==el('File'))dirty=true};
  dlg.oncancel=e=>{e.preventDefault();el('Close').click()};
  el('Close').onclick=()=>{if(!running&&(!dirty||confirm('¿Descartar los cambios del copy?')))dlg.close()};
+ /* copy de cualquier foto, sin hacer un diseño; al redactarlo queda en Mis imágenes con su foto */
+ const pickPhoto=()=>{el('File').value='';el('File').click()};
+ el('Photo').onclick=()=>{if(!running)pickPhoto()};document.getElementById('aCopyFoto').onclick=pickPhoto;
+ el('File').onchange=async()=>{
+  const f=el('File').files[0];if(!f||running)return;
+  if(dlg.open&&dirty&&!confirm('¿Descartar los cambios del copy?'))return;
+  let url;try{url=await fileToDataURL(f,2048)}catch(e){return toast('No se pudo abrir '+f.name+'. Guárdala como JPG o PNG y vuelve a subirla.',9000)}
+  const client=dlg.open?el('Brand').value:undefined;let id=null;if(dlg.open)dlg.close();
+  await mrCopiar({image:url,client,onKeep:async c=>{id=await mrResultado.photo(url,c,id)}});
+ };
+ const buttons=()=>{const has=outputs.some(a=>a.value);el('Save').hidden=!has;el('Run').textContent=has?'✍ Otros 3 copys':'✍ Crear 3 copys'};
  document.getElementById('aCopyMR').onclick=()=>window.mrCopiar();
  /* image: otra imagen en vez del diseño abierto; run: redactar de una vez */
  window.mrCopiar=async(o={})=>{
@@ -188,7 +198,7 @@
    el('Results').hidden=!outputs.some(a=>a.value);
    if(src){const im=await loadImg(src),k=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);el('Preview').src=c.toDataURL('image/jpeg',.88)}
    else el('Preview').src=withHidden(()=>canvas.toDataURL({format:'jpeg',quality:.88,multiplier:Math.min(1,1280/Math.max(W,H))/zoom}));
-   dirty=false;status('');dlg.showModal();dlg.querySelector('.db').scrollTop=0;el('Save').textContent=src?'Guardar con la imagen':'Guardar con el diseño';
+   dirty=false;status('');buttons();dlg.showModal();dlg.querySelector('.db').scrollTop=0;el('Save').textContent=src?'Guardar con la imagen':'Guardar con el diseño';
    if(o.run&&!outputs.some(a=>a.value))await write(true);
   }catch(e){alertErr(e)}
  };
@@ -215,7 +225,7 @@
   if(!navigator.onLine)return status('Conéctate para generar. Puedes editar y copiar los textos guardados.');
   const google=useGemini();if(!settings.key&&!google)return status('Configura tu clave de OpenAI o de Google en Ajustes de IA.');
   const data=read();
-  if(!direct&&!confirm((data.texts.some(Boolean)?'Se sustituirán las tres propuestas del panel. ':'')+'¿Enviar la vista previa, los datos del cliente y tus indicaciones a '+(google?'Google':'OpenAI')+'? Se cobrará una solicitud pequeña.'))return;
+  if(!direct&&(data.texts.some(Boolean)||!src)&&!confirm((data.texts.some(Boolean)?'Se sustituirán las tres propuestas del panel. ':'')+'¿Enviar la vista previa, los datos del cliente y tus indicaciones a '+(google?'Google':'OpenAI')+'? Se cobrará una solicitud pequeña.'))return;
   busyCopy(true);status('Redactando tres propuestas…');
   try{
    const brief={cliente:clientData(),voz:data.Brand?data.Voice:'',red:data.Network,estilo:data.Tone,extension:data.Length,emojis:data.emoji,hashtags:data.tags,indicaciones:data.Notes};
@@ -227,7 +237,7 @@
    if(!Array.isArray(list)||list.length!==3||list.some(x=>typeof x!=='string'||!x.trim()))throw Error('Respuesta incompleta. Se conservaron los textos anteriores.');
    if(food()&&list.some(x=>x.split('[[DATOS]]').length!==2))throw Error('Formato incompleto. Se conservaron los textos anteriores.');
    applyTexts(list,data);
-   el('Results').hidden=false;await keep(read());dirty=false;status('Puedes editar cada propuesta antes de copiarla.');
+   el('Results').hidden=false;buttons();await keep(read());dirty=false;status('Puedes editar cada propuesta antes de copiarla.');
    el('Status').scrollIntoView({block:'start'});
   }catch(e){status('No se completó la solicitud. '+aiErrorMsg(e))}
   finally{busyCopy(false)}

@@ -222,7 +222,7 @@
    }catch(e){message(e instanceof SyntaxError?'Archivo JSON inválido.':e.message)}
  };
  const groups=[
- ['Crear con IA',[['aDesign','Diseño completo'],['aCopyMR','Generar copy con IA'],['aHist','Mis imágenes con IA'],['aArmar','Armar con fotos'],['aLetters','Letras artísticas'],['aElem','Crear elemento'],['aBatch','Diseños en lote'],['bChat','Chat de IA']]],
+ ['Crear con IA',[['aDesign','Diseño completo'],['aCopyMR','Generar copy con IA'],['aCopyFoto','Copy de una foto'],['aHist','Mis imágenes con IA'],['aArmar','Armar con fotos'],['aLetters','Letras artísticas'],['aElem','Crear elemento'],['aBatch','Diseños en lote'],['bChat','Chat de IA']]],
  ['Editar fotos',[['aEdit','Editar foto'],['aZone','Corregir zona'],['aErase','Borrador IA'],['aBg','Quitar fondo']]],
  ['Recursos',[['aGpt','Preparar pedido'],['bBrandG','Guía de marca'],['bSettings','Ajustes de IA']]]];
  for(const [title,actions] of groups){
