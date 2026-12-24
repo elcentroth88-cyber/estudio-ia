@@ -112,6 +112,7 @@
   if(band){const t=Math.max(0,top-h*.05);list.push(new fabric.Rect({left:0,top:t,width:w,height:h-t,strokeWidth:0,name:'Franja de datos',mrPart:'dato',fill:new fabric.Gradient({type:'linear',gradientUnits:'pixels',coords:{x1:0,y1:0,x2:0,y2:h-t},colorStops:[{offset:0,color:'rgba(12,6,4,0)'},{offset:.26,color:'rgba(12,6,4,.78)'},{offset:1,color:'rgba(12,6,4,.94)'}]})}))}
   for(const l of lines){const hh=Math.max(...l.g.map(g=>g.height*s));let x=(w-l.w)/2;for(const g of l.g){g.set({scaleX:s,scaleY:s,mrPart:'dato'});g.setPositionByOrigin(new fabric.Point(x+g.width*s/2,y+hh/2),'center','center');g.setCoords();list.push(g);x+=g.width*s+gap}y+=hh+gap}
   return {list,room:Math.min(.45,(h-top)/h+.03)}}
+ window.mrDatosHaz=mrDatosHaz;
  /* Para el pedido rápido: medir el espacio, ponerlos en la vista previa y en el lienzo. */
  window.mrDatosDe=(rows,look)=>({
   room:async(w,h)=>(await mrDatosHaz(rows,look,w,h,.25)).room,

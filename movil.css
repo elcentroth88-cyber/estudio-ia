@@ -74,7 +74,7 @@ body.mob #brForm [data-bc]{flex:1;min-width:0}
 .mob #phoneTop button[data-action=share]{background:#be171b;color:white}
 .mob.phoneDark #mobSel button[data-ms=del]{color:#ff7878}
 
-#tplSide{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:8px;margin-bottom:14px}
+#tplSide{margin-bottom:14px}#tplSide [hidden]{display:none!important}
 #tplSide>*{width:100%;min-width:0;min-height:44px}
 #tplGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,158px),1fr));align-content:start}
 #tplGrid .tcard{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
@@ -85,9 +85,7 @@ body.mob #brForm [data-bc]{flex:1;min-width:0}
 .tplActions [data-star]{font-size:22px;color:var(--acc)}
 .tplActions [data-del]{font-size:21px;color:#ff8989}
 @media(max-width:540px){
- #tplSide,#tplGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- #tplSide #tplSave,#tplSide #tplCollection{grid-column:1/-1}
- #tplSide select{font-size:16px}
+ #tplGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 }
 @media(max-width:360px){#tplGrid{grid-template-columns:1fr}}
 
@@ -327,3 +325,19 @@ body.mob.phoneReady #mobSel button[data-ms=del]:active{background:#8f1414;color:
 #dlgGen .pdIdeaDel{width:44px;height:44px;min-height:0;padding:0}
 .pdPlanBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pdPlanBtns button,#pdThink{min-height:44px}#pdThink{width:100%;margin-top:10px}
 .pdIdea>input{padding:0 12px!important}
+/* carpetas de plantillas */
+#tplHead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}#tplHead h3{margin:0;font-size:18px;flex:1;min-width:140px}#tplHead p{margin:0}#tplHead button{min-height:44px}
+#tplGrid.mrFolders{grid-template-columns:repeat(auto-fill,minmax(min(46%,180px),1fr));gap:22px 14px;padding-top:10px}
+#tplGrid .mrFolder{--f:#3a3d46;--f2:#23252c;display:flex;flex-direction:column;align-items:stretch;gap:3px;height:auto;min-height:0;padding:0;background:none;border:0;text-align:center;white-space:normal;color:var(--txt);min-width:0}
+.mrFolderIn{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:5/4;margin-bottom:6px;border-radius:4px 14px 14px 14px;background:linear-gradient(var(--f),var(--f2));box-shadow:inset 0 1px 0 #ffffff40,0 8px 20px #0007}
+.mrFolderIn::before{content:'';position:absolute;left:0;top:-11px;width:44%;height:14px;background:var(--f);border-radius:9px 12px 0 0}
+.mrFolderIn img{width:78%;height:76%;object-fit:contain;filter:drop-shadow(0 3px 6px #0008)}.mrFolderIn b{font-size:52px;color:#fff;line-height:1}.mrFolder strong{font-size:14.5px;line-height:1.25;overflow-wrap:anywhere}.mrFolder small{color:var(--muted);font-size:12.5px}
+.mrFolder:hover .mrFolderIn,.mrFolder:focus-visible .mrFolderIn{outline:3px solid #ffd23f;outline-offset:3px}.mrFolderNew .mrFolderIn{background:none;border:2px dashed #ffffff50;box-shadow:none}.mrFolderNew .mrFolderIn::before{display:none}
+#tplGrid .tn{position:relative;padding-right:46px!important}#tplGrid .tplStar{position:absolute;top:2px;right:2px;width:44px;height:44px;min-height:44px;padding:0;border:0;background:none;color:#c9ccd5;font-size:22px;line-height:1}#tplGrid .tplStar[aria-pressed=true]{color:#ffd23f}
+#tplGrid .tcard{border-radius:14px}#tplGrid .tcard .tn{padding:10px 12px;font-size:14px;font-weight:600}#tplGrid .tcard .tn small{font-weight:400;font-size:12.5px}
+#dlgTpl .db{min-height:min(62vh,560px)}
+/* títulos de noticias */
+#dlgNews{width:min(940px,96vw)}#dlgNews label{display:flex;flex-direction:column;gap:5px;font-size:13.5px;min-width:0}#dlgNews textarea,#dlgNews input{font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--txt);width:100%;min-height:44px;box-sizing:border-box}
+.nwTwo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.nwLab{margin:14px 0 7px;font-size:13.5px}
+#nwC{display:flex;flex-wrap:wrap;gap:9px}#nwC button{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:2px solid #ffffff30}#nwC button[aria-pressed=true]{outline:3px solid #ffd23f;outline-offset:2px}
+#nwG{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,190px),1fr));gap:12px}#nwG button{display:flex;flex-direction:column;gap:0;padding:0;height:auto;overflow:hidden;border-radius:14px;border:1px solid var(--line);background:var(--bg);white-space:normal}#nwG img{display:block;width:100%;height:auto;min-height:120px}#nwG span{padding:10px;font-size:13.5px;font-weight:600}#nwG button:hover,#nwG button:focus-visible{outline:3px solid #ffd23f}
