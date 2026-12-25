@@ -349,3 +349,25 @@ body.mob.phoneReady #mobSel button[data-ms=del]:active{background:#8f1414;color:
 .tmMan{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.tmMan>span{flex:1 1 130px;min-width:0;overflow-wrap:anywhere}.tmMan small{display:block;color:var(--muted);font-size:13px}.tmMan select{width:auto;flex:1 1 170px}.tmNew{border:2px solid #ffd23f;border-radius:14px;padding:14px;display:grid;gap:10px}
 .tmShot{display:block;max-width:100%;max-height:190px;margin:0 auto;border-radius:10px}.tmShot.big{max-height:52vh}.tmGone{opacity:.45}.tmEmpty{grid-column:1/-1;display:grid;gap:16px;max-width:440px;margin:24px auto;text-align:center}#tplGrid>p{grid-column:1/-1}
 .tmVers{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.tmVer{display:flex;flex-direction:column;height:auto;padding:8px;gap:6px;white-space:normal;font-size:12.5px}.tmVer img{width:100%;border-radius:8px}
+
+/* 🌫 Desenfocar: panel chico para que el diseño quede a la vista */
+#dfPanel{position:fixed;z-index:93;left:50%;bottom:24px;transform:translateX(-50%);width:min(440px,calc(100vw - 24px));box-sizing:border-box;display:none;padding:14px 16px;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 34px #0009}
+#dfPanel.show{display:block}
+#dfPanel .dfTop,#dfPanel .dfPie,#dfPanel .dfBar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#dfPanel .dfTop{min-height:36px}
+#dfPanel .dfTop b{font-size:15px}
+#dfPanel .dfCual{display:flex;padding:3px;border-radius:10px;background:var(--bg)}
+#dfPanel .dfCual[hidden]{display:none}
+#dfPanel button{min-height:36px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:inherit;font-size:13px;font-weight:600;box-shadow:none;touch-action:manipulation}
+#dfPanel .dfCual button[aria-pressed=true]{background:var(--panel2);color:var(--acc)}
+#dfPanel input{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--acc);touch-action:none}
+#dfPanel output{min-width:34px;text-align:right;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+#dfPanel [data-df=off]{padding-left:0}
+#dfPanel [data-df=off]:disabled{opacity:.45}
+#dfPanel [data-df=ok]{min-width:96px;background:var(--acc);color:#111}
+#dfPanel button:focus-visible{outline:2px solid #ffbf36;outline-offset:2px}
+body.mob #dfPanel{left:0;right:0;bottom:0;transform:none;width:auto;border-width:1px 0 0;border-radius:16px 16px 0 0;box-shadow:0 -6px 20px #0005;padding:10px max(18px,var(--rightPad,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(18px,var(--leftPad,0px))}
+body.mob #dfPanel button{min-height:44px;font-size:14px}
+body.mob.dfOn #u2Ctx{visibility:hidden!important}
+#dfPanel input,#dfPanel input:focus{border:0;padding:0;background:transparent;box-shadow:none;outline:0}
+body.mob.dfOn #phoneRail{visibility:hidden}

@@ -481,6 +481,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     if (o.type === 'group') { list.push(B('ungroup', 'Desagrupar', 'Desagrupar (Ctrl+Shift+G)', function () { act('ungroup'); })); list.push(SEC('blend', 'Efectos', 'fx')); }
     else if (typeof isImg === 'function' && isImg(o)) {
       list.push(SEC('sliders-horizontal', phone ? 'Luz y color' : 'Editar', 'edit', 'Luz, color y retoque'));
+      list.push(B('blend', 'Desenfocar', 'Desenfocar esta foto o la de fondo', function () { window.desenfoque && desenfoque.abrir(o); }));
       list.push(B('eraser', 'Quitar fondo', 'Quitar fondo gratis', function () { act('img-rmbg-free'); }));
       list.push(B('scissors', 'Recortar', 'Recortar persona u objeto', function () { act('recortar'); }));
       list.push(B('wand-sparkles', 'Auto', 'Corrección automática de luz, color y tonos (otro clic la quita)', function () { if (o.autoFxOn) { autoPhotoOff(o); toast('Corrección automática quitada'); } else if (!autoPhotoFix(o, false, true)) toast('No pude analizar esta imagen'); try { renderProps(); } catch (e) {} }, 'u2acc'));
