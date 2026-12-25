@@ -214,8 +214,8 @@ proBox.querySelector('#gpIdeasMore').onclick = async function () {
   const b = this; b.disabled = true; const old = b.textContent; b.textContent = '✨ Pensando…';
   try {
     const cl = $('#genClient').value && typeof brandById === 'function' ? brandById($('#genClient').value) : null;
-    const sys = 'Eres un director creativo mexicano de publicidad para negocios locales. Responde SOLO con ideas, una por renglón, sin numerar, sin comillas, sin explicaciones.';
-    const user = `Dame 8 ideas distintas de flyers para redes sociales. Cada idea en UN renglón, de máximo 25 palabras, describiendo qué se ve (platillo o producto, ambiente, elementos). En español de México.\nNegocio: ${cl ? cl.name : '(negocio de comida)'}${cl && cl.phrases ? '\nFrases que usa: ' + cl.phrases.replace(/\n/g, ' | ') : ''}\nNo repitas estas: ${IDEAS.map(IDEA_NAME).join(' | ')}`;
+    const sys = 'Eres un director creativo mexicano. Haces diseños de cualquier tema: noticias, felicitaciones, eventos, avisos y negocios. Responde SOLO con ideas, una por renglón, sin numerar, sin comillas, sin explicaciones.';
+    const user = `Dame 8 ideas distintas de diseños para redes sociales, propias de este cliente. Cada idea en UN renglón, de máximo 25 palabras, describiendo qué se ve (protagonista, ambiente, elementos). En español de México.\nCliente o página: ${cl ? cl.name : '(sin nombre: propón temas variados)'}${cl && cl.phrases ? '\nFrases que usa: ' + cl.phrases.replace(/\n/g, ' | ') : ''}\nNo repitas estas: ${IDEAS.map(IDEA_NAME).join(' | ')}`;
     const out = await aiText(sys, user);
     const list = String(out).split('\n').map(x => x.replace(/^\s*(?:[-•*]+|\d{1,2}[.)])\s+/, '').replace(/^["“”']|["“”']$/g, '').trim()).filter(x => x && x.length < 220).slice(0, 8);
     if (!list.length) throw new Error('La IA no regresó ideas. Intenta otra vez.');
