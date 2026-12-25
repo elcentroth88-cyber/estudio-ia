@@ -19,7 +19,7 @@ const LETRA = bt('mayus', 'Mayúsculas', 'aA') + bt('bold', 'Negrita', '<b>N</b>
 
 const barra = document.createElement('div'); barra.id = 'txBar'; barra.setAttribute('role', 'toolbar'); barra.setAttribute('aria-label', 'Formato del texto');
 barra.innerHTML = '<div class="txTira">' + alinear() + bt('esp', 'Interlineado y más', svg(IC.esp)) + LETRA + bt('estilo', 'Estilos de texto', 'Estilo') + '</div>' + bt('fin', 'Terminar', svg(IC.ok), 'txFin');
-const panel = document.createElement('section'); panel.id = 'txPanel'; panel.setAttribute('aria-label', 'Formato del texto');
+const panel = document.createElement('section'); panel.id = 'txPanel'; panel.className = 'txHoja'; panel.setAttribute('aria-label', 'Formato del texto');
 const regla = (k, label, min, max, paso, nmin, nmax) => '<div class="txNum"><span>' + label + '</span><input type="range" data-r="' + k + '" min="' + min + '" max="' + max + '" step="' + paso + '" aria-label="' + label + '"><input type="number" data-n="' + k + '" min="' + nmin + '" max="' + nmax + '" step="' + paso + '" aria-label="' + label + ', valor"></div>';
 panel.innerHTML = '<div class="txTop"><b>Formato del texto</b>' + bt('listo', 'Listo', 'Listo') + '</div><div class="txCuerpo">'
   + '<div class="txSeg" role="group" aria-label="Alinear">' + alinear(1) + '</div>'
@@ -134,10 +134,11 @@ function pinta() {
   }
 }
 /* el diseño se acomoda en lo que queda libre arriba del teclado o del panel */
-let vista = null, raf = 0;
+let vista = null, raf = 0, otra = null; /* otra: hoja chica de otra herramienta */
+const activa = () => abierto() || escribiendo() || !!otra;
 function acomoda() {
   raf = 0;
-  const pieza = escribiendo() ? barra : abierto() ? panel : null;
+  const pieza = escribiendo() ? barra : abierto() ? panel : otra;
   if (!pieza || !mob()) { soltar(); return; }
   if (!vista) vista = { ...viewSave(), ancho: innerWidth };
   const teclado = vv ? Math.max(0, Math.round(innerHeight - vv.offsetTop - vv.height)) : 0, dock = document.getElementById('phoneDock');
@@ -151,8 +152,14 @@ function soltar() {
   if (v.W !== W || v.H !== H) fit(); canvas.calcOffset();
 }
 const pide = () => { if (!raf) raf = requestAnimationFrame(acomoda); };
-if (vv) for (const e of ['resize', 'scroll']) vv.addEventListener(e, () => { if (abierto() || escribiendo()) pide(); });
-addEventListener('resize', () => { if (abierto() || escribiendo()) pide(); });
+if (vv) for (const e of ['resize', 'scroll']) vv.addEventListener(e, () => { if (activa()) pide(); });
+addEventListener('resize', () => { if (activa()) pide(); });
+const alLado = el => el.style.setProperty('--txDer', Math.max(12, innerWidth - document.getElementById('stage').getBoundingClientRect().right + 12) + 'px'); /* en la PC, a un lado del diseño */
+window.mrHoja = {
+  abre(el) { cerrar(); if (otra && otra !== el) otra.classList.remove('show'); try { mobCloseAll(); } catch (e) {} body.classList.remove('phoneSize', 'phoneZoom'); otra = el; alLado(el); el.classList.add('show'); pide(); },
+  acomoda() { if (activa()) pide(); },
+  cierra(el) { el.classList.remove('show'); if (otra === el) { otra = null; pide(); } }
+};
 
 function abrir() {
   const o = elegido(); if (!o) return toast('Primero elige un texto');
@@ -161,7 +168,8 @@ function abrir() {
     try { mobCloseAll(); } catch (e) {} body.classList.remove('phoneSize', 'phoneZoom');
     panel.classList.add('show'); if (o.isEditing) o.exitEditing();
   }
-  else panel.style.setProperty('--txDer', Math.max(12, innerWidth - document.getElementById('stage').getBoundingClientRect().right + 12) + 'px'); /* a un lado, sin tapar el diseño */
+  if (otra) { otra.classList.remove('show'); otra = null; }
+  alLado(panel);
   if (window.desenfoque) desenfoque.cerrar();
   panel.classList.add('show'); panel.querySelector('.txCuerpo').scrollTop = 0; pinta(); pide();
 }

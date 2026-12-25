@@ -373,32 +373,50 @@ body.mob.dfOn #u2Ctx{visibility:hidden!important}
 body.mob.dfOn #phoneRail{visibility:hidden}
 
 /* 🔤 Formato del texto: barra sobre el teclado y panel chico */
-#txBar,#txPanel{position:fixed;z-index:94;box-sizing:border-box;display:none;background:var(--panel);color:var(--txt);border:1px solid var(--line)}
-#txPanel.show{display:block}
-#txBar button,#txPanel button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;padding:0 8px;border:0;border-radius:10px;background:transparent;color:inherit;box-shadow:none;font:600 17px/1 -apple-system,BlinkMacSystemFont,Arial,sans-serif;touch-action:manipulation;white-space:nowrap}
-#txBar button[aria-pressed=true],#txPanel button[aria-pressed=true]{background:#ffd23f26;color:var(--acc)}
-#txBar button:disabled,#txPanel :disabled{opacity:.35}
-#txBar button:focus-visible,#txPanel :is(button,input):focus-visible{outline:2px solid #ffbf36;outline-offset:1px}
+#txBar,.txHoja.txHoja{position:fixed;z-index:94;box-sizing:border-box;display:none;background:var(--panel);color:var(--txt);border:1px solid var(--line)}
+.txHoja.txHoja.show{display:block}
+#txBar button,.txHoja.txHoja button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;padding:0 8px;border:0;border-radius:10px;background:transparent;color:inherit;box-shadow:none;font:600 17px/1 -apple-system,BlinkMacSystemFont,Arial,sans-serif;touch-action:manipulation;white-space:nowrap}
+#txBar button[aria-pressed=true],.txHoja.txHoja button[aria-pressed=true]{background:#ffd23f26;color:var(--acc)}
+#txBar button:disabled,.txHoja.txHoja :disabled{opacity:.35}
+#txBar button:focus-visible,.txHoja.txHoja :is(button,input):focus-visible{outline:2px solid #ffbf36;outline-offset:1px}
 body.mob #txBar.show{display:flex;align-items:center;left:0;right:0;bottom:var(--txKb,0px);padding:4px max(6px,var(--rightPad,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(6px,var(--leftPad,0px));border-width:1px 0 0}
 body.mob.txKb #txBar.show{padding-bottom:4px}
 .txTira{display:flex;flex:1;min-width:0;gap:2px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.txTira::-webkit-scrollbar{display:none}
 .txTira button{flex:none}
 #txBar .txFin{flex:none;margin-left:6px;background:var(--acc);color:#111}
-#txPanel{right:var(--txDer,24px);bottom:24px;width:300px;padding:10px 16px 14px;border-radius:14px;box-shadow:0 12px 34px #0009}
-#txPanel .txTop{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}#txPanel .txTop b{font-size:15px}
-#txPanel [data-tx=listo]{min-width:88px;min-height:40px;font-size:14px;background:var(--acc);color:#111}
-#txPanel .txCuerpo{max-height:min(420px,60vh);overflow-y:auto;overscroll-behavior:contain}
-#txPanel .txSeg{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--bg)}#txPanel .txSeg button{flex:1;min-width:0}#txPanel .txSeg button span{font-size:13px}
-#txPanel p{margin:12px 0 6px;font-size:13px;color:var(--muted)}
-#txPanel .txNum{display:grid;grid-template-columns:84px minmax(0,1fr) 60px;align-items:center;gap:10px;min-height:52px;font-size:13.5px}
-#txPanel input[type=range],#txPanel input[type=range]:focus{width:100%;min-width:0;height:44px;margin:0;padding:0;border:0;background:transparent;box-shadow:none;accent-color:var(--acc);touch-action:none}
-#txPanel input[type=number]{width:100%;height:42px;margin:0;padding:0 4px;box-sizing:border-box;text-align:center;font-size:16px;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--txt);appearance:textfield;-moz-appearance:textfield}
-#txPanel input[type=number]::-webkit-inner-spin-button{display:none}
-body.mob #txPanel{left:0;right:0;bottom:var(--txKb,0px);width:auto;border-width:1px 0 0;border-radius:16px 16px 0 0;box-shadow:0 -6px 20px #0005;padding:8px max(16px,var(--rightPad,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,var(--leftPad,0px))}
-body.mob #txPanel .txCuerpo{max-height:min(264px,38dvh)}
+.txHoja.txHoja{right:var(--txDer,24px);bottom:24px;width:300px;padding:10px 16px 14px;border-radius:14px;box-shadow:0 12px 34px #0009}
+.txHoja.txHoja .txTop{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.txHoja.txHoja .txTop b{font-size:15px}
+.txHoja.txHoja :is([data-tx=listo],.exOk){min-width:88px;min-height:40px;font-size:14px;background:var(--acc);color:#111}
+.txHoja.txHoja .txCuerpo{max-height:min(420px,60vh);overflow-y:auto;overscroll-behavior:contain}
+.txHoja.txHoja .txSeg{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--bg)}.txHoja.txHoja .txSeg button{flex:1;min-width:0}.txHoja.txHoja .txSeg button span{font-size:13px}
+.txHoja.txHoja p{margin:12px 0 6px;font-size:13px;color:var(--muted)}
+.txHoja.txHoja .txNum{display:grid;grid-template-columns:84px minmax(0,1fr) 60px;align-items:center;gap:10px;min-height:52px;font-size:13.5px}
+.txHoja.txHoja input[type=range],.txHoja.txHoja input[type=range]:focus{width:100%;min-width:0;height:44px;margin:0;padding:0;border:0;background:transparent;box-shadow:none;accent-color:var(--acc);touch-action:none}
+.txHoja.txHoja input[type=number]{width:100%;height:42px;margin:0;padding:0 4px;box-sizing:border-box;text-align:center;font-size:16px;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--txt);appearance:textfield;-moz-appearance:textfield}
+.txHoja.txHoja input[type=number]::-webkit-inner-spin-button{display:none}
+body.mob .txHoja.txHoja{left:0;right:0;bottom:var(--txKb,0px);width:auto;border-width:1px 0 0;border-radius:16px 16px 0 0;box-shadow:0 -6px 20px #0005;padding:8px max(16px,var(--rightPad,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,var(--leftPad,0px))}
+body.mob .txHoja.txHoja .txCuerpo{max-height:min(264px,38dvh)}
 body.mob.txOn :is(#phoneRail,#mobSel,#u2Ctx){visibility:hidden!important}
 body.mob.txOn.phoneReady #stage{margin-bottom:var(--txTapa,0px)}
 body.mob.phoneReady #mobSel #txAbrir[hidden]{display:none}
-#txPanel button:has(sup,sub){gap:0}#txPanel :is(sup,sub){font-size:.65em;line-height:1}#txPanel sup{transform:translateY(-35%)}#txPanel sub{transform:translateY(45%)}
-body.mob #txPanel .txNum{grid-template-columns:92px minmax(0,1fr) 72px}
-body:not(.mob) #txPanel .txSeg button{padding:0 2px;gap:4px;font-size:15px}
+.txHoja.txHoja button:has(sup,sub){gap:0}.txHoja.txHoja :is(sup,sub){font-size:.65em;line-height:1}.txHoja.txHoja sup{transform:translateY(-35%)}.txHoja.txHoja sub{transform:translateY(45%)}
+body.mob .txHoja.txHoja .txNum{grid-template-columns:92px minmax(0,1fr) 72px}
+body:not(.mob) .txHoja.txHoja .txSeg button{padding:0 2px;gap:4px;font-size:15px}
+/* Colores del diseño, foto en forma, QR y buscar texto */
+.exFila{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:6px}.exFila::-webkit-scrollbar{display:none}
+.txHoja.txHoja .exCol{flex:none;width:44px;height:44px;min-width:44px;padding:0;border:2px solid #ffffff40;border-radius:50%;background:var(--c)}
+.txHoja.txHoja .exCol[aria-pressed=true]{background:var(--c);outline:3px solid var(--acc);outline-offset:2px}
+.exCambio{display:flex;align-items:center;gap:10px;margin:4px 0}.exCambio[hidden],.exSug[hidden]{display:none}
+.txHoja.txHoja .exCambio input[type=color]{flex:none;width:64px;height:44px;min-height:44px;margin:0;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.txHoja.txHoja .exCambio button{flex:1;background:var(--bg);font-size:14px}
+.exFormas{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.txHoja.txHoja .exFormas button{flex-direction:column;gap:5px;min-width:0;height:74px;padding:4px 2px;background:var(--bg);font-size:11.5px;line-height:1.15;white-space:normal}
+.exFormas svg{width:32px;height:32px;fill:currentColor}
+#exGota{position:fixed;inset:0;z-index:140;cursor:crosshair;touch-action:none}
+#exGota p{position:absolute;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:max-content;max-width:90vw;box-sizing:border-box;margin:0;padding:10px 14px;border-radius:12px;background:#15171bf2;color:#fff;font-size:14px}
+#exGota i{position:absolute;display:none;width:64px;height:64px;margin:-96px 0 0 -32px;border-radius:50%;border:4px solid #fff;box-shadow:0 2px 12px #000a;pointer-events:none}
+.exDlg{width:min(460px,94vw)}.exDlg label{display:block;margin:0 0 12px;font-size:13.5px}.exDlg :is(input:not([type=checkbox],[type=color]),select){width:100%;box-sizing:border-box;min-height:46px;margin-top:5px;font-size:16px}
+.exDlg .exChk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14.5px}.exDlg .exChk input{width:22px;height:22px;margin:0;flex:none}.exDlg [hidden]{display:none!important}
+.exDlg .df button{min-height:46px}.exMsg{margin:0 0 10px;overflow-wrap:anywhere;min-height:20px;font-size:14px;line-height:1.4}
+#qrVista{width:180px;height:180px;margin:0 auto 12px;border-radius:12px;background:#fff;display:grid;place-items:center;color:#555;font-size:13px;text-align:center}#qrVista svg{width:100%;height:100%;display:block}
+.exDlg input[type=color]{width:64px;height:44px;margin-top:5px;padding:3px}
