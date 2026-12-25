@@ -478,7 +478,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     if (!phone && isImg(o)) dup.label = ''; /* la barra de fotos es la más larga */
     if (o.type === 'activeSelection') return [B('group', 'Agrupar', 'Agrupar (Ctrl+G)', function () { act('group'); })].concat(phone ? [] : [null, dup, del]);
     /* letras o íconos que quedaron estirados de un solo lado */
-    if (window.estirada && estirada(o)) list.push(B('scaling', 'Quitar estirado', 'Regresar letras e íconos a su forma normal', function () { quitarEstirado(o); ctxBuild(); }, 'u2acc'));
+    if (window.estirada && (estirada(o) || volteada(o))) list.push(B('scaling', volteada(o) ? 'Enderezar' : 'Quitar estirado', 'Regresar letras e íconos a su forma normal', function () { quitarEstirado(o); ctxBuild(); }, 'u2acc'));
     var SEC = function (icon, label, k, title) { return B(icon, label, title || label, function () { openSec(k); }); };
     if (o.type === 'group') { if (o.mrTabla) list.push(B('pencil', 'Cambiar tabla', 'Cambiar productos y precios', function () { mrTablas.abrir(o); })); if (o.mrQr) list.push(B('pencil', 'Cambiar QR', 'Cambiar a dónde lleva este código', function () { mrExtras.qr(); })); list.push(B('ungroup', 'Desagrupar', 'Desagrupar (Ctrl+Shift+G)', function () { act('ungroup'); })); list.push(SEC('blend', 'Efectos', 'fx')); }
     else if (typeof isImg === 'function' && isImg(o)) {

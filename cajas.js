@@ -98,6 +98,7 @@ function grupoA(g, q, d) {
 }
 
 /* ================= jalar un lado ================= */
+const conLetra = o => o.text != null || !!(o._objects && o._objects.some(conLetra));
 const fijo = o => !!(o.mrTabla || o.mrQr || o.impacto);
 function jala(e, tr, x, y) {
   const o = tr.target; if (o.lockedLayer || o.lockScalingX) return false;
@@ -108,8 +109,13 @@ function jala(e, tr, x, y) {
     q.ox = tr.altKey ? 'center' : tr.corner === 'ml' ? 'right' : 'left'; q.oy = { mid: 'center', bottom: 'bottom' }[o.ancla] || 'top';
     q.p = o.getPointByOrigin(q.ox, q.oy); q.cabia = o.top != null && (() => { const b = o.getBoundingRect(true, true); return b.top + b.height <= H + 2; })();
   }
-  if (!q.d) return fabric.controlsUtils.scalingXOrSkewingY(e, tr, x, y); /* grupo revuelto: como siempre */
   const d = gira(x - tr.ex, y - tr.ey, -(o.angle || 0)).x * (tr.corner === 'ml' ? -1 : 1) * (tr.altKey ? 2 : 1) / Math.abs(o.scaleX || 1), w = o.width, h = o.height;
+  if (!q.d) { /* textos lado a lado o con foto: se agranda parejo; solo figuras: se estira */
+    if (!conLetra(o)) return fabric.controlsUtils.scalingXOrSkewingY(e, tr, x, y);
+    q.sx = q.sx || o.scaleX; q.sy = q.sy || o.scaleY; q.w = q.w || w * Math.abs(q.sx);
+    const f = Math.max(24 / zoom / Math.min(q.w, h * Math.abs(q.sy)), 1 + d * Math.abs(o.scaleX) / q.w);
+    o.set({ scaleX: q.sx * f, scaleY: q.sy * f }); o.setPositionByOrigin(q.p, q.ox, q.oy); o.setCoords(); histLabel = 'Cambiar tamaño'; canvas.fire('object:scaling', { e, target: o, transform: tr }); return true;
+  }
   if (q.tipo === 'texto') anchoA(o, q.d, q.d.w + d); else if (q.tipo === 'sticker') { if (!stickerA(o, q.d, q.d.w + d)) return false; } else grupoA(o, q.d, d);
   o.setPositionByOrigin(q.p, q.ox, q.oy);
   /* al hacerse más alta junto al borde de abajo, crece hacia arriba y no se sale */
@@ -121,6 +127,16 @@ function jala(e, tr, x, y) {
 /* ================= manijas ================= */
 function pastilla(ctx, x, y, st, o) { const a = this.vert !== false, w = a ? 8 : 22, h = a ? 22 : 8; ctx.save(); ctx.translate(x, y); ctx.rotate(fabric.util.degreesToRadians(o.angle || 0)); ctx.fillStyle = o.__crop ? '#00e0ff' : '#ffffff'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 4); ctx.fill(); ctx.stroke(); ctx.restore(); }
 const base = fabric.Object.prototype.controls;
+/* nada se voltea al pasarse del otro lado, ni se achica tanto que ya no se pueda agarrar */
+fabric.Object.prototype.lockScalingFlip = true;
+for (const k of ['tl', 'tr', 'bl', 'br']) {
+  const act = base[k].actionHandler;
+  base[k].actionHandler = function (e, tr, x, y) {
+    const o = tr.target, a = { scaleX: o.scaleX, scaleY: o.scaleY, left: o.left, top: o.top }, m = () => Math.min(o.getScaledWidth(), o.getScaledHeight()) * zoom, antes = m(), r = act.call(this, e, tr, x, y), ya = m();
+    if (r && ya < 12 && ya < antes) { o.set(a); o.setCoords(); return false; }
+    return r;
+  };
+}
 const lado = k => new fabric.Control({ ...base[k], actionHandler: jala, getActionName: () => 'resizing', cursorStyleHandler: () => 'ew-resize', render: pastilla, sizeX: 16, sizeY: 30, touchSizeX: 42, touchSizeY: 42 });
 const CAJA = { ...base, ml: lado('ml'), mr: lado('mr') };
 fabric.Textbox.prototype.controls = { ...fabric.Textbox.prototype.controls, ml: CAJA.ml, mr: CAJA.mr };
@@ -137,8 +153,15 @@ function corre(c, dx, dy, mas) {
       return act.call(this, e, tr, x - tr.corrida.x, y - tr.corrida.y);
     } });
 }
+/* Al guardar solo o descargar, el lienzo cambia de tamaño un instante: si las manijas se acomodan ahí, quedan en otro lugar
+   y al jalar un lado se agarraba otra cosa. */
+let copiando = 0; const copia = canvas.toCanvasElement;
+canvas.toCanvasElement = function () {
+  copiando++; try { return copia.apply(this, arguments); }
+  finally { copiando--; const o = this.getActiveObject(); if (o && !this._currentTransform) o.setCoords(); }
+};
 function acomoda() {
-  const o = canvas.getActiveObject(); if (!o || canvas._currentTransform || o.isEditing || o.type === 'activeSelection') return;
+  const o = canvas.getActiveObject(); if (copiando || !o || canvas._currentTransform || o.isEditing || o.type === 'activeSelection') return;
   const foto = isImg(o), grupo = o.type === 'group'; if (!foto && !grupo && !isText(o)) return;
   const w = o.getScaledWidth() * zoom, h = o.getScaledHeight() * zoom, chico = foto ? Math.min(w, h) < 86 : h < (mob() ? 72 : 44) || w < (mob() ? 90 : 60);
   const b = o.getBoundingRect(), cw = canvas.getWidth(), ch = canvas.getHeight(), recto = !(o.angle % 360), s = mob() ? 15 : 12, sale = s + 7;
@@ -151,7 +174,7 @@ function acomoda() {
   if (!chico) {
     if (foto) { delete o.controls; o.setCoords(); return; }
     for (const k in P) c[k] = mete[k] && mete[k] < w - 20 ? corre(P[k], k === 'ml' ? mete[k] : -mete[k], 0) : P[k];
-    if (o.mrStk) { delete c.mt; delete c.mb; }
+    if (o.mrStk || conLetra(o)) { delete c.mt; delete c.mb; }
   } else {
     const alto = Math.max(26, Math.min(40, h + 8)), toca = { touchSizeX: 38, touchSizeY: alto };
     /* junto a la orilla de la página se meten lo justo para verse */

@@ -32,9 +32,12 @@ const S = fabric.ActiveSelection.prototype, c = { ...P.controls };
 for (const k of ['ml', 'mr', 'mt', 'mb']) delete c[k];
 S.controls = c;
 
-/* arreglar lo que ya quedó estirado */
+/* arreglar lo que ya quedó estirado o volteado */
+const conLetra = o => o.text != null || !!(o._objects && o._objects.some(conLetra));
+window.volteada = o => !!o && !o.lockedLayer && o.type !== 'activeSelection' && !!(o.flipX || o.flipY) && conLetra(o);
 window.estirada = o => !!o && !o.lockedLayer && (isText(o) || o.type === 'group') && Math.abs(Math.abs(o.scaleX / o.scaleY) - 1) > .03;
 window.quitarEstirado = o => {
+  if (volteada(o)) o.set({ flipX: false, flipY: false });
   const p = o.getCenterPoint(), s = Math.sqrt(Math.abs(o.scaleX * o.scaleY));
   o.set({ scaleX: s * Math.sign(o.scaleX), scaleY: s * Math.sign(o.scaleY), dirty: true }); o.setPositionByOrigin(p, 'center', 'center'); o.setCoords();
   canvas.requestRenderAll(); histLabel = 'Quitar estirado'; pushHistory(); renderLayers(); renderProps();
