@@ -10,7 +10,7 @@
 if (typeof canvas === 'undefined' || !window.mrHoja) return;
 const get = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; if (t === 'button') e.type = 'button'; return e; };
-const recorre = (l, fn) => { for (const o of l) { if (o.temp) continue; fn(o); if (o._objects) recorre(o._objects, fn); } };
+const recorre = (l, fn, tabla) => { for (const o of l) { if (o.temp) continue; if (tabla && o.mrTabla) { tabla(o); continue; } fn(o); if (o._objects) recorre(o._objects, fn, tabla); } };
 function hoja(titulo, clase) {
   const p = el('section', 'txHoja ' + clase), top = el('div', 'txTop'), ok = el('button', 'exOk', 'Listo'), c = el('div', 'txCuerpo');
   p.setAttribute('aria-label', titulo); top.append(el('b', '', titulo), ok); p.append(top, c); document.body.append(p);
@@ -26,7 +26,7 @@ function lee(v) { if (typeof v !== 'string' || !v || v === 'transparent') return
 const conAlfa = (h, a) => a >= 1 ? h : new fabric.Color(h).setAlpha(a).toRgba();
 function junta() {
   const m = new Map(), sucio = o => { for (let x = o; x; x = x.group) x.dirty = true; };
-  const suma = (v, pon, o) => { const c = lee(v); if (!c) return; if (!m.has(c.hex)) m.set(c.hex, { hex: c.hex, refs: [], de: new Set() }); const e = m.get(c.hex); e.refs.push(h => { pon(conAlfa(h, c.a)); if (o) sucio(o); }); e.de.add(o || canvas); };
+  const suma = (v, pon, o) => { const c = lee(v); if (!c) return; if (!m.has(c.hex)) m.set(c.hex, { hex: c.hex, refs: [], de: new Set() }); const e = m.get(c.hex); e.refs.push(h => { pon(conAlfa(h, c.a)); if (o) sucio(o); }); let raiz = o || canvas; while (raiz.group) raiz = raiz.group; e.de.add(raiz); };
   const relleno = (o, p) => { const f = o[p]; if (f && f.colorStops) f.colorStops.forEach(s => suma(s.color, h => { s.color = h; }, o)); else suma(f, h => { o.set(p, h); }, o); };
   relleno(canvas, 'backgroundColor');
   recorre(canvas.getObjects(), o => {
@@ -39,6 +39,8 @@ function junta() {
     if (+o.glow) suma(o.glowColor, h => { o.glowColor = h; }, o); if (o.tfx && o.tfx !== 'none') suma(o.fxColor, h => { o.fxColor = h; }, o);
     for (const l of Object.values(o.styles || {})) for (const s of Object.values(l)) if (s.fill) suma(s.fill, h => { s.fill = h; }, o);
   });
+  /* una tabla guarda sus colores aparte: se cambian también ahí para que sigan al volver a abrirla */
+  for (const t of canvas.getObjects()) if (t.mrTabla) for (const k in t.mrTabla.c) { const c = lee(t.mrTabla.c[k]), e = c && m.get(c.hex); if (e && e.de.has(t)) e.refs.push(h => { t.mrTabla.c[k] = h; t.mrTabla.propios = true; }); }
   paleta = [...m.values()].sort((a, b) => b.de.size - a.de.size).slice(0, 30); cual = null; huella = sello();
 }
 const ids = new WeakMap(); let nid = 0;
@@ -199,14 +201,17 @@ function cambia(texto, estilos, busca, por) {
   return { texto: ng.join(''), estilos: e, n: r.length };
 }
 const esTexto = o => /^(fancyText|textbox|i-text|text)$/.test(o.type), hojas = o => o.objects || [];
-const recJSON = (l, fn) => { for (const o of l) { if (o.temp) continue; if (esTexto(o)) fn(o); recJSON(hojas(o), fn); } };
+const recJSON = (l, fn, tabla) => { for (const o of l) { if (o.temp) continue; if (o.mrTabla) { tabla(o); continue; } if (esTexto(o)) fn(o); recJSON(hojas(o), fn, tabla); } };
+/* las tablas se cambian en sus datos y se vuelven a armar */
+const enTabla = (o, b) => { let n = 0; mrTablas.textos(o.mrTabla, t => { n += halla(t, b).r.length; return null; }); return n; };
+function cambiaTabla(o, de, a) { const d = mrTablas.copia(o.mrTabla); let n = 0; mrTablas.textos(d, t => { const r = cambia(t, null, de, a); if (!r) return null; n += r.n; return r.texto; }); return n ? { d, n } : null; }
 const otros = () => pg.list.filter((p, i) => i !== pg.cur);
 const jsonDe = async p => p.json || await idb.get('page_' + p.id) || null;
 let turno = 0, antes = null;
 async function cuenta() {
   const yo = ++turno, b = bq('de').value.trim(); let n = 0, d = 0; volver.hidden = !antes;
-  if (b) { recorre(canvas.getObjects(), o => { if (isText(o)) n += halla(o.text, b).r.length; }); if (n) d = 1;
-    if (bq('todos').checked) for (const p of otros()) { const j = await jsonDe(p); if (yo !== turno) return; let k = 0; if (j) recJSON(JSON.parse(j).canvas.objects || [], o => { k += halla(o.text, b).r.length; }); n += k; if (k) d++; } }
+  if (b) { recorre(canvas.getObjects(), o => { if (isText(o)) n += halla(o.text, b).r.length; }, o => { n += enTabla(o, b); }); if (n) d = 1;
+    if (bq('todos').checked) for (const p of otros()) { const j = await jsonDe(p); if (yo !== turno) return; let k = 0; if (j) recJSON(JSON.parse(j).canvas.objects || [], o => { k += halla(o.text, b).r.length; }, o => { k += enTabla(o, b); }); n += k; if (k) d++; } }
   if (yo !== turno) return; okB.disabled = !n;
   msgB.textContent = !b ? '' : !n ? 'No aparece en ' + (bq('todos').checked ? 'tus diseños abiertos.' : 'este diseño.') : 'Aparece ' + n + (n === 1 ? ' vez' : ' veces') + (bq('todos').checked ? ' en ' + d + (d === 1 ? ' diseño.' : ' diseños.') : '.');
 }
@@ -218,15 +223,17 @@ async function miniatura(p) {
 async function guardaPag(p, json) { p.json = json; await idb.set('page_' + p.id, json); await miniatura(p); }
 okB.onclick = async () => {
   const de = bq('de').value.trim(), a = bq('a').value; if (!de) return; let n = 0, d = 0; okB.disabled = true;
-  flushHistory(); const previo = { aqui: null, otros: [] }, base = JSON.stringify(project()); let aqui = 0;
+  flushHistory(); const previo = { aqui: null, otros: [] }, tablas = [], base = JSON.stringify(project()); let aqui = 0;
   recorre(canvas.getObjects(), o => {
     if (!isText(o)) return; const r = cambia(o.text, o.styles, de, a); if (!r) return;
     o.styles = r.estilos; o.set('text', r.texto); o.initDimensions(); if (o.autofit) runAutofit(o); if (o.group) o.group.dirty = true; else o.setCoords(); aqui += r.n;
-  });
+  }, o => { const r = cambiaTabla(o, de, a); if (r) { tablas.push([o, r.d]); aqui += r.n; } });
+  for (const [o, d] of tablas) await mrTablas.cambiaEn(o, d);
   if (aqui) { previo.aqui = { base, id: pg.list[pg.cur] && pg.list[pg.cur].id }; n += aqui; d++; canvas.requestRenderAll(); histLabel = 'Cambiar texto'; pushHistory(); renderLayers(); renderProps(); }
   if (bq('todos').checked) for (const p of otros()) {
     const j = await jsonDe(p); if (!j) continue; const o = JSON.parse(j); let k = 0;
-    recJSON(o.canvas.objects || [], t => { const r = cambia(t.text, fabric.util.stylesFromArray(t.styles, t.text), de, a); if (!r) return; t.text = r.texto; t.styles = fabric.util.stylesToArray(r.estilos, r.texto); delete t.originalInk; k += r.n; });
+    recJSON(o.canvas.objects || [], t => { const r = cambia(t.text, fabric.util.stylesFromArray(t.styles, t.text), de, a); if (!r) return; t.text = r.texto; t.styles = fabric.util.stylesToArray(r.estilos, r.texto); delete t.originalInk; k += r.n; }, t => { const r = cambiaTabla(t, de, a); if (r) { t._nueva = r.d; k += r.n; } });
+    const l = o.canvas.objects || []; for (let i = 0; i < l.length; i++) if (l[i]._nueva) l[i] = await mrTablas.cambiaJSON(l[i], l[i]._nueva);
     if (k) { previo.otros.push([p, j]); await guardaPag(p, JSON.stringify(o)); n += k; d++; }
   }
   antes = previo; if (previo.otros.length) { pgRender(); pgSave(true); }
