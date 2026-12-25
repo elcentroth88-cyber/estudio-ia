@@ -504,6 +504,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
       list.push(SEC('wand-sparkles', phone ? 'Más' : '', 'tools', 'Herramientas: borrador, IA, vectorizar…'));
     } else if (typeof isText === 'function' && isText(o)) {
       list.push(B('pencil', 'Editar texto', 'Escribir en el texto', function () { try { o.enterEditing && o.enterEditing(); o.selectAll && o.selectAll(); c.requestRenderAll(); } catch (e) {} }));
+      if (!phone && window.formatoTexto) list.push(B('sliders-horizontal', 'Formato', 'Alinear, interlineado y más', function () { formatoTexto.abrir(); }));
       list.push(SEC('type', 'Fuente', 'text', 'Texto y fuente'));
       list.push(SEC('heading', 'Estilos', 'styles', 'Estilos de texto'));
       list.push(SEC('palette', 'Color', 'color', 'Color y contorno'));

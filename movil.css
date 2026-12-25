@@ -371,3 +371,34 @@ body.mob #dfPanel button{min-height:44px;font-size:14px}
 body.mob.dfOn #u2Ctx{visibility:hidden!important}
 #dfPanel input,#dfPanel input:focus{border:0;padding:0;background:transparent;box-shadow:none;outline:0}
 body.mob.dfOn #phoneRail{visibility:hidden}
+
+/* 🔤 Formato del texto: barra sobre el teclado y panel chico */
+#txBar,#txPanel{position:fixed;z-index:94;box-sizing:border-box;display:none;background:var(--panel);color:var(--txt);border:1px solid var(--line)}
+#txPanel.show{display:block}
+#txBar button,#txPanel button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;padding:0 8px;border:0;border-radius:10px;background:transparent;color:inherit;box-shadow:none;font:600 17px/1 -apple-system,BlinkMacSystemFont,Arial,sans-serif;touch-action:manipulation;white-space:nowrap}
+#txBar button[aria-pressed=true],#txPanel button[aria-pressed=true]{background:#ffd23f26;color:var(--acc)}
+#txBar button:disabled,#txPanel :disabled{opacity:.35}
+#txBar button:focus-visible,#txPanel :is(button,input):focus-visible{outline:2px solid #ffbf36;outline-offset:1px}
+body.mob #txBar.show{display:flex;align-items:center;left:0;right:0;bottom:var(--txKb,0px);padding:4px max(6px,var(--rightPad,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(6px,var(--leftPad,0px));border-width:1px 0 0}
+body.mob.txKb #txBar.show{padding-bottom:4px}
+.txTira{display:flex;flex:1;min-width:0;gap:2px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.txTira::-webkit-scrollbar{display:none}
+.txTira button{flex:none}
+#txBar .txFin{flex:none;margin-left:6px;background:var(--acc);color:#111}
+#txPanel{right:var(--txDer,24px);bottom:24px;width:300px;padding:10px 16px 14px;border-radius:14px;box-shadow:0 12px 34px #0009}
+#txPanel .txTop{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}#txPanel .txTop b{font-size:15px}
+#txPanel [data-tx=listo]{min-width:88px;min-height:40px;font-size:14px;background:var(--acc);color:#111}
+#txPanel .txCuerpo{max-height:min(420px,60vh);overflow-y:auto;overscroll-behavior:contain}
+#txPanel .txSeg{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--bg)}#txPanel .txSeg button{flex:1;min-width:0}#txPanel .txSeg button span{font-size:13px}
+#txPanel p{margin:12px 0 6px;font-size:13px;color:var(--muted)}
+#txPanel .txNum{display:grid;grid-template-columns:84px minmax(0,1fr) 60px;align-items:center;gap:10px;min-height:52px;font-size:13.5px}
+#txPanel input[type=range],#txPanel input[type=range]:focus{width:100%;min-width:0;height:44px;margin:0;padding:0;border:0;background:transparent;box-shadow:none;accent-color:var(--acc);touch-action:none}
+#txPanel input[type=number]{width:100%;height:42px;margin:0;padding:0 4px;box-sizing:border-box;text-align:center;font-size:16px;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--txt);appearance:textfield;-moz-appearance:textfield}
+#txPanel input[type=number]::-webkit-inner-spin-button{display:none}
+body.mob #txPanel{left:0;right:0;bottom:var(--txKb,0px);width:auto;border-width:1px 0 0;border-radius:16px 16px 0 0;box-shadow:0 -6px 20px #0005;padding:8px max(16px,var(--rightPad,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,var(--leftPad,0px))}
+body.mob #txPanel .txCuerpo{max-height:min(264px,38dvh)}
+body.mob.txOn :is(#phoneRail,#mobSel,#u2Ctx){visibility:hidden!important}
+body.mob.txOn.phoneReady #stage{margin-bottom:var(--txTapa,0px)}
+body.mob.phoneReady #mobSel #txAbrir[hidden]{display:none}
+#txPanel button:has(sup,sub){gap:0}#txPanel :is(sup,sub){font-size:.65em;line-height:1}#txPanel sup{transform:translateY(-35%)}#txPanel sub{transform:translateY(45%)}
+body.mob #txPanel .txNum{grid-template-columns:92px minmax(0,1fr) 72px}
+body:not(.mob) #txPanel .txSeg button{padding:0 2px;gap:4px;font-size:15px}
