@@ -272,12 +272,12 @@
  sheet.id='mrLayers';sheet.setAttribute('aria-label','Capas');
  sheet.innerHTML=`<div class="mrHead"><button title="Contenido, historial y controles de capas">Más opciones</button><strong>Capas</strong><button aria-label="Cerrar capas">✕</button></div>
  <div class="mrTabs"><button>Todas</button><button>Superposición</button></div>
- <p class="mrHint">Mantén presionada una capa y arrástrala. La de arriba queda al frente.</p>
+ <p class="mrHint">Mantén presionada una capa y arrástrala. La de arriba queda al frente. El candado la deja fija.</p>
  <div class="mrList"></div>`;
  document.body.append(sheet);
  const list=sheet.lastElementChild,tabs=sheet.querySelectorAll('.mrTabs button');
  let active=false,overlap=false;
- const drag=sortRows(list,'.mrRow','.mrGrip','.mrVis,.mrStep',r=>canvas.getObjects()[+r.dataset.index]);
+ const drag=sortRows(list,'.mrRow','.mrGrip','.mrVis,.mrStep,.mrLock',r=>canvas.getObjects()[+r.dataset.index]);
  drag.done=()=>draw();
  const body=document.body;
  function close(){
@@ -287,6 +287,7 @@
  }
  sheet.querySelector('.mrHead button').onclick=()=>{close();mobSide('layers','layers')};
  sheet.querySelector('.mrHead button:last-child').onclick=close;
+ const candado=on=>'<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"'+(on?' fill="currentColor"':'')+'/><path d="'+(on?'M8 11V7a4 4 0 0 1 8 0v4':'M8 11V7a4 4 0 0 1 7.6-1.7')+'"/></svg>';
  function preview(o){
    const el=document.createElement('canvas');
    el.width=340;el.height=104;
@@ -310,14 +311,20 @@
      const row=document.createElement('div');
      row.className='mrRow'+(chosen?' current':'');
      row.dataset.index=items.indexOf(o);
-     row.innerHTML='<button class="mrGrip" aria-label="Arrastrar para ordenar">⠿</button><button class="mrPick"></button><button class="mrVis"></button>';
-     const pick=row.children[1],vis=row.lastElementChild;
+     row.innerHTML='<button class="mrGrip" aria-label="Arrastrar para ordenar">⠿</button><button class="mrPick"></button><button class="mrLock"></button><button class="mrVis"></button>';
+     const pick=row.children[1],lock=row.children[2],vis=row.lastElementChild;
      const name=o.name||typeName(o);
      pick.append(preview(o));pick.setAttribute('aria-label',name);
      pick.onclick=()=>{
-       if(o.lockedLayer)return toast('Capa bloqueada. Desbloquéala en Más opciones.');
+       if(o.lockedLayer)return toast('🔒 Capa bloqueada. Toca su candado para desbloquearla.');
        if(!o.visible)return toast('Muestra la capa para seleccionarla.');
        canvas.setActiveObject(o);canvas.requestRenderAll();renderLayers();renderProps();
+     };
+     lock.innerHTML=candado(o.lockedLayer);lock.classList.toggle('on',!!o.lockedLayer);
+     lock.setAttribute('aria-label',(o.lockedLayer?'Desbloquear ':'Bloquear ')+name);
+     lock.onclick=()=>{
+       bloquear([o],!o.lockedLayer);
+       canvas.requestRenderAll();pushHistory();renderLayers();renderProps();
      };
      vis.textContent=o.visible?'◉':'○';
      vis.setAttribute('aria-label',(o.visible?'Ocultar ':'Mostrar ')+name);
@@ -329,7 +336,7 @@
      if(chosen&&selected.length===1)for(const [text,label,side] of [['▲','Subir ','previousElementSibling'],['▼','Bajar ','nextElementSibling']]){
        const b=document.createElement('button');b.className='mrStep';b.textContent=text;b.setAttribute('aria-label',label+name);
        b.onclick=()=>{const near=row[side];if(!near)return;moveLayer(o,+near.dataset.index);draw();list.querySelector('.current')?.scrollIntoView({block:'nearest'})};
-       vis.before(b);
+       lock.before(b);
      }
      rows.append(row);
    }
