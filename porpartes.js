@@ -115,6 +115,7 @@
  window.mrDatosHaz=mrDatosHaz;
  /* Para el pedido rápido: medir el espacio, ponerlos en la vista previa y en el lienzo. */
  window.mrDatosDe=(rows,look)=>({
+  hold:true,
   room:async(w,h)=>(await mrDatosHaz(rows,look,w,h,.25)).room,
   bake:async url=>{const im=await loadImg(url),w=im.naturalWidth,h=im.naturalHeight,c=new fabric.StaticCanvas(null,{width:w,height:h,renderOnAddRemove:false,enableRetinaScaling:false});try{c.add(new fabric.Image(im,{left:0,top:0}),...(await mrDatosHaz(rows,look,w,h,.25)).list);c.renderAll();return c.toDataURL({format:'png'})}finally{c.dispose()}},
   add:async()=>{const {list}=await mrDatosHaz(rows,look,W,H,.25);canvas.remove(...parts('dato'));for(const o of list)canvas.add(o);canvas.requestRenderAll()}

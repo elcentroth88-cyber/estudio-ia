@@ -64,7 +64,8 @@
    <label>Cliente<select id="pdClient"></select></label>
    <label class="pdWide">Título que saldrá en el diseño<input id="pdTitle" maxlength="80"></label>
    <label class="pdWide" id="pdUseBox" hidden>Cómo usar tus fotos<select id="pdUse"><option value="each">Una foto distinta en cada diseño</option><option value="all">Todas las fotos en cada diseño</option></select></label>
-   <label class="pdWide" id="pdDataBox" hidden>Teléfonos, direcciones y horario<select id="pdData"><option value="app">Los pone la app · exactos y corregibles</option><option value="ai">Los dibuja la IA · pueden salir con errores</option><option value="none">No ponerlos</option></select></label>
+   <label class="pdWide" id="pdDataBox">Teléfonos, direcciones y horario<select id="pdData"></select></label>
+   <label class="pdWide" id="pdRoomBox" hidden>Tamaño del espacio libre<select id="pdRoom"><option value="s">Chico · 1 o 2 renglones</option><option value="m">Mediano · una sucursal con horario</option><option value="l">Grande · varias sucursales</option></select></label>
    <label class="pdWide" id="pdLookBox" hidden>Estilo de los datos<select id="pdLook"></select></label>
    <label class="pdWide">Tamaño<select id="pdSize"><option value="cur">El de mi diseño actual</option><option value="vert">Post vertical</option><option value="sq">Post cuadrado</option><option value="story">Historia o reel</option></select></label>
   </div>
@@ -97,6 +98,11 @@
  function ownTitle(o){const t=get('pdText').value,p=plain(t);if(!o.title||/["“]/.test(t)||OTHER.test(p))return '';
   const said=wordsOf(o.title);return PROMO.test(p)||bankMine().some(i=>{const w=wordsOf(i.name);return w.length&&w.every(x=>said.includes(x))})?o.title:''}
  const writes=()=>!plan&&!manual.has('pdTitle')&&!get('pdTitle').value.trim();
+ // "Dejar el espacio libre" sirve con o sin cliente; las demás opciones necesitan datos guardados.
+ const dataKey=has=>has?'pdDataCli':'pdDataSin';let dataHas=null;
+ function dataOpts(has){if(has===dataHas)return;dataHas=has;const l=[['space','Dejar el espacio libre · los pongo yo'],...(has?[['app','Los pone la app · exactos y corregibles'],['ai','Los dibuja la IA · pueden salir con errores']]:[]),['none',has?'No ponerlos':'Sin espacio para datos']];
+  get('pdData').replaceChildren(...l.map(([v,t])=>new Option(t,v)));const v=store.get(dataKey(has),has?'space':'none');get('pdData').value=l.some(x=>x[0]===v)?v:has?'space':'none'}
+ get('pdData').onchange=()=>store.set(dataKey(dataHas),get('pdData').value);get('pdRoom').onchange=()=>store.set('pdRoom',get('pdRoom').value);
  function sync(){
   const o=readOrder(get('pdText').value);
   if(!manual.has('pdN'))get('pdN').value=String(o.n);
@@ -107,7 +113,7 @@
   paint(o);
  }
  function paint(o=readOrder(get('pdText').value)){
-  bankPaint();const b=brandById(get('pdClient').value),hasData=!!b&&dataRows(b).length>0;get('pdDataBox').hidden=!hasData;get('pdLookBox').hidden=!hasData||get('pdData').value!=='app';
+  bankPaint();const b=brandById(get('pdClient').value),hasData=!!b&&dataRows(b).length>0;dataOpts(hasData);get('pdRoomBox').hidden=get('pdData').value!=='space';get('pdLookBox').hidden=!hasData||get('pdData').value!=='app';
   const photos=usePhotos();const n=+get('pdN').value,each=photos.length>1&&get('pdUse').value==='each',title=get('pdTitle').value.trim(),phrases=phrasesOf();
   const ideas=freeOrder(o);get('pdPlan').hidden=!plan;get('pdUseBox').hidden=photos.length<2||!!plan||ideas;
   for(const id of ['pdN','pdTitle'])get(id).closest('label').hidden=!!plan||id==='pdTitle'&&ideas;if(plan||ideas)get('pdBank').hidden=true;
@@ -277,7 +283,7 @@
   if(!dlg.open||running)return;
   const pick=get('pdClient'),cur=get('genClient').value;
   pick.replaceChildren(new Option('Sin cliente',''),...brands.map(b=>new Option(b.name||'Cliente',b.id)));
-  pick.value=cur;base=pick.value;manual.delete('pdClient');strips.forEach(f=>f());pdStyles();helpClient?.();view(false);bankPick=null;get('pdLook').innerHTML=mrLookOptions();get('pdLook').value=store.get('ppLook','band');if(!get('pdLook').value)get('pdLook').value='band';get('pdData').value=store.get('pdData','app')||'app';sync();bankLoad();
+  pick.value=cur;base=pick.value;manual.delete('pdClient');strips.forEach(f=>f());pdStyles();helpClient?.();view(false);bankPick=null;get('pdLook').innerHTML=mrLookOptions();get('pdLook').value=store.get('ppLook','band');if(!get('pdLook').value)get('pdLook').value='band';dataHas=null;get('pdRoom').value=store.get('pdRoom','m')||'m';sync();bankLoad();
  }).observe(dlg,{attributes:true,attributeFilter:['open']});
 
  // Usa el generador completo con valores propios y devuelve después los ajustes avanzados como estaban.
@@ -288,7 +294,7 @@
   if(!plan&&freeOrder(readOrder(text)))return think();
   if(plan){const k=plan.findIndex(x=>!x.title);if(k>=0){toast('Escribe el título de la idea '+(k+1)+' o quítala.');return get('pdIdeaList').children[k].querySelector('input').focus()}}
   const mine=plan&&plan.map(x=>({...x}));running=true;get('pdGo').disabled=true;let files=mine?await planFiles().catch(()=>null):null,photos=mine?files&&[]:await realPhotos().catch(()=>null);running=false;get('pdGo').disabled=false;if(!photos)return;const n=mine?mine.length:+get('pdN').value,title=mine?'':get('pdTitle').value.trim(),phrases=phrasesOf(),client=get('pdClient').value;
-  const b=brandById(client),noData=!!b&&!dataRows(b).length,dataMode=noData?'none':b?get('pdData').value:'ai';if(dataMode==='app')store.set('ppLook',get('pdLook').value);if(!noData)store.set('pdData',get('pdData').value);
+  const b=brandById(client),noData=!!b&&!dataRows(b).length,pick=get('pdData').value,dataMode=pick==='space'?'space':noData?'none':b?pick:'ai';if(dataMode==='app')store.set('ppLook',get('pdLook').value);
   const each=photos.length>1&&get('pdUse').value==='each',size=get('pdSize').value;
   const wash=mrEntender.wantsClean(text),auto=writes(),typed=!mine&&manual.has('pdTitle')?title:'';
   let walls=backs.slice(0,n),written=null;
@@ -322,9 +328,9 @@
    get(client||heads.length?'gm2':'gm1').checked=true;
    await genClientApply();
    if(dataMode!=='ai'){/* la IA solo dibuja el título; sin logo, también el nombre del negocio */
-    genClientLines=[];get('genTexts').value=b.logo?'':b.name||'';
-    get(heads.length||!b.logo?'gm2':'gm1').checked=true;
-    if(dataMode==='app'){window.mrDatos=mrDatosDe(dataRows(b),get('pdLook').value);if(get('genLogoPos').value[0]==='b')get('genLogoPos').value='t'+get('genLogoPos').value[1]}
+    genClientLines=[];get('genTexts').value=!b||b.logo?'':b.name||'';
+    get(heads.length||b&&!b.logo?'gm2':'gm1').checked=true;
+    if(dataMode==='app'||dataMode==='space'){window.mrDatos=dataMode==='app'?mrDatosDe(dataRows(b),get('pdLook').value):mrEspacio.libre(get('pdRoom').value);if(get('genLogoPos').value[0]==='b')get('genLogoPos').value='t'+get('genLogoPos').value[1]}
     else if(noData)window.mrSinDatos=true;else window.mrDatos={room:async()=>.04,bake:async u=>u,add:async()=>{}};
    }
    genPhrFiles=[];genPhrMap=[];window.mrPhotoEach=each;
