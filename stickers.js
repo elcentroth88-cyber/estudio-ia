@@ -84,8 +84,10 @@ function wrap(s, max = 34) {
     let l = ''; for (const x of w) { if (l && (l + ' ' + x).length > max) { out.push(l); l = x; } else l = l ? l + ' ' + x : x; } if (l) out.push(l); }
   return out.join('\n');
 }
+/* v.r = renglones elegidos a mano al jalar la caja; valen mientras el texto sea el mismo */
+const filas = (v, max) => v.r && v.r.replace(/\s+/g, '') === String(v.t).replace(/\s+/g, '') ? v.r : wrap(v.t, max);
 function buildCard(v, d, c) { /* ícono arriba y texto al centro */
-  const ink = inkOn(c), t = new fabric.Text(wrap(v.t, 17), { fontFamily: 'Poppins', fontWeight: '700', fontSize: 38, lineHeight: 1.08, fill: ink, textAlign: 'center', originX: 'center', name: 'Texto' });
+  const ink = inkOn(c), t = new fabric.Text(filas(v, 17), { fontFamily: 'Poppins', fontWeight: '700', fontSize: 38, lineHeight: 1.08, fill: ink, textAlign: 'center', originX: 'center', name: 'Texto' });
   const w = Math.max(230, t.width + 56), h = 142 + t.height + 26, p = new fabric.Path(d.p, { fill: lum(c) > .7 ? '#111111' : c, name: 'Ícono' }), k = 62 / Math.max(p.width, p.height, 18);
   p.set({ scaleX: k, scaleY: k, originX: 'center', originY: 'center', left: w / 2, top: 74 }); t.set({ left: w / 2, top: 138 });
   return [new fabric.Rect({ left: 0, top: 0, width: w, height: h, rx: 30, ry: 30, fill: c, name: 'Fondo' }), new fabric.Circle({ radius: 50, left: w / 2, top: 74, originX: 'center', originY: 'center', fill: '#ffffff', name: 'Círculo' }), p, t];
@@ -93,7 +95,7 @@ function buildCard(v, d, c) { /* ícono arriba y texto al centro */
 const GOLD = (w, h) => new fabric.Gradient({ type: 'linear', coords: { x1: 0, y1: 0, x2: w, y2: h }, colorStops: [{ offset: 0, color: '#b8862d' }, { offset: .3, color: '#fff0b8' }, { offset: .55, color: '#d9a83f' }, { offset: .8, color: '#fbe7a1' }, { offset: 1, color: '#a87420' }] });
 const icon = (d, size, fill, x, y) => { const p = new fabric.Path(d.p, { fill, name: 'Ícono' }), k = size / Math.max(p.width, p.height, 18); return p.set({ scaleX: k, scaleY: k, originX: 'center', originY: 'center', left: x, top: y }); };
 const shade = (c, f) => '#' + [1, 3, 5].map(k => { const n = parseInt(c.slice(k, k + 2), 16); return Math.round(f < 0 ? n * (1 + f) : n + (255 - n) * f).toString(16).padStart(2, '0'); }).join('');
-const lookText = (v, size, max, o) => { const [f, w] = LOOK_FONT[v.s] || ['Poppins', '700']; return new fabric.Text(wrap(v.t, max >= 28 && (v.i === 'clock' || v.i === 'calendar') ? 44 : max), { fontFamily: f, fontWeight: w, fontSize: size, lineHeight: 1.1, name: 'Texto', ...o }); };
+const lookText = (v, size, max, o) => { const [f, w] = LOOK_FONT[v.s] || ['Poppins', '700']; return new fabric.Text(filas(v, max >= 28 && (v.i === 'clock' || v.i === 'calendar') ? 44 : max), { fontFamily: f, fontWeight: w, fontSize: size, lineHeight: 1.1, name: 'Texto', ...o }); };
 /* estilos elegantes y de tendencia con composición propia */
 const FANCY = {
   gold(v, d) {
@@ -134,11 +136,11 @@ const FANCY = {
     return [new fabric.Rect({ left: 0, top: 0, width: w, height: h, rx: 30, ry: 30, fill: v.c ? v.c : 'rgba(20,24,34,.45)', opacity: v.c ? .55 : 1, name: 'Cristal' }), new fabric.Rect({ left: 0, top: 0, width: w, height: h, rx: 30, ry: 30, fill: f, stroke: 'rgba(255,255,255,.75)', strokeWidth: 2.5, name: 'Brillo' }), icon(d, 56, ink, 62, h / 2), t];
   }
 };
-const finish = (parts, v) => { const g = new fabric.Group(parts, { name: 'Sticker · ' + String(v.t).replace(/\s+/g, ' ').slice(0, 30), objectCaching: false }); g.mrStk = { i: v.i, t: v.t, s: v.s || 'pill', c: v.c || '', dark: !!v.dark }; return g; };
+const finish = (parts, v) => { const g = new fabric.Group(parts, { name: 'Sticker · ' + String(v.t).replace(/\s+/g, ' ').slice(0, 30), objectCaching: false }); g.mrStk = { i: v.i, t: v.t, s: v.s || 'pill', c: v.c || '', dark: !!v.dark }; if (v.r) { g.mrStk.r = v.r; g.mrStk.u = !!v.u; } return g; };
 function buildTag(v) {
   if (FANCY[v.s]) { const d = iconOf(v.i); return finish(FANCY[v.s](v, d, v.c || d.c), v); }
   const d = iconOf(v.i), c = v.c || d.c, look = v.s || 'pill', solid = ['pill', 'plate', 'cut', 'ribbon', 'card'].includes(look), neon = look === 'neon', glow = neon ? (lum(c) < .12 ? '#ff3d5a' : c) : c, ink = neon ? '#ffffff' : solid ? inkOn(c) : look === 'free' ? (v.dark ? '#111111' : '#ffffff') : '#1a1a1a';
-  const t = new fabric.Text(wrap(v.t, v.i === 'clock' || v.i === 'calendar' ? 42 : 34), { fontFamily: 'Poppins', fontWeight: '700', fontSize: 40, lineHeight: 1.08, fill: ink, name: 'Texto' });
+  const t = new fabric.Text(filas(v, v.i === 'clock' || v.i === 'calendar' ? 42 : 34), { fontFamily: 'Poppins', fontWeight: '700', fontSize: 40, lineHeight: 1.08, fill: ink, name: 'Texto' });
   const rows = t.text.split('\n').length, h = Math.max(100, t.height + 44), r = rows > 1 ? 32 : h / 2, cy = h / 2, parts = [];
   const w = 114 + t.width + 42;
   if (look === 'ribbon') { const e = w + 26; parts.push(new fabric.Path(`M0 0 L${e} 0 L${e - 30} ${h / 2} L${e} ${h} L0 ${h} Z`, { fill: c, name: 'Listón' })); }
@@ -236,7 +238,7 @@ $id('stkCli').onchange = () => { $id('stkSee').value = ''; safe(drawTags()); }; 
 
 /* editor del sticker */
 let prevT = 0;
-function edit(v) { cur = { i: v.i, t: v.t || '', s: v.s || (typeof store !== 'undefined' && store.get('stkLook', 'pill')) || 'pill', c: v.c || '', dark: !!v.dark, n: v.n };
+function edit(v) { cur = { i: v.i, t: v.t || '', s: v.s || (typeof store !== 'undefined' && store.get('stkLook', 'pill')) || 'pill', c: v.c || '', dark: !!v.dark, n: v.n, r: v.r, u: v.u };
   dlg.querySelector('.stTabs').style.display = 'none'; dlg.querySelectorAll('[data-pane]').forEach(p => p.hidden = true); $id('stkEdit').hidden = false; $id('stkEdit').closest('.db').scrollTop = 0;
   $id('stkTxt').value = cur.t; $id('stkTxt').placeholder = v.ph || 'Escribe el texto'; $id('stkGo').textContent = from ? 'Guardar cambios' : 'Agregar al diseño'; $id('stkBack').textContent = from ? 'Cancelar' : '← Regresar';
   const b = typeof brands !== 'undefined' && brands.find(x => x.id === $id('stkCli').value), cols = [...new Set(['#e10600', '#111111', '#14a44d', '#0b57d0', '#ffc400', '#7b2cbf', '#8a1c14'].concat(((b && b.colors) || []).filter(c => /^#[0-9a-f]{6}$/i.test(c)).map(c => c.toLowerCase())))].slice(0, 11);

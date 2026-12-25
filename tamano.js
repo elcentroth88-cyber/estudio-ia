@@ -1,7 +1,6 @@
 /* =========================================================
    Agrandar y achicar fácil: barra − % + ⤢ en la orilla,
-   Ctrl/Alt + rueda del ratón, y en imágenes pequeñas se esconden
-   las barras de recorte para que queden libres las esquinas.
+   Ctrl/Alt + rueda del ratón, y las manijas de lo pequeño se acomodan en cajas.js.
    ========================================================= */
 (function () {
 'use strict';
@@ -76,15 +75,6 @@ function place() {
   /* fija en la orilla derecha, fuera del diseño, para no tapar lo que se mueve */
   bar.style.left = (sr.right - bar.offsetWidth - 14) + 'px'; bar.style.top = (sr.top + sr.height * 0.36 - bar.offsetHeight / 2) + 'px';
 }
-
-/* como Canva: barras de recorte en imágenes grandes; en las chicas solo esquinas, para que no estorben */
-const SIDES = ['ml', 'mr', 'mt', 'mb'];
-canvas.on('before:render', () => {
-  const o = canvas.getActiveObject(); if (!o || !isImg(o)) return;
-  const small = !o.__crop && Math.min(o.getScaledWidth(), o.getScaledHeight()) * zoom < 86;
-  if (!!o.__smallCtl === small) return;
-  o.__smallCtl = small; const v = {}; SIDES.forEach(k => { v[k] = !small; }); o.setControlsVisibility(v);
-});
 
 canvas.on('selection:created', place); canvas.on('selection:updated', place); canvas.on('selection:cleared', place);
 canvas.on('object:scaling', () => { busyDrag = true; place(); }); canvas.on('object:moving', () => { busyDrag = true; place(); }); canvas.on('object:rotating', () => { busyDrag = true; place(); });
