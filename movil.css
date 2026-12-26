@@ -460,3 +460,15 @@ body:not(.mob) .txHoja.txHoja .txSeg button{padding:0 2px;gap:4px;font-size:15px
 #fgLista button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}#fgLista figcaption{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;line-height:26px}#dlgStock #fgLista a{color:var(--muted)}
 #fgMas{width:100%;min-height:46px;margin:4px 0 12px}#fgPie{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}.exMsg.mal{color:#ff8f8f}
 #dlgStock input:not([type=checkbox]){padding:0 12px}
+
+/* Fotos del pedido: subir o elegir de Drive */
+#mrPedido .pdPics b{display:block;font-size:14px;margin:0 0 7px}#mrPedido .pdPics>div>button+button{margin-top:8px}
+#dlgElige{width:min(760px,96vw)}#dlgElige[open]{display:flex;flex-direction:column;height:min(92dvh,900px);max-height:92dvh}#dlgElige :is(.dh,.df){flex:none}#dlgElige .db{flex:1;min-height:0;overflow:auto;max-height:none}
+#dlgElige .deTop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}#dlgElige .deTop label{margin:0;min-width:0}#dlgElige :is(input,select){width:100%;box-sizing:border-box;min-height:46px;font-size:16px}
+#deMsg{margin:10px 0;font-size:14px;line-height:1.45}#deMsg:empty{margin:5px 0}#deMsg.bad{color:#ffcd58}
+#deLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+#deLista button{position:relative;display:block;height:auto;min-width:0;padding:0 0 6px;overflow:hidden;border:2px solid transparent;border-radius:10px;text-align:center}
+#deLista img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#ffffff0d}#deLista .sin img{opacity:0}#deLista small{display:block;margin-top:5px;padding:0 5px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#deLista i{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#0008;font:700 14px/22px Poppins,sans-serif;text-align:center;box-sizing:border-box}
+#deLista button[aria-pressed=true]{border-color:#ffd343!important;background:#ffd34314}#deLista button[aria-pressed=true] i{background:#ffd343;border-color:#ffd343;color:#111}
+#deMas[hidden]{display:none!important}#deMas{display:block;width:100%;min-height:46px;margin-top:10px}#dlgElige .df button{min-height:46px}

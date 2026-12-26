@@ -53,8 +53,8 @@
  box.innerHTML=`<label for="pdText" class="pdHead">Escribe qué quieres</label>
   <textarea id="pdText" rows="3" maxlength="1500" placeholder="Pide lo que sea: una felicitación, una noticia, un evento, una promoción…"></textarea>
   <div class="pdChips" id="pdIdeas"><button type="button">Hazme 3 diseños al 2x1 en tacos al pastor</button><button type="button">Hazme un mensaje navideño con mi foto de fondo y quítale las marcas de agua</button><button type="button">Hazme una invitación de XV años elegante con flores</button><button type="button">Hazme 10 flyers con títulos virales y las fotos de mi Drive</button><button type="button">Dame 3 propuestas de diseños con las siguientes fotos</button></div>
-  <div class="pdPics"><div><button type="button" id="pdAdd">＋ Fotos principales</button><div id="pdThumbs" class="pdThumbs"></div></div>
-  <div><button type="button" id="pdAddBg">＋ Fotos de fondo</button><div id="pdBgThumbs" class="pdThumbs"></div></div></div>
+  <div class="pdPics"><div role="group" aria-labelledby="pdPicA"><b id="pdPicA">Fotos principales</b><button type="button" id="pdAdd">＋ Subir</button><button type="button" id="pdAddDv">📁 De mi Drive</button><div id="pdThumbs" class="pdThumbs"></div></div>
+  <div role="group" aria-labelledby="pdPicB"><b id="pdPicB">Fotos de fondo</b><button type="button" id="pdAddBg">＋ Subir</button><button type="button" id="pdAddBgDv">📁 De mi Drive</button><div id="pdBgThumbs" class="pdThumbs"></div></div></div>
   <button type="button" id="pdDrive"></button>
   <div id="pdBank" hidden><p class="pdBankHead" id="pdBankMsg" role="status"></p><div id="pdBankGrid"></div>
   <div id="pdBankSave" hidden><input id="pdDish" maxlength="40" aria-label="Nombre de la foto" placeholder="Nombre, ej. Parque Juárez o Tacos al pastor"><button type="button" id="pdKeep">Guardar para otra vez</button></div></div>
@@ -179,7 +179,7 @@
  async function realPhotos(){const list=usePhotos(),far=list.filter(i=>!(i instanceof File));if(!far.length)return list;busy('Bajando tus fotos de Drive…');
   try{const out=[],bad=[];let why='';for(const i of list){if(i instanceof File){out.push(i);continue}try{out.push(await mrDrive.file(i))}catch(e){bad.push(i.title);why=e.message}}
    if(bad.length)toast((out.length?'No se pudo usar: '+bad.join(', ')+'. ':'No pude bajar las fotos de Drive. ')+why,9000);if(!out.length)return null;if(!bankPick)store.set('driveTurn',(store.get('driveTurn',0)||0)+out.length);return out}finally{busy()}}
- function bankPaint(){const hit=new Set(photos.length?[]:bankAuto().map(i=>i.name)),mine=bankMine().sort((a,b)=>hit.has(b.name)-hit.has(a.name)),used=new Set(bankUse().map(i=>i.id));get('pdBank').hidden=!mine.length&&!photos.length;get('pdBankSave').hidden=!photos.length;get('pdBankGrid').hidden=!!photos.length||!mine.length;
+ function bankPaint(){const hit=new Set(photos.length?[]:bankAuto().map(i=>i.name)),mine=bankMine().sort((a,b)=>hit.has(b.name)-hit.has(a.name)),used=new Set(bankUse().map(i=>i.id));const nuevas=photos.some(f=>!deDrive.has(f));/* las de Drive ya están guardadas allá */get('pdBank').hidden=photos.length?!nuevas:!mine.length;get('pdBankSave').hidden=!nuevas;get('pdBankGrid').hidden=!!photos.length||!mine.length;
   const names=[...new Set(mine.filter(i=>used.has(i.id)).map(i=>i.name||'Platillo'))];
   get('pdBankMsg').textContent=photos.length?'¿Guardas estas fotos? La próxima vez, al escribir su nombre, se ponen solas.':names.length?(mine.some(i=>i.file&&used.has(i.id))?'📁 Uso tus fotos de Drive de: ':'🍽 Uso tus fotos guardadas de: ')+names.join(', ')+'. Toca para quitar o agregar.':'🍽 Tus fotos guardadas. Toca las que quieras usar.';
   const key=mine.map(i=>i.id).join(),grid=get('pdBankGrid');if(grid.dataset.key!==key){grid.dataset.key=key;grid.replaceChildren(...mine.map(i=>{const b=document.createElement('button'),im=new Image(),s=document.createElement('span');b.type='button';b.dataset.id=i.id;im.loading='lazy';im.referrerPolicy='no-referrer';im.src=i.thumb;im.alt='';s.textContent=i.name||'Platillo';b.append(im,s);b.onclick=()=>{const set=new Set(bankUse().map(x=>x.id));set.has(i.id)?set.delete(i.id):set.add(i.id);bankPick=set;paint()};return b}))}
@@ -257,8 +257,14 @@
   return {ok,bad};
  }
  const badMsg=bad=>'No se pudo abrir: '+bad.join(', ')+'. Guárdala como JPG o PNG y vuelve a subirla.';
- async function add(input,list){
-  const files=[...input.files];input.value='';
+ async function add(input,list){const files=[...input.files];input.value='';return suma(files,list)}
+ const deDrive=new WeakSet();
+ async function traeDrive(list,titulo,fondo){
+  if(list.length>=12)return toast('Ya tienes 12 fotos. Quita una para agregar otra.');
+  const got=await mrDriveElegir({titulo,cabe:12-list.length,cliente:get('pdClient').value,fondo});if(!got)return;
+  got.forEach(f=>deDrive.add(f));await suma(got,list);
+ }
+ async function suma(files,list){
   const {ok,bad}=await readable(files);
   if(bad.length)toast(badMsg(bad),9000);
   if(list.length+ok.length>12)toast('Se usan hasta 12 fotos');
@@ -266,6 +272,8 @@
  }
  get('pdAdd').onclick=()=>get('pdFiles').click();
  get('pdAddBg').onclick=()=>get('pdBgFiles').click();
+ get('pdAddDv').onclick=()=>traeDrive(photos,'Fotos principales').catch(alertErr);
+ get('pdAddBgDv').onclick=()=>traeDrive(backs,'Fotos de fondo',true).catch(alertErr);
  get('pdFiles').onchange=e=>add(e.target,photos);
  get('pdBgFiles').onchange=e=>add(e.target,backs);
 

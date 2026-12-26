@@ -15,18 +15,20 @@
   if(r.status===429||/rateLimit|quota/i.test(why))throw Error('Google pidió una pausa. Intenta otra vez en unos minutos.');
   throw Error('Google Drive no permitió leer las fotos ('+r.status+').')}
  async function inside(id){let out=[],pageToken='';do{const j=await call('',{q:`'${id}' in parents and trashed = false and (mimeType = '${FOLDER}' or mimeType contains 'image/')`,fields:'nextPageToken,files(id,name,mimeType,thumbnailLink,size)',pageSize:'1000',orderBy:'name',includeItemsFromAllDrives:'true',...(pageToken?{pageToken}:{})});out=out.concat(j.files||[]);pageToken=j.nextPageToken||''}while(pageToken&&out.length<3000);return out}
- let items=[],lost=[],at=0,job=null;
+ let items=[],lost=[],todas=[],at=0,job=null;
  // Cada carpeta con fotos es un platillo; el cliente es la carpeta de arriba que se llame como él.
  async function read(){const root=await call('/'+cfg().folder,{fields:'id,name,mimeType'});if(root.mimeType!==FOLDER)throw Error('Ese enlace no es de una carpeta.');
   const who=n=>(window.mrClienteDe&&mrClienteDe(n)||{}).id||'',out=[],top=new Map();let level=[{id:root.id,name:root.name,client:who(root.name),top:''}],seen=0;
   for(let depth=0;depth<4&&level.length;depth++){const next=[];
    for(let i=0;i<level.length;i+=6)await Promise.all(level.slice(i,i+6).map(async f=>{if(++seen>200)return;
     for(const x of await inside(f.id)){
-     if(x.mimeType===FOLDER){if(/^(logos?|fondos?)$/i.test(x.name.trim()))continue;const c=f.client||who(x.name),t=depth?f.top:x.name;next.push({id:x.id,name:x.name.trim(),client:c,top:t});if(depth===1&&!c)top.set(t,1)}
-     else if(depth)out.push({id:'gd:'+x.id,file:x.id,name:f.name,brandId:f.client,top:f.top,thumb:x.thumbnailLink||'',type:x.mimeType,size:+x.size||0,title:x.name})}}));level=next}
-  const known=out.some(x=>x.brandId);lost=known?[...top.keys()]:[];
+     if(x.mimeType===FOLDER){if(/^logos?$/i.test(x.name.trim()))continue;const wall=f.wall||/^fondos?$/i.test(x.name.trim());if(wall){next.push({id:x.id,name:x.name.trim(),client:f.client,top:f.top,wall});continue}const c=f.client||who(x.name),t=depth?f.top:x.name;next.push({id:x.id,name:x.name.trim(),client:c,top:t});if(depth===1&&!c)top.set(t,1)}
+     else out.push({suelta:!depth||!!f.wall,fondo:!!f.wall,id:'gd:'+x.id,file:x.id,name:f.name,brandId:f.client,top:f.top,thumb:x.thumbnailLink||'',type:x.mimeType,size:+x.size||0,title:x.name})}}));level=next}
+  const known=out.some(x=>x.brandId&&!x.suelta);lost=known?[...top.keys()]:[];
   // Fotos de un negocio que no está en tus clientes: no se mezclan con las de otro.
-  return out.filter(x=>x.brandId||!lost.includes(x.top)).sort((a,b)=>a.name.localeCompare(b.name,'es')||a.title.localeCompare(b.title,'es',{numeric:true}))}
+  out.sort((a,b)=>a.name.localeCompare(b.name,'es')||a.title.localeCompare(b.title,'es',{numeric:true}));
+  todas=out;/* al elegir a mano se ven todas: también Fondos y las que están sueltas */
+  return out.filter(x=>!x.suelta&&(x.brandId||!lost.includes(x.top)))}
  async function load(force){if(!cfg())return items=[];if(!force&&Date.now()-at<6e5)return items;if(job)return job;job=(async()=>{try{items=await read();at=Date.now();return items}finally{job=null}})();return job}
  const cache=new Map();
  // Baja la foto original y la deja lista para la IA; si el equipo no abre el formato, pide a Drive su versión JPG.
@@ -50,7 +52,7 @@
   <button type="button" class="pri" id="dvGo">Conectar mi carpeta</button></div>
  <div id="dvOn" hidden><p id="dvSum"></p><div id="dvList"></div>
   <button type="button" class="pri" id="dvNow">🔄 Buscar fotos nuevas</button><button type="button" id="dvOff">Desconectar</button>
-  <p class="mjTip">La app solo lee: no borra ni cambia nada en tu Drive. Las carpetas Logo y Fondos no se usan como platillos.</p></div>
+  <p class="mjTip">La app solo lee: no borra ni cambia nada en tu Drive. Las carpetas Logo y Fondos no se usan como platillos; las de Fondos te salen al elegir fotos de fondo.</p></div>
  <p id="dvMsg" role="status"></p></div>`;document.body.append(dlg);get('dvSite').textContent=location.origin+'/*';
  let wait=false,msg='',bad=false;const say=(t,b)=>{msg=t;bad=!!b;paint()};
  function paint(){const on=!!cfg()&&!(wait&&!get('dvNew').hidden);get('dvNew').hidden=on;get('dvOn').hidden=!on;for(const id of ['dvGo','dvNow','dvOff'])get(id).disabled=wait;
@@ -64,7 +66,7 @@
  function open(){say('');if(!dlg.open)dlg.showModal();if(cfg())refresh()}
  get('dvGo').onclick=async()=>{const folder=folderId(get('dvUrl').value),key=get('dvKey').value.trim();if(!folder)return say('Pega el enlace de la carpeta de Drive.',true);if(!key)return say('Pega la clave de Google Drive.',true);
   wait=true;setCfg({folder,key});say('Conectando…');try{await loadBrands();await load(true);get('dvKey').value='';wait=false;say('')}catch(e){setCfg(null);items=[];wait=false;say(e.message,true)}tell()};
- get('dvNow').onclick=refresh;get('dvOff').onclick=()=>{setCfg(null);items=[];lost=[];at=0;cache.clear();say('Drive quedó desconectado en este equipo.');tell()};
+ get('dvNow').onclick=refresh;get('dvOff').onclick=()=>{setCfg(null);items=[];todas=[];lost=[];at=0;cache.clear();say('Drive quedó desconectado en este equipo.');tell()};
  dlg.querySelector('[data-x]').onclick=()=>dlg.close();dlg.addEventListener('close',()=>{get('dvKey').value=''});get('bDrive').onclick=open;
- window.mrDrive={open,connect:async(u,k)=>{get('dvUrl').value=u;get('dvKey').value=k;await get('dvGo').onclick();return bad?msg:''},load,file,on:()=>!!cfg(),list:()=>cfg()?items:[]};
+ window.mrDrive={open,connect:async(u,k)=>{get('dvUrl').value=u;get('dvKey').value=k;await get('dvGo').onclick();return bad?msg:''},load,file,on:()=>!!cfg(),list:()=>cfg()?items:[],todas:()=>cfg()?todas:[]};
 })();
