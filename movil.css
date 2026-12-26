@@ -319,13 +319,13 @@ body.mob.phoneReady #mobSel button[data-ms=del]:active{background:#8f1414;color:
 #mrPedido [hidden]{display:none!important}
 #pdPlan{border:1px solid #ffd23f55;border-radius:12px;padding:12px;margin:14px 0}#pdPlan h4{margin-top:0}
 .pdIdea{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;padding:14px 0;border-top:1px solid var(--line)}.pdIdea>*{margin:0!important}
-.pdIdea>:not(.pdIdeaT,.pdIdeaDel){grid-column:1/-1}.pdIdea>input,.pdIdea>select{width:100%;min-width:0;min-height:44px;font-size:16px}.pdIdea .pdIdeaT{font-weight:700}
+.pdIdea>:not(.pdIdeaT,.pdIdeaDel){grid-column:1/-1}.pdIdea>textarea{display:block;resize:none;overflow:hidden;line-height:1.4}.pdIdea>:is(input,textarea,select){width:100%;min-width:0;min-height:44px;font-size:16px}.pdIdea .pdIdeaT{font-weight:700}
 .pdIdeaPics{display:flex;flex-wrap:wrap;gap:8px}.pdIdeaPics>div{position:relative;width:76px}.pdIdeaPics small{display:block;font-size:11.5px;line-height:1.25;margin-top:4px;color:var(--muted);overflow-wrap:anywhere}
 #dlgGen .pdIdeaPic{position:relative;display:block;width:76px;height:88px;min-height:0;padding:0;overflow:hidden;border-radius:10px;opacity:1}.pdIdeaPic img{width:100%;height:100%;object-fit:cover;display:block}.pdIdeaPic span{position:absolute;left:0;bottom:0;padding:3px 6px;background:#000b;border-radius:0 8px 0 0;font-size:13px}
 #dlgGen .pdIdeaNo{position:absolute;right:0;top:0;width:30px;height:30px;min-height:0;padding:0;border-radius:0 10px 0 10px;background:#000b;color:#fff;font-size:13px}
 #dlgGen .pdIdeaDel{width:44px;height:44px;min-height:0;padding:0}
 .pdPlanBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pdPlanBtns button,#pdThink{min-height:44px}#pdThink{width:100%;margin-top:10px}
-.pdIdea>input{padding:0 12px!important}
+#mrPedido .pdIdea>textarea{padding:10px 12px;min-height:44px}
 /* carpetas de plantillas */
 #tplHead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}#tplHead h3{margin:0;font-size:18px;flex:1;min-width:140px}#tplHead p{margin:0}#tplHead button{min-height:44px}
 #tplGrid.mrFolders{grid-template-columns:repeat(auto-fill,minmax(min(46%,180px),1fr));gap:22px 14px;padding-top:10px}
@@ -472,3 +472,22 @@ body:not(.mob) .txHoja.txHoja .txSeg button{padding:0 2px;gap:4px;font-size:15px
 #deLista i{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#0008;font:700 14px/22px Poppins,sans-serif;text-align:center;box-sizing:border-box}
 #deLista button[aria-pressed=true]{border-color:#ffd343!important;background:#ffd34314}#deLista button[aria-pressed=true] i{background:#ffd343;border-color:#ffd343;color:#111}
 #deMas[hidden]{display:none!important}#deMas{display:block;width:100%;min-height:46px;margin-top:10px}#dlgElige .df button{min-height:46px}
+
+/* ideas diarias por cliente */
+#mrPedido #pdDiarias{width:100%;min-height:48px;margin:10px 0 0;border:1px solid #ffd34366;color:#ffd343;font-weight:600;white-space:normal}
+#dlgIdeas{width:min(760px,96vw)}#dlgIdeas[open]{display:flex;flex-direction:column;max-height:92dvh;overflow:hidden}#dlgIdeas>:is(.dh,.df){flex:none}#dlgIdeas>.db{flex:1;min-height:0;max-height:none;overflow:auto}
+#dlgIdeas [hidden]{display:none!important}#dlgIdeas button{white-space:normal;height:auto;min-height:44px;line-height:1.35}
+#dlgIdeas h3{margin:18px 0 10px;font-size:16px;line-height:1.35;color:var(--txt)}#dlgIdeas .db>label,#dlgIdeas .idTop label,#idNoteBox{font-size:14px;color:#c2c6cf}
+.idTop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#dlgIdeas .idTop :is(select,input),#idNote{min-width:0;min-height:46px;font-size:16px;box-sizing:border-box}
+#idCli{display:flex;flex-wrap:wrap;gap:8px}#idCli button{display:flex;align-items:center;gap:9px;max-width:100%;padding:7px 14px;border-radius:12px;font-size:15px;text-align:left}#idCli span{min-width:0;overflow-wrap:anywhere}#idCli img{width:34px;height:34px;object-fit:contain;flex:none}
+#idCli button[aria-pressed=true]{border-color:#ffd343;color:#ffd343;background:#ffd34314}
+#idMsg{margin:14px 0 0;font-size:15px;line-height:1.45;color:#ffd343}#idMsg:empty{display:none}#idMsg.bad{color:#ffb4a8}
+#idList{display:grid;gap:14px}.idCard{border:1px solid var(--line);border-radius:14px;padding:16px;background:#ffffff08}
+.idWhen{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:14px;line-height:1.4;color:#c2c6cf}.idWhen b{color:#ffd343}
+.idCard h4{margin:8px 0 4px;font-size:20px;line-height:1.25;color:var(--txt);overflow-wrap:anywhere}.idCard p{margin:8px 0 0;font-size:15.5px;line-height:1.5;color:#dfe2e8;overflow-wrap:anywhere}
+.idCard .idSub{margin-top:2px;font-size:16.5px;color:var(--txt)}.idCard .idFoto{font-size:14px;color:#c2c6cf}.idCard .idUsed{font-size:14px;color:#7fe0a5}
+.idBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.idBtns button{flex:1 1 140px;font-size:15px}
+#dlgIdeas .idPick{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0 -8px;font-size:14px;color:#c2c6cf}.idPick input{width:22px;height:22px;flex:none;margin:0}
+#idMore,#idRedo{width:100%;margin-top:14px}#dlgIdeas #idNoteBox{margin:22px 0 0}#idRedo{margin-top:10px}#idGo{width:100%;min-height:50px;font-size:16px}
+/* paneles de la semana dentro de la pantalla del teléfono */
+body.mob #dlgWeek[open]{left:0;right:0;margin:0}

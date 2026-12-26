@@ -38,7 +38,7 @@ const css = `
 #gpSummary b{color:var(--acc)}#gpSummary .warn{color:#ff9f7a}
 #gpSuggest{font-size:12px;padding:4px 10px}
 #gpSugBox{display:none;border:1px solid #8b5cf655;border-radius:10px;padding:8px;margin:-4px 0 10px;background:#8b5cf610}
-#gpSugBox .gpSugList{display:flex;flex-direction:column;gap:3px;max-height:240px;overflow:auto;margin:4px 0}
+#gpSugBox .gpSugList{display:flex;flex-direction:column;gap:3px;margin:4px 0}
 #gpSugBox label{display:flex;gap:8px;align-items:center;margin:0;font-size:12.5px;padding:3px 4px;border-radius:6px;color:var(--txt)}
 #gpSugBox label:hover{background:#ffffff0a}#gpSugBox input{width:auto;margin:0}
 #gpNav{display:flex;gap:6px;margin-right:auto}
@@ -49,7 +49,8 @@ const css = `
 #gpPro .chips{display:flex;flex-wrap:wrap;gap:5px}
 #gpPro .chips button{font-size:11.5px;padding:4px 10px;border-radius:20px;background:#ffffff08;border:1px solid #ffffff18;color:var(--txt)}
 #gpPro .chips button.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:700}
-#gpPro .chips.idea button{text-align:left;border-radius:10px}
+#gpPro .chips.idea{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px}#gpPro .chips.idea:empty{display:none}
+#gpPro .chips.idea button{text-align:left;border-radius:10px;white-space:normal;overflow-wrap:anywhere;height:auto;min-height:44px;padding:10px 12px;font-size:14px;line-height:1.45}
 #gpProNote{font-size:11.5px;color:var(--muted);margin:6px 0 0}
 `;
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -111,12 +112,12 @@ const IDEAS = [
   'Reto del picante: tacos con salsa roja y chiles, llamas y mucha energía',
   'Menú del día: platillo del día bonito y claro, con espacio limpio para precios'
 ];
-const IDEA_NAME = x => { const t = x.split(':')[0]; return t.length > 34 ? t.slice(0, 32).replace(/[ ,]+\S*$/, '') + '…' : t; };
+const IDEA_NAME = x => x.split(':')[0];
 const proSel = {};
 const proBox = document.createElement('details'); proBox.id = 'gpPro'; proBox.open = false;
 proBox.innerHTML = `<summary>💡 Ideas y detalles</summary>
-<h5>💡 Ideas (un clic las pone en "¿Qué diseño quieres?")</h5>
-<div class="chips idea" id="gpIdeas">${IDEAS.map((x, i) => `<button type="button" data-idea="${i}">${escH(IDEA_NAME(x))}</button>`).join('')}</div>
+<h5>Toca una idea y se pone en "¿Qué diseño quieres?"</h5>
+<div class="chips idea" id="gpIdeas">${IDEAS.map((x, i) => `<button type="button" data-idea="${i}">${escH(x)}</button>`).join('')}</div>
 <div class="chips idea" id="gpIdeasAI" style="margin-top:5px"></div>
 <div style="margin-top:6px"><button type="button" id="gpIdeasMore" class="ai">✨ Más ideas con IA para este cliente</button></div>
 ${PRO.map(g => `<h5>${g.t}</h5><div class="chips" data-pg="${g.k}">${g.o.map((o, i) => `<button type="button" data-pi="${i}">${escH(o[0])}</button>`).join('')}</div>`).join('')}
@@ -219,7 +220,7 @@ proBox.querySelector('#gpIdeasMore').onclick = async function () {
     const out = await aiText(sys, user);
     const list = String(out).split('\n').map(x => x.replace(/^\s*(?:[-•*]+|\d{1,2}[.)])\s+/, '').replace(/^["“”']|["“”']$/g, '').trim()).filter(x => x && x.length < 220).slice(0, 8);
     if (!list.length) throw new Error('La IA no regresó ideas. Intenta otra vez.');
-    $('#gpIdeasAI').innerHTML = list.map(x => `<button type="button" data-aiidea="${escH(x)}">${escH(x.length > 60 ? x.slice(0, 58) + '…' : x)}</button>`).join('');
+    $('#gpIdeasAI').innerHTML = list.map(x => `<button type="button" data-aiidea="${escH(x)}">${escH(x)}</button>`).join('');
   } catch (e) { if (typeof alertErr === 'function') alertErr(e); else T(String(e.message || e)); }
   finally { b.disabled = false; b.textContent = old; }
 };

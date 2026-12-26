@@ -7,7 +7,7 @@
  const KINDS={diseno:{store:'designs'},plantilla:{store:'tpl'},cliente:{kv:'brands'},estilo:{kv:'genStyles'},receta:{kv:'recipes'},pedido:{kv:'genOrders'},platillo:{kv:'platBank'},dato:{}};
  const NAMES={diseno:['diseño','diseños'],plantilla:['plantilla','plantillas'],cliente:['cliente','clientes'],estilo:['estilo','estilos'],receta:['receta','recetas'],pedido:['pedido','pedidos'],platillo:['foto de platillo','fotos de platillos'],dato:['ajuste','ajustes']};
  const LISTS=Object.fromEntries(Object.entries(KINDS).filter(([,k])=>k.kv).map(([n,k])=>[k.kv,n]));
- const single=k=>/^(newsLogo_|cpVoice_)/.test(k)||k==='watermark'||k==='tplFavorites';
+ const single=k=>/^(newsLogo_|cpVoice_|ideasDia_)/.test(k)||k==='watermark'||k==='tplFavorites';
  const pathOf=(kind,id)=>'datos/'+kind+'/'+enc(id)+'.json',parse=p=>{const [,kind,f]=p.split('/');return [kind,decodeURIComponent(f.slice(0,-5))]};
  const cfg=()=>{try{return JSON.parse(localStorage.getItem(CFG)||'null')}catch(e){return null}},setCfg=c=>c?localStorage.setItem(CFG,JSON.stringify(c)):localStorage.removeItem(CFG);
  const here=()=>/iPhone/.test(navigator.userAgent)?'iPhone':/iPad/.test(navigator.userAgent)?'iPad':/Android/.test(navigator.userAgent)?'Android':'PC';
