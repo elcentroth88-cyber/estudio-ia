@@ -103,7 +103,7 @@
  const writes=()=>!plan&&!manual.has('pdTitle')&&!get('pdTitle').value.trim();
  // "Dejar el espacio libre" sirve con o sin cliente; las demás opciones necesitan datos guardados.
  const dataKey=has=>has?'pdDataCli':'pdDataSin';let dataHas=null;
- function dataOpts(has){if(has===dataHas)return;dataHas=has;const l=[['space','Dejar el espacio libre · los pongo yo'],...(has?[['app','Los pone la app · exactos y corregibles'],['ai','Los dibuja la IA · pueden salir con errores']]:[]),['none',has?'No ponerlos':'Sin espacio para datos']];
+ function dataOpts(has){if(has===dataHas)return;dataHas=has;const l=[['space','Dejar el espacio libre · los pongo yo'],...(has?[['app','Los pone la app · exactos y corregibles'],['ai','Los dibuja la IA con la letra elegida · revísalos']]:[]),['none',has?'No ponerlos':'Sin espacio para datos']];
   get('pdData').replaceChildren(...l.map(([v,t])=>new Option(t,v)));const v=store.get(dataKey(has),has?'app':'none');get('pdData').value=l.some(x=>x[0]===v)?v:has?'app':'none'}
  // Lugar y acomodo con los datos reales del cliente; se vuelve a dibujar solo si algo cambió.
  const SIZE={vert:[1080,1350],sq:[1080,1080],story:[1080,1920]};let lookKey='';
@@ -134,6 +134,7 @@
   if(plan||ideas)notes.splice(0);
   else if(writes())notes.push('La IA escribirá los textos según tu pedido. Para poner los tuyos, llena el título.');
   else if(!title&&!phrases.length)notes.push('Sin título: la imagen saldrá sin mensaje.');
+  if(get('pdData').value==='ai')notes.push('La IA dibujará dirección, teléfonos y horario con la letra que elijas. Puede cambiar un número: revísalos antes de publicar.');
   const said=plain(get('pdText').value);
   if(/\bfotos?\b|\bimagenes\b/.test(said)&&!photos.length&&!backs.length)notes.push('Mencionaste fotos: agrégalas con los botones de arriba.');
   else if(/\b(fotos?|imagen(es)?) de fondo\b/.test(said)&&!backs.length)notes.push('Si estas fotos son para el fondo, súbelas en “Fotos de fondo”.');
@@ -319,6 +320,8 @@
   const saved=[...dlg.querySelectorAll('input,select,textarea')].filter(e=>!box.contains(e)).map(e=>e.type==='file'?[e,[...e.files]]:/checkbox|radio/.test(e.type)?[e,e.checked]:[e,e.value]);
   const hooks=['genProStyle','genProPalette','genProSaveClientPrefs'].map(k=>[k,window[k]]);
   const lines=genClientLines,letter=store.get('genDTipo','auto'),pairs=[genPhrFiles,genPhrMap];
+  /* el logo se pasa al lado contrario de los datos */
+  const logoLejos=pos=>{const lp=get('genLogoPos'),[a,z]=lp.value;lp.value=(pos==='arriba'?'b':pos==='abajo'?'t':a)+(pos==='izquierda'?'r':pos==='derecha'?'l':z)};
   running=true;paint();
   try{
    window.genProStyle=()=>'';window.genProPalette=()=>'';window.genProSaveClientPrefs=()=>{};
@@ -339,19 +342,19 @@
    if(dataMode!=='ai'){/* la IA solo dibuja el título; sin logo, también el nombre del negocio */
     genClientLines=[];get('genTexts').value=!b||b.logo?'':b.name||'';
     get(heads.length||b&&!b.logo?'gm2':'gm1').checked=true;
-    if(dataMode==='app'||dataMode==='space'){const {tipo,pos:want}=mrAcomodos.cfg(),pos=mrAcomodos.lugar(want,...(SIZE[size]||[W,H])),lp=get('genLogoPos');window.mrDatos=dataMode==='app'?mrAcomodos.de(b,tipo,want):mrEspacio.libre(get('pdRoom').value,want);
-     /* el logo se pasa al lado contrario de los datos */
-     const [a,z]=lp.value;lp.value=(pos==='arriba'?'b':pos==='abajo'?'t':a)+(pos==='izquierda'?'r':pos==='derecha'?'l':z)}
+    if(dataMode==='app'||dataMode==='space'){const {tipo,pos:want}=mrAcomodos.cfg(),pos=mrAcomodos.lugar(want,...(SIZE[size]||[W,H]));window.mrDatos=dataMode==='app'?mrAcomodos.de(b,tipo,want):mrEspacio.libre(get('pdRoom').value,want);
+     logoLejos(pos)}
     else if(noData)window.mrSinDatos=true;else window.mrDatos={room:async()=>.04,bake:async u=>u,add:async()=>{}};
    }
-   if(dataMode==='ai'&&mrAcomodos.datos(b)){const c=mrAcomodos.cfg(),p=mrAcomodos.lugar(c.pos,...(SIZE[size]||[W,H]));get('genPrompt').value+=mrAcomodos.dice(c.tipo,p)}
+   if(dataMode==='ai'&&mrAcomodos.datos(b)){const c=mrAcomodos.cfg(),p=mrAcomodos.lugar(c.pos,...(SIZE[size]||[W,H]));get('genPrompt').value+=mrAcomodos.dice(c.tipo,p);logoLejos(p);const D=mrAcomodos.datos(b),hs=h=>h.map(q=>q.join(' ').trim());window.mrRevisa=[...D.list.flatMap(x=>[...x.tel,x.addr.join(', '),...hs(x.hours)]),...hs(D.hours),D.social].filter(Boolean).join(' · ').replace(/\.$/,'')}
    window.mrLetra=mrLetras.pide(store.get('pdLetra',''),dataMode==='ai');
    genPhrFiles=[];genPhrMap=[];window.mrPhotoEach=each;
    if(written?.length)window.mrTextos=written.map(x=>x.slice(1));
    if(mine)window.mrIdeas=mine.map((x,i)=>({...x,files:files[i]}));
    await get('genGo').onclick.call(get('genGo'));
+   if(window.mrRevisa&&!dlg.open&&!get('dlgPick').open)toast('⚠️ La IA dibujó tus datos. Compáralos antes de publicar: '+window.mrRevisa,12000);
   }catch(e){alertErr(e)}finally{
-   window.mrPhotoEach=false;window.mrDatos=null;window.mrLetra=null;window.mrIdeas=null;window.mrTextos=null;window.mrSinDatos=false;
+   window.mrPhotoEach=false;window.mrDatos=null;window.mrLetra=null;window.mrRevisa='';window.mrIdeas=null;window.mrTextos=null;window.mrSinDatos=false;
    for(const [k,v] of hooks)window[k]=v;
    for(const [e,v] of saved){if(e.type==='file')setFiles(e,v);else if(/checkbox|radio/.test(e.type))e.checked=v;else e.value=v}
    store.set('genDTipo',letter);genClientLines=lines;[genPhrFiles,genPhrMap]=pairs;genLogoOwn=false;
