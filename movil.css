@@ -439,12 +439,14 @@ body:not(.mob) .txHoja.txHoja .txSeg button{padding:0 2px;gap:4px;font-size:15px
 .acPos button{display:flex;flex-direction:column;align-items:center;gap:5px;height:auto;min-height:60px;padding:8px 2px;font-size:12px;border:2px solid transparent}
 .acPos i{display:block;width:20px;height:25px;border:1.5px solid currentColor;border-radius:3px;background:linear-gradient(currentColor,currentColor) no-repeat}
 .acPos .ac-abajo{background-size:100% 34%;background-position:bottom}.acPos .ac-arriba{background-size:100% 34%;background-position:top}.acPos .ac-izquierda{background-size:40% 100%;background-position:left}.acPos .ac-derecha{background-size:40% 100%;background-position:right}
-.acTipos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.acTipos button{display:flex;flex-direction:column;align-items:stretch;gap:5px;height:auto;min-height:44px;padding:4px 4px 7px;border:2px solid transparent;border-radius:10px;font-size:12px;white-space:normal}
+.acTipos{min-width:0}.acFiltro{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;-webkit-overflow-scrolling:touch}.acFiltro button{flex:none;min-height:40px;padding:0 13px;border-radius:20px;font-size:13px;border:2px solid transparent}
+.acLista{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:142px;gap:8px;overflow-x:auto;padding:2px 2px 10px;-webkit-overflow-scrolling:touch}
+.acAlto .acLista{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}.acLista button[hidden]{display:none}
+.acLista button{display:flex;flex-direction:column;align-items:stretch;gap:5px;height:auto;min-height:44px;padding:4px 4px 7px;border:2px solid transparent;border-radius:10px;font-size:12px;white-space:normal}
 .acTipos img{width:100%;display:block;border-radius:6px;min-height:90px;background:#ffffff0d}.acTipos small{font-size:12px;text-align:center}
 :is(.acPos,.acTipos) button[aria-pressed=true],:is(.acPos,.acTipos) button[aria-pressed=true]:hover{border-color:#ffd343!important;color:#ffd343;background:#ffd34314}
 #dlgAcomodo{width:min(720px,96vw)}#dlgAcomodo select{font-size:16px;min-height:44px}#dlgAcomodo .df button{min-height:44px}
-@media(min-width:801px){.acTipos{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:801px){.acAlto .acLista{grid-template-columns:repeat(4,minmax(0,1fr))}}
 #pdLetras{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:138px;gap:8px;overflow-x:auto;padding:2px 2px 10px;-webkit-overflow-scrolling:touch}
 #pdLetras button{display:flex;flex-direction:column;gap:5px;height:auto;padding:4px 4px 7px;border:2px solid transparent;border-radius:10px;white-space:normal}
 #pdLetras :is(img,span){width:100%;aspect-ratio:30/19;border-radius:6px;display:grid;place-items:center;font-size:26px;background:#ffffff0d}#pdLetras small{font-size:12px;text-align:center}

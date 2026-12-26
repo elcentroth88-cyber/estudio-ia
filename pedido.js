@@ -67,7 +67,7 @@
    <label class="pdWide" id="pdDataBox">Teléfonos, direcciones y horario<select id="pdData"></select></label>
    <label class="pdWide" id="pdRoomBox" hidden>Tamaño del espacio libre<select id="pdRoom"><option value="s">Chico · 1 o 2 renglones</option><option value="m">Mediano · una sucursal con horario</option><option value="l">Grande · varias sucursales</option></select></label>
    <div class="pdWide" id="pdPosBox" hidden><div class="acHead">¿Dónde van los datos?</div><div id="pdPos" class="acPos" role="group" aria-label="Dónde van los datos"></div></div>
-   <div class="pdWide" id="pdLookBox" hidden><div class="acHead">Acomodo de los datos</div><div id="pdLook" class="acTipos" role="group" aria-label="Acomodo de los datos"></div></div>
+   <div class="pdWide" id="pdLookBox" hidden><div class="acHead">Estilo de los datos</div><div id="pdLook" class="acTipos" aria-label="Estilo de los datos"></div></div>
    <label class="pdWide">Tamaño<select id="pdSize"><option value="cur">El de mi diseño actual</option><option value="vert">Post vertical</option><option value="sq">Post cuadrado</option><option value="story">Historia o reel</option></select></label>
   </div>
   <h4 class="pdHead" id="pdStyHead">¿Qué estilo imitar?</h4>
