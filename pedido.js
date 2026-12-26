@@ -314,13 +314,14 @@
  }).observe(dlg,{attributes:true,attributeFilter:['open']});
 
  // Ideas diarias: entran como ideas ya revisables; todavía no se crea ninguna imagen.
- window.mrPlanear=async({client,ideas})=>{
+ window.mrPlanear=async({client,ideas,conFotos})=>{
   if(running){toast('Espera a que termine el pedido anterior.');return false}if(needKey())return false;
-  store.set('genClient',client);photos.length=backs.length=0;thumbs();await get('aDesign').onclick();await new Promise(r=>setTimeout(r));if(!dlg.open)return false;
+  store.set('genClient',client);get('genClient').value=client;if(!conFotos)photos.length=backs.length=0;thumbs();await get('aDesign').onclick();await new Promise(r=>setTimeout(r));if(!dlg.open)return false;
   pdTab(0);fillClients(client);manual=new Set(['pdClient']);const b=brandById(client),one=ideas.length===1&&ideas[0];
   get('pdText').value=one?'Hazme 1 diseño: '+[one.title,one.sub,one.scene].filter(Boolean).map(s=>s.replace(/[.\s]+$/,'')).join('. ')+'.':'Hazme '+ideas.length+' diseños'+(b?' para '+b.name:'');
   await bankLoad();const all=dishes(),turn=store.get('driveTurn',0)||0;
-  plan=ideas.map((x,i)=>{let dish=x.pid&&all.find(g=>g.list.some(p=>p.id===x.pid)),at=dish?dish.list.findIndex(p=>p.id===x.pid):-1;if(!dish&&(dish=x.dish&&all.find(g=>g.name===x.dish)))at=(turn+i)%dish.list.length;return {title:x.title,sub:x.sub||'',scene:x.scene||'',form:'scene',pics:dish?[{dish,at}]:[]}});
+  /* el chat de ideas conserva las fotos ya subidas: van una por diseño */const subidas=conFotos&&photos.length&&all[0];
+  plan=ideas.map((x,i)=>{if(subidas)return {title:x.title,sub:x.sub||'',scene:x.scene||'',form:'scene',pics:[{dish:subidas,at:i%subidas.list.length}]};let dish=x.pid&&all.find(g=>g.list.some(p=>p.id===x.pid)),at=dish?dish.list.findIndex(p=>p.id===x.pid):-1;if(!dish&&(dish=x.dish&&all.find(g=>g.name===x.dish)))at=(turn+i)%dish.list.length;return {title:x.title,sub:x.sub||'',scene:x.scene||'',form:'scene',pics:dish?[{dish,at}]:[]}});
   sync();planPaint();get('pdPlan').scrollIntoView({block:'start'});return true;
  };
  // Usa el generador completo con valores propios y devuelve después los ajustes avanzados como estaban.

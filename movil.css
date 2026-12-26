@@ -496,3 +496,18 @@ body.mob #dlgWeek[open]{left:0;right:0;margin:0}
 
 #gnDatos,#gnLetraBox{margin:14px 0 6px;min-width:0}#gnDatos [hidden],#gnUseBox[hidden]{display:none!important}#gnDatos p:empty,#gnLetraBox p:empty{display:none}#gnDatos p,#gnLetraBox p{font-size:12px;margin:8px 0 0}
 #dlgGen .gnDrive{color:var(--txt);display:block;min-height:44px;margin:8px 0 0;padding:0 16px}#frCards .side{max-width:72px}#frCards .side .no{white-space:nowrap}
+
+/* Mini chat de ideas */
+#dlgGen .ciOpen{display:block;width:100%;min-height:48px;margin:10px 0 0;border:1px solid #ffd34366;color:#ffd343;font-weight:600;white-space:normal}
+#dlgChatIdeas{width:min(680px,96vw)}#dlgChatIdeas[open]{display:flex;flex-direction:column;height:min(760px,88dvh);max-height:88dvh;overflow:hidden}#dlgChatIdeas>:is(.dh,#ciFoot){flex:none}#dlgChatIdeas>.db{flex:1;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain}
+#dlgChatIdeas [hidden]{display:none!important}#dlgChatIdeas button{white-space:normal;height:auto;min-height:44px;line-height:1.35}
+#ciList{display:flex;flex-direction:column;gap:16px;font-size:16px;line-height:1.45;overflow-wrap:anywhere}#ciList p{margin:0}
+.ciMe{align-self:flex-end;max-width:85%;padding:10px 16px;border-radius:20px;background:#1d4a86;color:#fff;white-space:pre-wrap;scroll-margin-top:8px}
+.ciAi{color:var(--txt)}.ciAi ol{list-style:none;counter-reset:ci;margin:6px 0;padding:0;display:grid;gap:4px}.ciAi li{counter-increment:ci}
+#dlgChatIdeas .ciAi li button{display:flex;align-items:flex-start;gap:8px;width:100%;padding:8px 10px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--txt);font-size:16px;font-weight:600;text-align:left}
+.ciAi li button::before{content:counter(ci) '.';flex:0 0 26px;text-align:right}#dlgChatIdeas .ciAi li button[aria-pressed=true]{border-color:#ffd343;background:#ffd3431f}.ciAi li button[aria-pressed=true]::before{content:'✓';color:#ffd343}
+.ciAi .ciE{flex:none}.ciAi .ciEnd{font-weight:600;padding:0 10px}.ciAi .ciAll{margin-top:10px;font-size:14px}
+.ciHi,.ciWait{color:#c2c6cf}.ciBad{color:#ffb4a8}
+#ciFoot{padding:10px 14px 14px;border-top:1px solid var(--line)}#ciSel{display:flex;gap:8px;margin-bottom:10px}#ciSel button{flex:1;font-size:15px}#ciSel .pri{flex:2}
+#ciTips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}#ciTips:not(:empty){margin-bottom:10px}#dlgChatIdeas #ciTips button{flex:none;white-space:nowrap;font-size:14px;color:#c2c6cf}#ciTips.ciFirst{flex-direction:column}#dlgChatIdeas #ciTips.ciFirst button{white-space:normal;text-align:left}
+#ciForm{display:flex;gap:8px;align-items:flex-end;margin:0}#dlgChatIdeas #ciIn{flex:1;min-width:0;margin:0;padding:11px 14px;min-height:46px;max-height:140px;font-size:16px;line-height:1.4;box-sizing:border-box;resize:none;border-radius:14px}#ciSend{flex:0 0 48px;min-height:46px;font-size:18px}
