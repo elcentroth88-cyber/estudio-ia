@@ -12,12 +12,15 @@ const ponClave = v => { try { v ? localStorage.setItem('pexelsKey', v) : localSt
 const crea = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; if (t === 'button') e.type = 'button'; return e; };
 const guardadas = new Map(); /* búsquedas de esta sesión, para no pedir dos veces lo mismo */
 
-async function pide(url, op, quien) {
+const espera = s => new Promise(r => setTimeout(r, s * 1000));
+async function pide(url, op, quien, otra = 2) {
   let r; try { r = await fetch(url, { ...op, signal: AbortSignal.timeout(20000) }); }
   catch (e) { throw Error(navigator.onLine === false ? 'Sin internet no se pueden buscar fotos.' : quien + ' no respondió. Intenta otra vez.'); }
   if (r.ok) return r;
+  /* Wikimedia pide pausas de pocos segundos cuando hay mucha gente: se respeta y se intenta de nuevo */
+  if (r.status === 429 && otra) { const s = +r.headers.get('retry-after') || 5; if (s <= 20) { if (dlg.open) msg(quien + ' pidió una pausa. Sigo en ' + (s + 1) + ' segundos…'); await espera(s + 1); return pide(url, op, quien, otra - 1); } }
   if (r.status === 401 || r.status === 403) throw Error('Pexels no aceptó la clave. Cópiala otra vez completa.');
-  if (r.status === 429) throw Error(quien + ' pidió una pausa por muchas búsquedas. Intenta en un rato.');
+  if (r.status === 429) { const s = +r.headers.get('retry-after'); throw Error(quien + ' pidió una pausa por muchas búsquedas. Intenta otra vez en ' + (s > 0 && s < 100 ? s + ' segundos.' : 'un rato.')); }
   throw Error(quien + ' no pudo responder (' + r.status + ').');
 }
 const limpia = h => { const d = new DOMParser().parseFromString(String(h || ''), 'text/html'); return d.body.textContent.replace(/\s+/g, ' ').trim().slice(0, 60); };
@@ -34,15 +37,17 @@ const FUENTES = {
     n: 'Wikimedia Commons',
     async busca(q, pag, forma) {
       const p = new URLSearchParams({ action: 'query', format: 'json', formatversion: 2, origin: '*', generator: 'search', gsrnamespace: 6, gsrlimit: 40, gsroffset: (pag - 1) * 40, gsrsearch: q.replace(/[:"]/g, ' ') + ' filetype:bitmap haslicense:unrestricted fileres:>900', prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: 330, iiextmetadatafilter: 'License|LicenseShortName|Artist|Restrictions' });
-      const j = await (await pide('https://commons.wikimedia.org/w/api.php?' + p, {}, 'Wikimedia')).json();
+      const lee = async () => (await pide('https://commons.wikimedia.org/w/api.php?' + p, {}, 'Wikimedia')).json();
+      let j = await lee(); for (const t of [4, 8]) { if (!j.error) break; msg('Wikimedia está ocupado. Sigo intentando…'); await espera(t); j = await lee(); }
+      if (j.error) throw Error('Wikimedia está ocupado. Intenta otra vez en un minuto.');
       const l = ((j.query && j.query.pages) || []).sort((a, b) => a.index - b.index).map(g => {
         const i = g.imageinfo && g.imageinfo[0], m = (i && i.extmetadata) || {}, v = k => (m[k] && m[k].value) || '';
         /* se vuelve a revisar el permiso: solo libres del todo y sin restricciones de marca o de persona */
         if (!i || !/^image\/(jpeg|png|webp)$/.test(i.mime) || !/^(pd|cc0|cc-zero|public domain)/i.test(v('License') || v('LicenseShortName')) || v('Restrictions')) return null;
         const r = i.width / i.height; if (forma === 'landscape' && r < 1.15 || forma === 'portrait' && r > .87 || forma === 'square' && (r < .87 || r > 1.15)) return null;
         /* Wikimedia solo entrega medidas fijas */
-        const ancho = r < .8 ? 1280 : 1920, mini = i.thumburl || i.url;
-        const grande = i.width > ancho && /\/\d+px-/.test(mini) ? mini.replace(/\/\d+px-/, '/' + ancho + 'px-') : i.url;
+        const ancho = [1920, 1280, 960].find(w => w < i.width && (w < 1920 || r >= .8)), mini = i.thumburl || i.url;
+        const grande = ancho && /\/\d+px-/.test(mini) ? mini.replace(/\/\d+px-/, '/' + ancho + 'px-') : i.url;
         return { id: 'wc' + g.pageid, w: i.width, h: i.height, mini, urls: [...new Set([grande, i.url])], autor: limpia(v('Artist')), pag: i.descriptionurl, alt: g.title.replace(/^[^:]+:|\.\w+$/g, '') };
       }).filter(Boolean);
       return { mas: !!(j.continue && j.continue.gsroffset), l };
@@ -58,7 +63,7 @@ async function baja(f) { /* se guarda dentro del diseño: no depende del sitio d
 const dlg = crea('dialog', 'exDlg'); dlg.id = 'dlgStock';
 dlg.innerHTML = `<div class="dh"><h2>Fotos gratis</h2><button type="button" data-close aria-label="Cerrar">✕</button></div>
 <div class="db"><form id="fgForm" role="search"><input id="fgQ" type="search" enterkeyhint="search" maxlength="100" placeholder="Ej. tacos, flores, oficina" aria-label="¿Qué foto buscas?"><button class="pri">Buscar</button></form>
-<div class="fgOp"><select id="fgSitio" aria-label="Dónde buscar"><option value="pexels">Pexels</option><option value="commons">Wikimedia Commons</option></select><select id="fgForma" aria-label="Forma de la foto"><option value="">Cualquier forma</option><option value="portrait">Vertical</option><option value="landscape">Horizontal</option><option value="square">Cuadrada</option></select></div>
+<div class="fgOp"><select id="fgSitio" aria-label="Dónde buscar"><option value="pexels">Pexels</option><option value="commons">Wikimedia</option></select><select id="fgForma" aria-label="Forma de la foto"><option value="">Cualquier forma</option><option value="portrait">Vertical</option><option value="landscape">Horizontal</option><option value="square">Cuadrada</option></select></div>
 <div id="fgClave" hidden><b>Conecta Pexels una sola vez</b><ol><li>Abre <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">pexels.com/api</a> y crea tu cuenta gratis.</li><li>Pide tu clave, cópiala y pégala aquí.</li></ol><input id="fgK" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Clave de Pexels" aria-label="Clave de Pexels"><div class="fgOp"><button type="button" id="fgSin">Buscar sin clave</button><button type="button" class="pri" id="fgPon">Conectar</button></div></div>
 <div id="fgIdeas"></div><label class="exChk" id="fgCambia" hidden><input type="checkbox" checked><span></span></label>
 <p class="exMsg" role="status"></p><div id="fgLista"></div><button type="button" id="fgMas" hidden>Ver más fotos</button>
@@ -87,7 +92,7 @@ async function busca(mas) {
   const yo = ++turno; if (mas) pag++; else { pag = 1; columnas(); dlg.querySelector('.db').scrollTop = 0; } caja.blur(); ultima = q; get('fgMas').hidden = true; get('fgIdeas').hidden = true; msg('Buscando fotos…');
   const k = [s, q.toLowerCase(), forma.value, pag].join('|');
   try {
-    let r = guardadas.get(k), vueltas = 0; if (!r) { r = await FUENTES[s].busca(q, pag, forma.value); guardadas.set(k, r); }
+    let r = guardadas.get(k), vueltas = 0; if (!r) { r = await FUENTES[s].busca(q, pag, forma.value); if (r.l.length) guardadas.set(k, r); }
     /* si el filtro dejó la página vacía, se prueba con la siguiente */
     while (yo === turno && !r.l.length && r.mas && vueltas++ < 2) r = await FUENTES[s].busca(q, ++pag, forma.value);
     if (yo !== turno) return; pon(r.l); store.set('fgSitio', s);
