@@ -120,15 +120,15 @@ const direccion = (() => {
     if(fixed){
       bg=await readFileAsDataURL(job.originalBg);
     }else{
-    if(send.length>16&&!useGemini())throw Error('Usa hasta 16 imágenes por solicitud OpenAI.');
-    const engine=useGemini()?{model:settings.gemModel||'gemini-nano-banana-3',size:gemAspect(w,h)+' / '+gemSize(quality)}:{model,size};
+    if(useMuse()?send.length>MUSE_MAX:send.length>16&&!useGemini())throw Error(useMuse()?'Muse acepta hasta '+MUSE_MAX+' imágenes por diseño y este lleva '+send.length+'. Quita algunas o usa OpenAI o Google.':'Usa hasta 16 imágenes por solicitud OpenAI.');
+    const engine=useMuse()?{model:'Muse Image 2',size:museSize(w,h,quality)}:useGemini()?{model:settings.gemModel||'gemini-nano-banana-3',size:gemAspect(w,h)+' / '+gemSize(quality)}:{model,size};
     if(o.each&&!await campana.authorize({session:job.session,...engine,number:job.number,quality,prompt,send}))throw Error('Propuesta cancelada antes de generar.');
     await job.session?.ready();
     if(useGemini()){
       bg=await geminiImage({prompt,images:send.map(x=>x.img),w,h,quality});
       histAdd(bg,{label:args.histLabel,prompt});
     }else{
-      bg=send.length?await aiEdit({...args,images:send.map(x=>x.img),mask:null}):await aiGenerate(args);
+      bg=send.length?await aiEdit({...args,images:send.map(x=>x.img),mask:null,fresh:true,sized:[w,h]}):await aiGenerate(args);
     }
     }
     const finish=!theme&&o.finish==='Automático'&&typeof plan.acabado==='string'?plan.acabado:o.finish;
@@ -235,7 +235,7 @@ const direccion = (() => {
     last={anchor:list[0],brief:data.brief,sources:data.sources};
     canvas.discardActiveObject();canvas.requestRenderAll();pushHistory();
   }
-  const supportsMax=()=>!useGemini()&&detailedImage(settings.model);
+  const supportsMax=()=>!altImg()&&detailedImage(settings.model);
   window.refreshDelivery=()=>{
     const select=$('#daFinal'), enabled=supportsMax();
     select.options[0].disabled=!enabled;

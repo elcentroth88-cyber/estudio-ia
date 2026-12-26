@@ -223,7 +223,7 @@
  async function write(direct){
   if(running)return;
   if(!navigator.onLine)return status('Conéctate para generar. Puedes editar y copiar los textos guardados.');
-  const google=useGemini();if(!settings.key&&!google)return status('Configura tu clave de OpenAI o de Google en Ajustes de IA.');
+  const google=textGoogle();if(!settings.key&&!google)return status('Configura tu clave de OpenAI o de Google en Ajustes de IA.');
   const data=read();
   if(!direct&&(data.texts.some(Boolean)||!src)&&!confirm((data.texts.some(Boolean)?'Se sustituirán las tres propuestas del panel. ':'')+'¿Enviar la vista previa, los datos del cliente y tus indicaciones a '+(google?'Google':'OpenAI')+'? Se cobrará una solicitud pequeña.'))return;
   busyCopy(true);status('Redactando tres propuestas…');

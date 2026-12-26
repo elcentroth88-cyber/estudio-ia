@@ -4,7 +4,7 @@
  const get=id=>document.getElementById(id),MAX=60,DICT=window.SpeechRecognition||window.webkitSpeechRecognition;
  const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  let dictOk=!!DICT&&!ios,live=null;
- const hasKey=()=>!!settings.key||useGemini();
+ const hasKey=()=>!!settings.key||textGoogle();
  const N={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10},num=w=>N[w.toLowerCase()]||+w;
  /* "dos por uno" → 2x1 */
  const spoken=t=>String(t||'').replace(/\s+/g,' ').trim().replace(/(^|[^\wáéíóúñ])(\d{1,2}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s*(?:por|x|×)\s*(\d{1,2}|uno|una|un|dos|tres|cuatro|cinco)(?![\wáéíóúñ])/gi,(m,a,x,y)=>num(x)>num(y)?a+num(x)+'x'+num(y):m);
@@ -20,7 +20,7 @@
   finally{cancelAnimationFrame(loop);stream.getTracks().forEach(t=>t.stop());ctx?.close?.().catch?.(()=>{})}
   if(h.gone)return '';if(!chunks.length||(measured&&peak<.012))throw Error('No se escuchó nada. Acércate al micrófono e intenta otra vez.');
   h.working();const kind=(rec.mimeType||type||'audio/mp4').split(';')[0],names=(typeof brands!=='undefined'?brands:[]).map(b=>b.name).filter(Boolean).slice(0,12);
-  if(useGemini()){/* Google recibe WAV: es el formato de audio que siempre acepta */
+  if(textGoogle()){/* Google recibe WAV: es el formato de audio que siempre acepta */
    const C=new (window.AudioContext||window.webkitAudioContext)();let au;try{au=await C.decodeAudioData(await new Blob(chunks,{type:kind}).arrayBuffer())}finally{C.close?.()}
    const R=16000,off=new OfflineAudioContext(1,Math.max(1,Math.ceil(au.duration*R)),R),src=off.createBufferSource();src.buffer=au;src.connect(off.destination);src.start();const pcm=(await off.startRendering()).getChannelData(0),v=new DataView(new ArrayBuffer(44+pcm.length*2)),str=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
    str(0,'RIFF');v.setUint32(4,36+pcm.length*2,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,pcm.length*2,true);pcm.forEach((s,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,s))*32767,true));
@@ -60,7 +60,7 @@
    see();txt.textContent='Preparando…';let out='';
    try{const said=await(free?dictate(h):record(h));if(h.gone)return void(field.value=before,idle());
     if(!said.trim())throw Error('No se entendió. Intenta otra vez.');write(join(said));out='Revisa el texto y los datos de abajo antes de crear.'}
-   catch(e){field.value=before;if(h.gone)return idle();const bad=e.error;if(free&&['network','service-not-allowed','language-not-supported'].includes(bad)){dictOk=false;out=canRec&&hasKey()?'El dictado gratis no está disponible aquí. Toca 🎤 otra vez para usar tu saldo de '+(useGemini()?'Google':'OpenAI')+' (menos de 1 centavo).':'El dictado no está disponible en este navegador. Prueba con Chrome.'}
+   catch(e){field.value=before;if(h.gone)return idle();const bad=e.error;if(free&&['network','service-not-allowed','language-not-supported'].includes(bad)){dictOk=false;out=canRec&&hasKey()?'El dictado gratis no está disponible aquí. Toca 🎤 otra vez para usar tu saldo de '+(textGoogle()?'Google':'OpenAI')+' (menos de 1 centavo).':'El dictado no está disponible en este navegador. Prueba con Chrome.'}
     else out=micMsg(e)||(e.status?aiErrorMsg(e):bad==='no-speech'?'No se escuchó nada. Intenta otra vez.':e.message||'No se pudo escuchar. Intenta otra vez.')}
    finally{clearInterval(clock);if(live===h)live=null;idle(out);see()}
   };

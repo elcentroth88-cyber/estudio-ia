@@ -146,7 +146,7 @@
   if(ideas&&!plan){notes.splice(0);notes.push('La IA propondrá '+n+' idea'+(n>1?'s':'')+' con título y foto'+(bankMine().length?' de tus platillos':'')+'. Las revisas antes de crear.');if(!bankMine().length&&!usePhotos().length)notes.push('Este cliente no tiene fotos en Drive ni guardadas: saldrían sin foto real.')}
   get('pdInfo').textContent=said.trim()?notes.join(' '):'';
   const q=window.daQuality?.()||'medium',price=IMG_PRICE[q];
-  const nn=plan?plan.length:n;get('pdGo').textContent=ideas&&!plan?'💡 Proponer '+n+' idea'+(n>1?'s':'')+' · cobro mínimo':'✨ Crear '+nn+' diseño'+(nn>1?'s':'')+' con '+(useGemini()?'Google':'OpenAI')+(price?' · $'+((nn+(ideas&&!plan?0:wash))*price).toFixed(2):'')+' + análisis';
+  const nn=plan?plan.length:n;get('pdGo').textContent=ideas&&!plan?'💡 Proponer '+n+' idea'+(n>1?'s':'')+' · cobro mínimo':'✨ Crear '+nn+' diseño'+(nn>1?'s':'')+' con '+engineName()+(price?' · $'+((nn+(ideas&&!plan?0:wash))*price).toFixed(2):'')+' + análisis';
   get('pdGo').disabled=running||!get('pdText').value.trim();
  }
  // Mismos estilos de la galería: los del cliente, los guardados en este equipo y los generales.

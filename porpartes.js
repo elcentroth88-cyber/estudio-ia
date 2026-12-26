@@ -27,11 +27,11 @@
 
  let on=false,running=false;const parts=k=>canvas.getObjects().filter(o=>o.mrPart===k&&!o.temp);
  const photosOf=()=>canvas.getObjects().filter(o=>isImg(o)&&!o.temp&&!o.placeholder&&!['fondo','titulo','logo'].includes(o.mrPart)&&!/^(Diseño IA|Letras IA)/.test(o.name||''));
- const price=m=>useGemini()?IMG_PRICE[get('ppQ').value]:(PRICE[m]||PRICE['gpt-image-2'])[get('ppQ').value];
+ const price=m=>altImg()?IMG_PRICE[get('ppQ').value]:(PRICE[m]||PRICE['gpt-image-2'])[get('ppQ').value];
  const has=k=>k==='foto'?photosOf().length>0:parts(k).length>0;
  function paint(){
-  get('ppBgAi').textContent='✨ '+(parts('fondo').length?'Cambiar fondo':'Crear fondo')+' con '+(useGemini()?'Google':'OpenAI')+' · $'+price(settings.model).toFixed(2);
-  get('ppTitleAi').textContent='✨ '+(parts('titulo').length?'Cambiar título':'Crear título')+' con '+(useGemini()?'Google':'OpenAI')+' · $'+price(transpModel()).toFixed(2);
+  get('ppBgAi').textContent='✨ '+(parts('fondo').length?'Cambiar fondo':'Crear fondo')+' con '+engineName()+' · $'+price(settings.model).toFixed(2);
+  get('ppTitleAi').textContent='✨ '+(parts('titulo').length?'Cambiar título':'Crear título')+' con '+engineName()+' · $'+price(transpModel()).toFixed(2);
   get('ppBgAi').disabled=running||!get('ppScene').value.trim();get('ppTitleAi').disabled=get('ppTitleFree').disabled=running||!get('ppTitle').value.trim();
   for(const [k] of STEPS){const ok=has(k);pane.querySelector('#pp-'+k+' h3 i').textContent=ok?'✓ Listo':'';bar.querySelector('[data-k='+k+']').classList.toggle('ok',ok)}
   get('ppNow').textContent='Todo se agrega al diseño que tienes abierto ('+W+' × '+H+'). Puedes hacer los pasos en el orden que quieras y repetir solo uno. Precios aproximados.';
