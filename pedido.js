@@ -74,7 +74,7 @@
   <h4 class="pdHead" id="pdStyHead">¿Qué estilo imitar?</h4>
   <div id="pdStyles" role="group" aria-labelledby="pdStyHead"></div>
   <h4 class="pdHead" id="pdLetHead">Letra del título · la dibuja la IA</h4>
-  <div id="pdLetras" role="group" aria-labelledby="pdLetHead"></div>
+  <div id="pdLetras" class="mrLetras" role="group" aria-labelledby="pdLetHead"></div>
   <div id="pdPlan" hidden><h4 class="pdHead">Ideas de la IA</h4><p class="pdBankHead">Corrige los textos, cambia la foto o quita las que no te gusten. Todavía no se crea ninguna imagen.</p><div id="pdIdeaList"></div>
   <div class="pdPlanBtns"><button type="button" id="pdMore">🔄 Otras ideas</button><button type="button" id="pdNoPlan">Quitar ideas</button></div></div>
   <p id="pdInfo" role="status"></p>
@@ -90,7 +90,7 @@
  let photos=[],backs=[],style='',base='',manual=new Set(),running=false;
  function view(advanced){dlg.classList.toggle('mrQuick',!advanced);body.scrollTop=0;if(!advanced)paint()}
  get('pdAdvanced').onclick=()=>view(true);
- back.onclick=()=>view(false);
+ back.onclick=()=>{dataHas=null;lookKey='';get('pdRoom').value=store.get('pdRoom','m')||'m';view(false)};
 
  function phrasesOf(){
   const b=brandById(get('pdClient').value);
@@ -373,7 +373,7 @@
      logoLejos(pos)}
     else if(noData)window.mrSinDatos=true;else window.mrDatos={room:async()=>.04,bake:async u=>u,add:async()=>{}};
    }
-   if(dataMode==='ai'&&mrAcomodos.datos(b)){const c=mrAcomodos.cfg(),p=mrAcomodos.lugar(c.pos,...(SIZE[size]||[W,H]));get('genPrompt').value+=mrAcomodos.dice(c.tipo,p);logoLejos(p);const D=mrAcomodos.datos(b),hs=h=>h.map(q=>q.join(' ').trim());window.mrRevisa=[...D.list.flatMap(x=>[...x.tel,x.addr.join(', '),...hs(x.hours)]),...hs(D.hours),D.social].filter(Boolean).join(' · ').replace(/\.$/,'')}
+   if(dataMode==='ai'&&mrAcomodos.datos(b)){const c=mrAcomodos.cfg(),p=mrAcomodos.lugar(c.pos,...(SIZE[size]||[W,H]));get('genPrompt').value+=mrAcomodos.dice(c.tipo,p);logoLejos(p);window.mrRevisa=mrAcomodos.repaso(b)}
    window.mrLetra=mrLetras.pide(store.get('pdLetra',''),dataMode==='ai');
    genPhrFiles=[];genPhrMap=[];window.mrPhotoEach=each;
    if(written?.length)window.mrTextos=written.map(x=>x.slice(1));

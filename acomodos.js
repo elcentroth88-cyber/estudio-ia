@@ -161,14 +161,14 @@
   back.push(...EST.fondo(S,[zx,zy,zw,zh],pos,k,w,h));
   return {list:[...back,...m.list],room:r,pos};
  }
- const marca=(room,p)=>{const o=canvas.getObjects().slice().reverse().find(x=>x.name==='Ambiente IA');if(o)o.mrZona={pos:p,room}};
+ const marca=(room,p)=>{const o=canvas.getObjects().slice().reverse().find(x=>x.name==='Ambiente IA'||x.name==='Fondo original');if(o)o.mrZona={pos:p,room}};
  // Contrato del generador: la IA deja libre justo el tamaño que mide la plantilla elegida.
  const de=(b,tipo,pos)=>{const D=datos(b),mem=new Map(),need=async(w,h)=>{await listas(b,tipo);const k=w/h;if(!mem.has(k))mem.set(k,arma({D,b,tipo,pos,w,h}).room);return mem.get(k)};
   /* la vista previa puede medir unos pixeles distinto: la zona se toma por proporción */
   const near=async(w,h)=>{for(const [k,r] of mem)if(Math.abs(k-w/h)<.02)return r;return need(w,h)};
-  return {hold:true,pos:(w,h)=>lugar(pos,w,h),room:need,
-   bake:async url=>{const im=await loadImg(url),w=im.naturalWidth,h=im.naturalHeight,c=new fabric.StaticCanvas(null,{width:w,height:h,renderOnAddRemove:false,enableRetinaScaling:false});try{c.add(new fabric.Image(im,{left:0,top:0}),...arma({D,b,tipo,pos,w,h,room:await near(w,h)}).list);c.renderAll();return c.toDataURL({format:'png'})}finally{c.dispose()}},
-   add:async()=>{const r=await near(W,H),x=arma({D,b,tipo,pos,w:W,h:H,room:r});canvas.remove(...canvas.getObjects().filter(o=>o.mrPart==='dato'));marca(r,x.pos);canvas.add(...x.list);canvas.requestRenderAll()}}};
+  const o={hold:true,foto:false,pos:(w,h)=>lugar(pos,w,h),room:need,/* foto: la foto original sigue debajo y hace falta oscurecer la zona */
+   bake:async url=>{const im=await loadImg(url),w=im.naturalWidth,h=im.naturalHeight,c=new fabric.StaticCanvas(null,{width:w,height:h,renderOnAddRemove:false,enableRetinaScaling:false});try{c.add(new fabric.Image(im,{left:0,top:0}),...arma({D,b,tipo,pos,w,h,room:await near(w,h),fondo:o.foto}).list);c.renderAll();return c.toDataURL({format:'png'})}finally{c.dispose()}},
+   add:async()=>{const r=await near(W,H),x=arma({D,b,tipo,pos,w:W,h:H,room:r,fondo:o.foto});canvas.remove(...canvas.getObjects().filter(o=>o.mrPart==='dato'));marca(r,x.pos);canvas.add(...x.list);canvas.requestRenderAll()}};return o};
 
  /* ---------- galería con los datos reales ---------- */
  let turno=0;
@@ -212,5 +212,7 @@
  /* para cuando los datos los dibuja la IA: el mismo acomodo, descrito en palabras */
  const DICE={renglones:'un renglón por sucursal, con todo alineado a la izquierda en dos columnas exactas: nombre y dirección en una, teléfonos en la otra; el horario debajo; líneas finas entre renglones',columnas:'una columna por sucursal y otra para el horario, de igual ancho, alineadas arriba y separadas por líneas verticales finas',centrado:'cada sucursal en su columna con el texto centrado, y el horario centrado debajo de una línea fina',telefono:'los teléfonos muy grandes y gruesos como protagonistas, con la dirección pequeña debajo y el horario al final',tarjetas:'cada sucursal dentro de una tarjeta blanca de esquinas redondeadas y mismo tamaño, con texto oscuro, y el horario en otra tarjeta',color:'una franja sólida con el color de la marca, el horario en una pastilla de color contrastante y las sucursales en columnas con texto blanco',elegante:'dentro de un marco dorado fino, nombres en letra serif con mayúsculas y todo centrado con mucho aire',iconos:'tres bloques en columnas (ubicación, teléfonos y horario), cada uno con su ícono dentro de un círculo arriba y el texto centrado',pildoras:'una columna por sucursal con cada teléfono dentro de un botón redondeado y la dirección debajo; el horario al final',barra:'direcciones y horario arriba, y todos los teléfonos en una barra de color redondeada',mitades:'las sucursales a la izquierda y una tabla de horario a la derecha, separadas por una línea vertical',cabecera:'un listón corto con un título breve arriba y las sucursales en columnas centradas debajo; el horario al final',compacto:'un solo renglón pequeño por sucursal y el horario en otro renglón'};
  const dice=(tipo,p)=>'\nDATOS DE CONTACTO: agrúpalos todos en una zona limpia y oscura o de color sólido '+({abajo:'en la parte inferior, a todo el ancho',arriba:'en la parte superior, a todo el ancho',izquierda:'en una columna al lado izquierdo, de arriba a abajo',derecha:'en una columna al lado derecho, de arriba a abajo'})[p]+'. Acomodo: '+(DICE[EST.by(tipo)[3]]||DICE.renglones)+(EST.by(tipo)[5]?'. Diseño de esa zona: '+EST.by(tipo)[5]:'')+(lado(p)?'; como la columna es angosta, apila los bloques uno debajo de otro':'')+'. Ni el protagonista ni el título invaden esa zona, y ningún dato queda fuera de ella. Copia teléfonos, números y direcciones carácter por carácter, sin repetirlos.';
- window.mrAcomodos={listas,dice,datos,arma,de,galeria,botones,cfg,guarda,abre,lugar,lado,marca};
+ // Los datos correctos en un renglón, para compararlos con lo que dibujó la IA.
+ const repaso=b=>{const D=datos(b);if(!D)return '';const hs=h=>h.map(q=>q.join(' ').trim());return [...D.list.flatMap(x=>[...x.tel,x.addr.join(', '),...hs(x.hours)]),...hs(D.hours),D.social].filter(Boolean).join(' · ').replace(/\.$/,'')};
+ window.mrAcomodos={repaso,listas,dice,datos,arma,de,galeria,botones,cfg,guarda,abre,lugar,lado,marca};
 })();

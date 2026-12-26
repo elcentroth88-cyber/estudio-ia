@@ -133,9 +133,13 @@ const direccion = (() => {
     }
     const finish=!theme&&o.finish==='Automático'&&typeof plan.acabado==='string'?plan.acabado:o.finish;
     const data={fixed,theme,bands,fontEffect:o.finish,finish,bg,assets,lines,layout,plan,brief,sources,w,h,font:o.font,layered};
+    if(layered&&job.zona){
+      const z=job.zona;
+      data.zona={w:z.w,h:z.h,x:z.pos==='izquierda'?z.w-w:0,y:z.pos==='arriba'?z.h-h:0,bg:fixed?bg:await mrEspacio.build(bg,z.w,z.h,z.room,z.pos)};
+    }
     await job.session?.ready();
     if(!layered)return campana.review({url:bg,data},o,job.number);
-    const preview=new fabric.StaticCanvas(null,{width:w,height:h,renderOnAddRemove:false});
+    const preview=new fabric.StaticCanvas(null,{width:data.zona?.w||w,height:data.zona?.h||h,renderOnAddRemove:false});
     try{preview.add(...await objects(data));const url=preview.toDataURL();await histAdd(url,{label:"Diseño con capas · Vista previa",prompt});await job.session?.ready();if(job.backgroundOnly)return {url,data};return campana.review({url,data},o,job.number)}
     finally{preview.dispose()}
   }
@@ -161,7 +165,15 @@ const direccion = (() => {
     const photo=side?box(left?.09+.86*share:.05,top,.86*(1-share),height):box(.05,below?top:top+height*(share+.04),.9,height*(.96-share));
     return {texto:t?(n?text:box(.06,top,.88,height)):null,fotos:n?(t?photo:box(.05,top,.9,height)):null};
   }
+  // Con espacio para datos: las capas se acomodan en el área libre y el fondo llega hasta la orilla.
   async function objects(d){
+    const list=await layers(d),z=d.zona;
+    if(!z)return list;
+    const bg=await fabricImage(z.bg);fitCover(bg,z.w,z.h);bg.set({left:0,top:0,name:list[0].name});
+    for(const o of list.slice(1)){o.set({left:o.left+z.x,top:o.top+z.y});o.setCoords()}
+    return [bg,...list.slice(1)];
+  }
+  async function layers(d){
     const {w,h,plan,layout,assets,lines}=d;
     const bg=await fabricImage(d.bg);fitCover(bg,w,h);bg.set({left:0,top:0,name:d.fixed?'Fondo original':'Ambiente IA'});
     const list=[bg];
