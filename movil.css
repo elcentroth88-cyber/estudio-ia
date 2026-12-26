@@ -491,3 +491,5 @@ body:not(.mob) .txHoja.txHoja .txSeg button{padding:0 2px;gap:4px;font-size:15px
 #idMore,#idRedo{width:100%;margin-top:14px}#dlgIdeas #idNoteBox{margin:22px 0 0}#idRedo{margin-top:10px}#idGo{width:100%;min-height:50px;font-size:16px}
 /* paneles de la semana dentro de la pantalla del teléfono */
 body.mob #dlgWeek[open]{left:0;right:0;margin:0}
+.idCard .idImg{display:block;width:100%;height:220px;object-fit:contain;border-radius:10px;margin:10px 0 12px;background:#0005}
+#idFotos{margin:14px 0 0;font-size:14px;line-height:1.45;color:#c2c6cf}#idFotos p{margin:0}#idFotos button{margin:10px 8px 0 0}
