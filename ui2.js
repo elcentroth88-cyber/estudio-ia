@@ -200,7 +200,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     { id: 'u2Pro', label: 'Pro', items: [['h', 'Calidad'], 'bCheck', ['h', 'Tus platillos'], 'bBank', ['h', 'Publicaciones'], 'bWeek', ['h', 'Marca y clientes'], 'bBrandG', 'bVers'] }
   ];
   var TOOL_GROUPS = [
-    ['Agregar', ['tText', 'tFonts', 'tImpact', 'tTitles', 'tNews', 'tTexts', 'tImg', 'tSlot', 'tShapes', 'tStickers', 'tTabla', 'tForma', 'tQr', 'tRect', 'tPill', 'tCircle']],
+    ['Agregar', ['tText', 'tFonts', 'tImpact', 'tTitles', 'tNews', 'tTexts', 'tImg', 'tSlot', 'tShapes', 'tStickers', 'tDatos', 'tTabla', 'tForma', 'tQr', 'tRect', 'tPill', 'tCircle']],
     ['Editar foto', ['tCut', 'aBg', 'tCutLet', 'tWand', 'tLasso', 'tFix', 'tAdj', 'tBrush', 'tPen']],
     ['Estilo', ['tColores', 'tCambiar', 'tFx', 'tCollage', 't3d', 'tAnim', 'tBrand']]
   ];

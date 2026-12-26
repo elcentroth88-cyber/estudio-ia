@@ -274,5 +274,5 @@ const sync = () => { const o = canvas.getActiveObject(); change.hidden = !(o && 
 const tb = $id('tStickers'); if (tb) tb.onclick = () => launch();
 /* la pestaña Stickers de Elementos abre esta misma galería, en PC y teléfono */
 const lt = document.querySelector('#libTabs [data-lt=stickers]'); if (lt) lt.addEventListener('click', e => { e.stopPropagation(); $id('dlgShapes').close(); launch(); });
-window.dcStickers = { clientTags, buildTag, fontReady, looks: LOOKS, open: launch, addIcon, addTag, addEmoji, brandSvg, reopen };
+window.dcStickers = { icon: (k, size, fill, x, y) => icon(iconOf(k), size, fill, x, y), clientTags, buildTag, fontReady, looks: LOOKS, open: launch, addIcon, addTag, addEmoji, brandSvg, reopen };
 })();

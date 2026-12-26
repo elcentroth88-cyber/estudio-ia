@@ -215,7 +215,7 @@ body.mob #tools button{min-height:max-content;height:auto}
 #mrPedido .pdLink{width:100%;min-height:44px;background:none;border:0;color:#c2c6cf;text-decoration:underline}
 #toast[popover]{inset:auto auto 24px 50%;margin:0;width:max-content;max-width:min(86vw,520px);color:var(--txt);overflow:visible}
 
-#pdStyHead{margin:18px 0 8px!important}
+#pdLetHead,#pdStyHead{margin:18px 0 8px!important}
 :is(#pdStyles,#mjStyles){display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
 :is(#pdStyles,#mjStyles) button{flex:0 0 96px;display:flex;flex-direction:column;align-items:center;gap:5px;height:auto;min-height:44px;padding:4px 4px 7px;border:2px solid transparent;border-radius:10px;font-size:12px;line-height:1.25;white-space:normal;scroll-snap-align:start}
 :is(#pdStyles,#mjStyles) :is(img,span){width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:6px}:is(#pdStyles,#mjStyles) span{display:grid;place-items:center;font-size:26px;background:#ffffff0d}
@@ -432,3 +432,20 @@ body:not(.mob) .txHoja.txHoja .txSeg button{padding:0 2px;gap:4px;font-size:15px
 .tbFila.tbM{grid-template-columns:minmax(0,1fr) auto}.tbFila.tbM .tbP{grid-column:1/-1;grid-row:2}.tbFila.tbM{padding-bottom:8px;border-bottom:1px solid var(--line)}
 .tbP{display:flex;gap:6px}.exDlg .tbP input{flex:1;min-width:0;margin:0;padding:0 6px;text-align:center}.tbB{display:flex}#dlgTabla .tbB button{width:36px;min-width:36px;padding:0;background:none;border:0;font-size:16px}#dlgTabla .tbB button:disabled{opacity:.3}
 #dlgTabla summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}#dlgTabla input[type=range]{padding:0;border:0;background:none}
+
+/* Acomodos de datos: dónde van y qué plantilla */
+.acHead{font-size:13px;font-weight:600;margin:12px 0 6px;color:var(--txt)}#mrPedido .pdGrid .acHead{margin-top:0}
+.acPos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.acPos button{display:flex;flex-direction:column;align-items:center;gap:5px;height:auto;min-height:60px;padding:8px 2px;font-size:12px;border:2px solid transparent}
+.acPos i{display:block;width:20px;height:25px;border:1.5px solid currentColor;border-radius:3px;background:linear-gradient(currentColor,currentColor) no-repeat}
+.acPos .ac-abajo{background-size:100% 34%;background-position:bottom}.acPos .ac-arriba{background-size:100% 34%;background-position:top}.acPos .ac-izquierda{background-size:40% 100%;background-position:left}.acPos .ac-derecha{background-size:40% 100%;background-position:right}
+.acTipos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.acTipos button{display:flex;flex-direction:column;align-items:stretch;gap:5px;height:auto;min-height:44px;padding:4px 4px 7px;border:2px solid transparent;border-radius:10px;font-size:12px;white-space:normal}
+.acTipos img{width:100%;display:block;border-radius:6px;min-height:90px;background:#ffffff0d}.acTipos small{font-size:12px;text-align:center}
+:is(.acPos,.acTipos) button[aria-pressed=true],:is(.acPos,.acTipos) button[aria-pressed=true]:hover{border-color:#ffd343!important;color:#ffd343;background:#ffd34314}
+#dlgAcomodo{width:min(720px,96vw)}#dlgAcomodo select{font-size:16px;min-height:44px}#dlgAcomodo .df button{min-height:44px}
+@media(min-width:801px){.acTipos{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#pdLetras{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:138px;gap:8px;overflow-x:auto;padding:2px 2px 10px;-webkit-overflow-scrolling:touch}
+#pdLetras button{display:flex;flex-direction:column;gap:5px;height:auto;padding:4px 4px 7px;border:2px solid transparent;border-radius:10px;white-space:normal}
+#pdLetras :is(img,span){width:100%;aspect-ratio:30/19;border-radius:6px;display:grid;place-items:center;font-size:26px;background:#ffffff0d}#pdLetras small{font-size:12px;text-align:center}
+#pdLetras button[aria-pressed=true]{border-color:#ffd343!important;color:#ffd343;background:#ffd34314}

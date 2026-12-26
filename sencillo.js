@@ -1,7 +1,7 @@
 // Menú sencillo: a la vista lo de todos los días y el resto detrás de "Ver todas". Lo que usas seguido se queda visible.
 (()=>{
  const get=id=>document.getElementById(id),tools=get('tools'),grid=get('mobMoreGrid');if(!tools||!grid)return;
- const TOOLS=['tText','tFonts','tImg','tShapes','tStickers','tForma','tTabla','tQr','tColores','tCambiar','tTitles','tNews','tCut','aBg','tFix','tCollage','tBrand'];
+ const TOOLS=['tText','tFonts','tImg','tShapes','tStickers','tDatos','tForma','tTabla','tQr','tColores','tCambiar','tTitles','tNews','tCut','aBg','tFix','tCollage','tBrand'];
  const MENU=['bNew','bDesigns','bSave','bTpl','bResize','bBank','bWeek','bSync','bDrive','bHist','bBackup','bSettings','_pages'];
  const all=[[tools,TOOLS,'toolsAll','id',()=>[...tools.querySelectorAll(':scope>button[id^=t],:scope>button[id^=a]')]],[grid,MENU,'menuAll','mm',()=>[...grid.querySelectorAll('[data-mm]')]]];
  const use=()=>store.get('toolUse',{})||{},idOf=b=>b.dataset.mm||b.id,paints=[];

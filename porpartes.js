@@ -20,7 +20,7 @@
   <div class="ppRow"><button type="button" class="pri" id="ppTitleAi"></button><button type="button" id="ppTitleFree">Con tipografía · gratis</button></div>`)
  +card('dato',3,`<label id="ppCliRow">Cliente<select id="ppCli"></select></label><div id="ppData"></div>
   <label id="ppLookRow">Estilo<select id="ppLook"></select></label>
-  <div class="ppRow"><button type="button" class="pri" id="ppDataGo">Poner datos · gratis</button><button type="button" id="ppMore">Más stickers</button></div>`);
+  <div class="ppRow"><button type="button" class="pri" id="ppDataGo">Poner datos · gratis</button><button type="button" id="ppAcom">📐 Elegir acomodo</button><button type="button" id="ppMore">Más stickers</button></div>`);
  tabs.after(pane);
  const bar=document.createElement('nav');bar.id='ppBar';bar.hidden=true;bar.setAttribute('aria-label','Armar por partes');
  bar.innerHTML=STEPS.map(([k,n],i)=>`<button type="button" data-k="${k}"><b>${i+1}</b>${n}</button>`).join('')+'<button type="button" class="x" aria-label="Terminar por partes">✕</button>';document.body.append(bar);
@@ -131,6 +131,7 @@
   if(!rows.length){wrap.textContent='Este cliente no tiene datos guardados. Agrégalos en Marca.';get('ppDataGo').disabled=true;return}
   for(const r of rows){const l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span');l.className='ppCheck';c.type='checkbox';c.checked=r.on;c.row=r;s.textContent=(r.logo?'':r.n+': ')+r.t.replace(/\n/g,' · ');l.append(c,s);wrap.append(l)}}
  get('ppCli').onchange=()=>{data();paint()};
+ get('ppAcom').onclick=()=>{dlg.close();safe(mrAcomodos.abre())};
  get('ppMore').onclick=()=>{dlg.close();dcStickers.open()};
  get('ppDataGo').onclick=async()=>{const b=brandById(get('ppCli').value),rows=[...get('ppData').querySelectorAll('input:checked')].map(c=>c.row);if(!b)return;if(!rows.length)return toast('Marca al menos un dato');const look=get('ppLook').value;store.set('ppLook',look);
   try{
