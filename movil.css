@@ -451,3 +451,12 @@ body:not(.mob) .txHoja.txHoja .txSeg button{padding:0 2px;gap:4px;font-size:15px
 #pdLetras button{display:flex;flex-direction:column;gap:5px;height:auto;padding:4px 4px 7px;border:2px solid transparent;border-radius:10px;white-space:normal}
 #pdLetras :is(img,span){width:100%;aspect-ratio:30/19;border-radius:6px;display:grid;place-items:center;font-size:26px;background:#ffffff0d}#pdLetras small{font-size:12px;text-align:center}
 #pdLetras button[aria-pressed=true]{border-color:#ffd343!important;color:#ffd343;background:#ffd34314}
+/* Fotos gratis */
+#dlgStock{width:min(760px,96vw)}#dlgStock[open]{display:flex;flex-direction:column;height:min(92dvh,900px);max-height:92dvh}#dlgStock .dh{flex:none}#dlgStock .db{flex:1;min-height:0;overflow:auto;max-height:none}
+#fgForm{display:flex;gap:8px;margin:0 0 10px}#fgForm input{flex:1;min-width:0;margin:0!important}#fgForm button{min-height:46px;padding:0 18px}.fgOp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.exDlg .fgOp select{margin:0}.fgOp button{min-height:46px}
+#fgClave{padding:14px;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;font-size:14.5px;line-height:1.5}#fgClave ol{margin:8px 0;padding-left:20px}#fgClave input{margin:0 0 10px!important}#fgClave .fgOp{margin:0}#dlgStock a{color:var(--acc)}
+#fgIdeas{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}#fgIdeas button{min-height:44px;padding:0 14px;border-radius:22px}
+#fgLista{display:flex;gap:8px;align-items:flex-start}#fgLista>div{flex:1;min-width:0}#fgLista figure{margin:0 0 8px}#fgLista figure button{display:block;width:100%;padding:0;border:0;border-radius:10px;overflow:hidden;background:#ffffff14}#fgLista img{display:block;width:100%;height:auto}#fgLista figure.va button{opacity:.45}
+#fgLista button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}#fgLista figcaption{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;line-height:26px}#dlgStock #fgLista a{color:var(--muted)}
+#fgMas{width:100%;min-height:46px;margin:4px 0 12px}#fgPie{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}.exMsg.mal{color:#ff8f8f}
+#dlgStock input:not([type=checkbox]){padding:0 12px}
