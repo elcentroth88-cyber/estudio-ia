@@ -581,3 +581,12 @@ body.mob #props .opFija input[type=range]{height:44px;touch-action:none}
 #dlgSinDatos{width:min(420px,94vw)}#dlgSinDatos p{margin:0 0 10px;font-size:15px;line-height:1.4}#dlgSinDatos .chk{display:flex;align-items:center;gap:10px;min-height:44px}#dlgSinDatos .chk input{width:auto}#dlgSinDatos .df button{min-height:44px}
 /* el botón de abajo siempre completo a la vista */
 #dlgAcomodo[open]{display:flex;flex-direction:column;overflow:hidden}#dlgAcomodo .db{flex:1 1 auto;min-height:0;overflow-y:auto}#dlgAcomodo :is(.dh,.df){flex:none}
+
+/* Opciones para armar el pedido con toques */
+#dlgGen .opPed{margin:0 0 14px}#dlgGen .opPed .opNota{margin:0 0 10px;font-size:13px;line-height:1.4;color:#c2c6cf}
+#dlgGen .opPed b{display:block;font-size:14px;margin:12px 0 7px;color:var(--txt)}
+#dlgGen .opFila{display:flex;flex-wrap:wrap;gap:8px}
+#dlgGen .opFila button{flex:none;min-height:44px;height:auto;padding:8px 13px;font-size:14px;line-height:1.25;border-radius:22px;white-space:nowrap}
+#dlgGen .opFila button[aria-pressed=true]{background:#ffd34326;border-color:#ffd343;color:#ffd343;font-weight:600}
+body.mob #dlgGen .opFila{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -14px;padding:0 14px}body.mob #dlgGen .opFila::-webkit-scrollbar{display:none}
+#pdEjemplos{margin:12px 0 14px}#pdEjemplos summary{min-height:44px;display:flex;align-items:center;color:#c2c6cf;font-size:14px;cursor:pointer;text-decoration:underline}#pdEjemplos .pdChips{margin:4px 0 0}

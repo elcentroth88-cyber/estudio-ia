@@ -34,8 +34,8 @@
  window.mrClienteDe=clientIn;
  function readOrder(text){
   const t=plain(text),m=new RegExp('(?:^|[^a-z0-9])'+QTY+'\\s+'+THING+'(?![a-z])').exec(t);
-  const asked=m?(NUM[m[1]]||+m[1]):0,client=clientIn(text);
-  return {asked,n:Math.max(1,Math.min(12,asked||3)),client,title:titleOf(text,client),
+  const asked=m?(NUM[m[1]]||+m[1]):0,client=clientIn(text),solo=mrOpciones.sinPieza(mrOpciones.limpio(text));
+  return {asked,n:Math.max(1,Math.min(12,asked||3)),client,title:titleOf(solo,client),
    size:/\b(historias?|reels?)\b/.test(t)?'story':/\bcuadrad[oa]s?\b/.test(t)?'sq':'',
    each:/\buna? (?:foto|imagen) (?:por|en|para) cada\b|\bcada foto\b/.test(t),
    all:/\btodas las (?:fotos|imagenes)\b|\b(?:fotos|imagenes) juntas\b/.test(t)};
@@ -51,9 +51,9 @@
 
  const box=document.createElement('section');box.id='mrPedido';
  box.innerHTML=`<label for="pdText" class="pdHead">Escribe qué quieres</label>
-  <textarea id="pdText" rows="3" maxlength="1500" placeholder="Pide lo que sea: una felicitación, una noticia, un evento, una promoción…"></textarea>
+  <textarea id="pdText" rows="3" maxlength="1500" placeholder="Ej. Flyer de choriqueso para antojar. O toca las opciones de abajo."></textarea>
   <button type="button" id="pdDiarias">💡 Ideas diarias para un cliente</button>
-  <div class="pdChips" id="pdIdeas"><button type="button">Hazme 3 diseños al 2x1 en tacos al pastor</button><button type="button">Hazme un mensaje navideño con mi foto de fondo y quítale las marcas de agua</button><button type="button">Hazme una invitación de XV años elegante con flores</button><button type="button">Hazme 10 flyers con títulos virales y las fotos de mi Drive</button><button type="button">Dame 3 propuestas de diseños con las siguientes fotos</button></div>
+  <details id="pdEjemplos"><summary>Ver ejemplos de pedidos</summary><div class="pdChips" id="pdIdeas"><button type="button">Hazme 3 diseños al 2x1 en tacos al pastor</button><button type="button">Hazme un mensaje navideño con mi foto de fondo y quítale las marcas de agua</button><button type="button">Hazme una invitación de XV años elegante con flores</button><button type="button">Hazme 10 flyers con títulos virales y las fotos de mi Drive</button><button type="button">Dame 3 propuestas de diseños con las siguientes fotos</button></div></details>
   <div class="pdPics"><div role="group" aria-labelledby="pdPicA"><b id="pdPicA">Fotos principales</b><button type="button" id="pdAdd">＋ Subir</button><button type="button" id="pdAddDv">📁 De mi Drive</button><div id="pdThumbs" class="pdThumbs"></div></div>
   <div role="group" aria-labelledby="pdPicB"><b id="pdPicB">Fotos de fondo</b><button type="button" id="pdAddBg">＋ Subir</button><button type="button" id="pdAddBgDv">📁 De mi Drive</button><div id="pdBgThumbs" class="pdThumbs"></div></div></div>
   <button type="button" id="pdDrive"></button>
@@ -90,6 +90,7 @@
  body.prepend(box,back);
  for(let i=1;i<=12;i++)get('pdN').add(new Option(i,i));
 
+ let opciones=null;/* botones para armar el pedido */
  let txts=null,txtMine=false;/* textos que revisa la persona, uno por diseño; txtMine = ya les movió */
  let plan=null;/* ideas propuestas por la IA: título, frase, platillo, foto y escena */
  let photos=[],backs=[],style='',base='',manual=new Set(),running=false;
@@ -104,7 +105,7 @@
  // El título leído del texto solo sirve en promociones o con fotos guardadas de ese platillo; lo demás lo redacta la IA.
  const PROMO=/\d+\s*x\s*\d+|%|\$|\b(?:promo\w*|descuentos?|ofertas?|gratis)\b/;
  const OTHER=/\b(?:felicita\w*|invita\w*|noticia\w*|avisos?|mensajes?|esquelas?|portadas?|eventos?|cumplea\w*|bodas?|navid\w*|marcas? de agua|logo\w*)\b/;
- function ownTitle(o){const t=get('pdText').value,p=plain(t);if(!o.title||/["“]/.test(t)||OTHER.test(p))return '';
+ function ownTitle(o){const t=get('pdText').value,p=plain(t);if(!o.title||/["“]/.test(t)||OTHER.test(p)||mrOpciones.conMotivo(t))return '';/* con motivo elegido, la IA propone el título y la persona lo revisa */
   const said=wordsOf(o.title);return PROMO.test(p)||bankMine().some(i=>{const w=wordsOf(i.name);return w.length&&w.every(x=>said.includes(x))})?o.title:''}
  // Lo que escribió la persona: título y renglones. Si no hay nada, la IA propone y ella revisa antes de crear.
  const split=v=>String(v||'').split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
@@ -132,7 +133,7 @@
   paint(o);
  }
  function paint(o=readOrder(get('pdText').value)){
-  bankPaint();const b=brandById(get('pdClient').value),hasData=!!b&&dataRows(b).length>0;dataOpts(hasData);get('pdRoomBox').hidden=get('pdData').value!=='space'||mrAcomodos.lado(mrAcomodos.cfg().pos);lookPaint(b);
+  opciones?.pinta();grow(get('pdText'));bankPaint();const b=brandById(get('pdClient').value),hasData=!!b&&dataRows(b).length>0;dataOpts(hasData);get('pdRoomBox').hidden=get('pdData').value!=='space'||mrAcomodos.lado(mrAcomodos.cfg().pos);lookPaint(b);
   const photos=usePhotos();const n=+get('pdN').value,each=photos.length>1&&get('pdUse').value==='each',said0=typed();
   const ideas=freeOrder(o);get('pdTxt').hidden=!txts;get('pdPlan').hidden=!plan;get('pdUseBox').hidden=photos.length<2||!!plan||ideas;
   for(const id of ['pdN','pdTitle'])get(id).closest('label').hidden=!!plan||id==='pdTitle'&&(ideas||!!txts);get('pdLinesBox').hidden=!!plan||ideas||!!txts;get('pdPropose').hidden=!!plan||ideas||!!txts||!get('pdText').value.trim();get('pdPropose').disabled=get('pdTxtMore').disabled=running;if(plan||ideas)get('pdBank').hidden=true;
@@ -214,7 +215,7 @@
  const files=new Map(),stem=w=>w.replace(/(?:es|s|e)$/,''),SKIP=/^(de|del|al|a|la|las|el|los|con|en|y|para|por|un|una|fotos?|platillos?|orden|ordenes)$/;
  const wordsOf=t=>plain(t).replace(/[^a-z0-9ñ ]+/g,' ').split(/\s+/).filter(w=>w.length>1&&!/^\d+$/.test(w)&&!SKIP.test(w)).map(stem);
  const bankMine=()=>{const c=get('pdClient').value;return bank.filter(i=>!i.brandId||i.brandId===c)};
- function bankAuto(){const said=new Set(wordsOf(get('pdText').value+' '+get('pdTitle').value));let best=0,out=[],near=0,alike=[];
+ function bankAuto(){const said=new Set(wordsOf(mrOpciones.limpio(get('pdText').value)+' '+get('pdTitle').value));let best=0,out=[],near=0,alike=[];
   for(const i of bankMine()){const w=[...new Set(wordsOf(i.name))];if(!w.length)continue;const hit=w.filter(x=>said.has(x)).length;if(hit<w.length){/* parecido: "pan árabe" encuentra "taco de pan árabe" */if(hit>1&&hit>=near){if(hit>near){near=hit;alike=[]}alike.push(i)}continue}if(w.length>best){best=w.length;out=[]}if(w.length===best)out.push(i)}
   if(!out.length)out=alike;
   /* de Drive se toma una foto por diseño, y se van turnando de un pedido a otro */
@@ -346,7 +347,7 @@
  const fillClients=id=>{const pick=get('pdClient');pick.replaceChildren(new Option('Sin cliente',''),...brands.map(b=>new Option(b.name||'Cliente',b.id)));pick.value=brands.some(b=>b.id===id)?id:''};
  const helpClient=window.clientHelp?.(box.querySelector('.pdGrid'),id=>{fillClients(id);manual.add('pdClient');paint()});
  document.addEventListener('mr-clientes',()=>{if(dlg.open&&!running){fillClients(get('pdClient').value);sync()}});
- get('pdText').oninput=()=>{bankPick=null;plan=null;txtDrop();sync()};
+ get('pdText').oninput=e=>{if(!e?.mrOpcion)bankPick=null;/* una opción no quita las fotos ya elegidas */plan=null;txtDrop();sync()};
  get('pdDiarias').onclick=()=>{dlg.close();get('aIdeas').click()};
  get('pdIdeas').onclick=e=>{const b=e.target.closest('button');if(b){get('pdText').value=b.textContent;manual.clear();get('pdLines').value='';plan=txts=null;txtMine=false;sync();get('pdText').focus()}};
  for(const id of ['pdN','pdClient','pdTitle','pdSize','pdUse','pdData','pdLines'])get(id).addEventListener(id==='pdTitle'||id==='pdLines'?'input':'change',()=>{manual.add(id);if(id==='pdLines')grow(get(id));if(id==='pdClient'){plan=null;txtDrop();if(txts)txtPaint()}id==='pdN'?sync():paint()});
@@ -357,6 +358,11 @@
   pick.replaceChildren(new Option('Sin cliente',''),...brands.map(b=>new Option(b.name||'Cliente',b.id)));
   pick.value=cur;base=pick.value;manual.delete('pdClient');strips.forEach(f=>f());pdStyles();letras();helpClient?.();view(false);bankPick=null;dataHas=null;lookKey='';get('pdRoom').value=store.get('pdRoom','m')||'m';sync();bankLoad();
  }).observe(dlg,{attributes:true,attributeFilter:['open']});
+
+ const nombresDe=c=>bank.filter(i=>!i.brandId||i.brandId===c).map(i=>i.name);
+ opciones=mrOpciones.monta(get('pdText'),get('pdText'),()=>nombresDe(get('pdClient').value));
+ const avanzado=mrOpciones.monta(get('genPrompt'),get('genPrompt').closest('label'),()=>nombresDe(get('genClient').value));
+ get('genClient').addEventListener('change',()=>avanzado.pinta());get('pdAdvanced').addEventListener('click',()=>avanzado.pinta());
 
  // Ideas diarias: entran como ideas ya revisables; todavía no se crea ninguna imagen.
  window.mrPlanear=async({client,ideas,conFotos})=>{
