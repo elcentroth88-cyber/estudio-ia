@@ -124,12 +124,12 @@ async function abre(m, g) {
 /* ================= ponerla en el diseño ================= */
 const caja = o => o.getBoundingRect(true, true), choca = (a, b) => a.left < b.left + b.width && a.left + a.width > b.left && a.top < b.top + b.height && a.top + a.height > b.top;
 /* primero en el espacio libre del diseño; si ahí ya hay algo, arriba de lo que estorbe */
-function lugar(g) {
+function lugar(g, max = 1) {
   const z = canvas.getObjects().map(o => o.mrZona).filter(Boolean).pop(), lado = z && (z.pos === 'izquierda' || z.pos === 'derecha'), zw = lado ? W * z.room : W, zh = z && !lado ? H * z.room : H;
-  const e = Math.min(1, W * .94 / g.width, z ? zw * .94 / g.width : 1, z ? Math.max(.6, zh * .92 / g.height) : 1); g.scale(e);
+  const e = Math.min(max, W * .94 / g.width, z ? zw * .94 / g.width : 1, z ? Math.max(.6, zh * .92 / g.height) : 1); g.scale(e);
   const w = g.width * e, h = g.height * e, cx = z && lado ? (z.pos === 'derecha' ? W - zw / 2 : zw / 2) : W / 2; let cy = z ? (lado ? H / 2 : z.pos === 'arriba' ? zh / 2 : H - zh / 2) : H - h / 2 - H * .03;
   cy = Math.max(h / 2 + H * .01, Math.min(H - h / 2 - H * .01, cy));
-  const otros = canvas.getObjects().filter(o => o.visible !== false && !o.temp && (o.mrPieza || isText(o) || o.type === 'group')).map(caja), libre = y => !otros.some(r => choca({ left: cx - w / 2, top: y - h / 2, width: w, height: h }, r));
+  const otros = canvas.getObjects().filter(o => o.visible !== false && !o.temp && (o.mrPieza || o.mrWa || isText(o) || o.type === 'group')).map(caja), libre = y => !otros.some(r => choca({ left: cx - w / 2, top: y - h / 2, width: w, height: h }, r));
   if (!libre(cy)) for (let y = cy, n = 0; n < 40; n++, y -= H * .02) if (y - h / 2 < H * .01) break; else if (libre(y)) { cy = y; break; }
   g.setPositionByOrigin(new fabric.Point(cx, cy), 'center', 'center'); g.setCoords();
 }
@@ -150,7 +150,7 @@ const tool = get('tDatos'); if (tool) tool.onclick = () => abre().catch(alertErr
 const vistos = new WeakSet(), hoja = () => pg.list[pg.cur] || canvas;
 function tieneDatos() {
   const b = brandById(store.get('genClient', '')), locs = b ? [b, ...brBranches(b)] : [], pal = s => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter(x => x.length > 3).slice(0, 3);
-  let t = ''; const ve = l => { for (const o of l) { if (o.temp || o.visible === false) continue; if (o.mrPart === 'dato' && isText(o) || o.mrPieza) return true; if (isText(o)) t += ' ' + o.text; if (o._objects && ve(o._objects)) return true; } return false; };
+  let t = ''; const ve = l => { for (const o of l) { if (o.temp || o.visible === false) continue; if (o.mrPart === 'dato' && isText(o) || o.mrPieza || o.mrWa) return true; if (isText(o)) t += ' ' + o.text; if (o._objects && ve(o._objects)) return true; } return false; };
   if (ve(canvas.getObjects())) return true; if (/\d(?:[\s().-]*\d){6,}/.test(t)) return true;
   const n = t.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]+/g, ' '); return locs.some(q => { const p = pal(q.address); return p.length > 1 && p.filter(x => n.includes(x)).length > 1; });
 }
@@ -164,5 +164,5 @@ get('sdSigue').onclick = () => { vistos.add(hoja()); cierra(); const f = sigue; 
 /* regresa true si detuvo la descarga para preguntar */
 function avisa(texto, seguir) { if (!falta()) return false; sigue = seguir; get('sdSigue').textContent = texto; get('sdNo').checked = false; av.showModal(); return true; }
 
-window.mrPiezas = { abre, arma, avisa, falta };
+window.mrPiezas = { lugar, abre, arma, avisa, falta };
 })();

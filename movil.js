@@ -32,8 +32,8 @@
  }
  function run(id){close();get(id).click()}
  const guardar=()=>{close();if(!(window.mrPiezas&&mrPiezas.avisa('Descargar así',()=>run('bDownload'))))run('bDownload')};
- async function share(){
-   close();if(window.mrPiezas&&mrPiezas.avisa('Compartir así',share))return;
+ async function share(foto){
+   close();if(window.mrPiezas&&mrPiezas.avisa('Compartir así',()=>share(foto)))return;if(foto!==true&&window.mrWhats&&mrWhats.pregunta(()=>share(true)))return;
    try{
      if(!navigator.share||!navigator.canShare)return run('bDownload');
      const url=withHidden(()=>canvas.toDataURL({format:'png',multiplier:1/zoom}));

@@ -200,7 +200,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     { id: 'u2Pro', label: 'Pro', items: [['h', 'Calidad'], 'bCheck', ['h', 'Tus platillos'], 'bBank', ['h', 'Publicaciones'], 'bWeek', ['h', 'Marca y clientes'], 'bBrandG', 'bVers'] }
   ];
   var TOOL_GROUPS = [
-    ['Agregar', ['tText', 'tFonts', 'tImpact', 'tTitles', 'tNews', 'tTexts', 'tImg', 'tStock', 'tSlot', 'tShapes', 'tStickers', 'tDatos', 'tFranja', 'tTabla', 'tForma', 'tQr', 'tRect', 'tPill', 'tCircle']],
+    ['Agregar', ['tText', 'tFonts', 'tImpact', 'tTitles', 'tNews', 'tTexts', 'tImg', 'tStock', 'tSlot', 'tShapes', 'tStickers', 'tDatos', 'tWa', 'tFranja', 'tTabla', 'tForma', 'tQr', 'tRect', 'tPill', 'tCircle']],
     ['Editar foto', ['tLogos', 'tCut', 'aBg', 'tCutLet', 'tWand', 'tLasso', 'tFix', 'tAdj', 'tBrush', 'tPen']],
     ['Estilo', ['tColores', 'tCambiar', 'tFx', 'tCollage', 't3d', 'tAnim', 'tBrand']]
   ];
@@ -486,7 +486,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     var SEC = function (icon, label, k, title) { return B(icon, label, title || label, function () { openSec(k); }); };
     if (window.mrFranja && mrFranja.de(o) && !isText(o)) list.push(B('palette', 'Color del degradado', 'Cambiar el degradado que va detrás de los datos', function () { mrFranja.abre(); }, 'u2acc'));
     if (o.mrFranja) { list.push(SEC('blend', 'Efectos', 'fx')); }
-    else if (o.type === 'group') { if (o.mrTabla) list.push(B('pencil', 'Cambiar tabla', 'Cambiar productos y precios', function () { mrTablas.abrir(o); })); if (o.mrPieza) list.push(B('pencil', 'Cambiar datos', 'Cambiar los datos o la plantilla', function () { mrPiezas.abre('suelta', o).catch(alertErr); }, 'u2acc')); if (o.mrQr) list.push(B('pencil', 'Cambiar QR', 'Cambiar a dónde lleva este código', function () { mrExtras.qr(); })); list.push(B('ungroup', 'Desagrupar', 'Desagrupar (Ctrl+Shift+G)', function () { act('ungroup'); })); list.push(SEC('blend', 'Efectos', 'fx')); }
+    else if (o.type === 'group') { if (o.mrTabla) list.push(B('pencil', 'Cambiar tabla', 'Cambiar productos y precios', function () { mrTablas.abrir(o); })); if (o.mrPieza) list.push(B('pencil', 'Cambiar datos', 'Cambiar los datos o la plantilla', function () { mrPiezas.abre('suelta', o).catch(alertErr); }, 'u2acc')); if (o.mrWa) list.push(B('pencil', 'Cambiar botón', 'Cambiar número, texto o estilo', function () { mrWhats.abre(o).catch(alertErr); }, 'u2acc')); if (o.mrQr) list.push(B('pencil', 'Cambiar QR', 'Cambiar a dónde lleva este código', function () { mrExtras.qr(); })); list.push(B('ungroup', 'Desagrupar', 'Desagrupar (Ctrl+Shift+G)', function () { act('ungroup'); })); list.push(SEC('blend', 'Efectos', 'fx')); }
     else if (typeof isImg === 'function' && isImg(o)) {
       list.push(SEC('sliders-horizontal', phone ? 'Luz y color' : 'Editar', 'edit', 'Luz, color y retoque'));
       list.push(B('blend', 'Desenfocar', 'Desenfocar esta foto o la de fondo', function () { window.desenfoque && desenfoque.abrir(o); }));

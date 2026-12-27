@@ -593,3 +593,14 @@ body.mob #dlgGen .opFila{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:
 /* franja con su borde o degradada */
 .acFranja{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.acFranja button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;height:auto;padding:6px;font-size:14px;border:2px solid transparent}
 .acFranja i{flex:none;width:24px;height:30px;border-radius:4px;background:linear-gradient(#c99763 62%,#b3121d 62%)}.acFranja [data-f=degradada] i{background:linear-gradient(#c99763 35%,#b3121d 80%)}
+/* botón de WhatsApp (whatsapp.js) */
+.pzModo{grid-template-columns:repeat(3,minmax(0,1fr))}.pzModo b{font-size:13.5px;line-height:1.2}
+#dlgWa{width:min(560px,96vw)}#dlgWa[open]{display:flex;flex-direction:column;overflow:hidden}#dlgWa .db{flex:1 1 auto;min-height:0;overflow-y:auto}#dlgWa :is(.dh,.df){flex:none}#dlgWa .df button{min-height:44px}
+#waVista{display:flex;align-items:center;justify-content:center;min-height:104px;margin-bottom:12px;border-radius:10px;background:linear-gradient(135deg,#8a5a34,#4b3120)}#waVista canvas{max-width:88%;max-height:84px;width:auto;height:auto}
+#dlgWa :is(input:not([type=checkbox]),textarea){font-size:16px;width:100%}#dlgWa input:not([type=checkbox]){min-height:44px}#dlgWa .chk{display:flex;align-items:center;gap:10px;min-height:44px}#dlgWa .chk input{width:auto}
+.waFila{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.waFila[hidden]{display:none}.waFila button{min-height:44px;height:auto;padding:7px 13px;border:2px solid transparent}.waFila small{display:block;font-size:12px;opacity:.75}
+.waFila button[aria-pressed=true],.waFila button[aria-pressed=true]:hover{border-color:#ffd343!important;color:#ffd343;background:#ffd34314}
+#waLink{margin:0 0 8px;font-size:13px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+#dlWa{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#25d3661f;font-size:14px}#dlWa p{margin:0}#dlWa .waFila{margin:8px 0 0}
+#dlgWaComp{width:min(420px,94vw)}#dlgWaComp .db{display:grid;gap:9px}#dlgWaComp .db button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;height:auto;min-height:60px;padding:10px 14px;text-align:left;white-space:normal}#dlgWaComp .db small{font-size:13px;opacity:.8}
+#cpWaBox{margin:0 0 12px}#cpWaBox small{display:block;font-size:12.5px;opacity:.8;line-height:1.35}#cpWaBox label[hidden]{display:none}#cpWaBox :is(select,input){font-size:16px;min-height:44px;width:100%}
