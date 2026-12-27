@@ -99,7 +99,7 @@ function grupoA(g, q, d) {
 
 /* ================= jalar un lado ================= */
 const conLetra = o => o.text != null || !!(o._objects && o._objects.some(conLetra));
-const fijo = o => !!(o.mrTabla || o.mrQr || o.impacto);
+const fijo = o => !!(o.mrTabla || o.mrQr || o.mrPieza || o.impacto);
 function jala(e, tr, x, y) {
   const o = tr.target; if (o.lockedLayer || o.lockScalingX) return false;
   let q = tr.caja;

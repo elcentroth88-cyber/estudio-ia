@@ -75,8 +75,8 @@
  /* ---------- las plantillas: dibujan desde (0,0) con ancho w y regresan el alto ---------- */
  const HAZ={
   renglones(m){const {D,f,w,narrow}=m;let y=0;
-   if(narrow){D.list.forEach((q,i)=>{if(i){m.rule(0,y+f*.5,w);y+=f}m.icon('map-marker',f*.6,y+f*.75,1.3);y=m.bloque(q,f*1.9,y,w-f*1.9)});if(D.hours.length){m.rule(0,y+f*.5,w);y+=f;m.icon('clock',f*.6,y+f*.65,1.2);y=m.horario(f*1.9,y,w-f*1.9)}}
-   else{const ax=f*2.2,tx=w*.66;
+   if(narrow){D.list.forEach((q,i)=>{if(i){m.rule(0,y+f*.5,w);y+=f}const sg=D.list.some(z=>z.addr.length)||D.hours.length?f*1.9:0;if(q.addr.length)m.icon('map-marker',f*.6,y+f*.75,1.3);y=m.bloque(q,sg,y,w-sg)});if(D.hours.length){if(D.list.length){m.rule(0,y+f*.5,w);y+=f}m.icon('clock',f*.6,y+f*.65,1.2);y=m.horario(f*1.9,y,w-f*1.9)}}
+   else{const ax=f*2.2,tx=D.list.some(z=>z.tel.length)?w*.66:w+f;
     D.list.forEach((q,i)=>{if(i){m.rule(0,y+f*.45,w,m.S.bg?m.S.ln:'#ffffff',m.S.bg?.5:.28);y+=f*.95}const y0=y;let a=y0,t=y0;
      if(q.addr.length)m.icon('map-marker',f*.8,y0+f*(q.name?1.25:.95),1.7);if(q.name)a=m.text(m.may(q.name),ax,a,tx-ax-f,{...m.tt,size:(m.S.nk||1.3)*.9,one:true,name:'Sucursal'});if(q.addr.length)a=m.text(q.addr.join('\n'),ax,a,tx-ax-f,{name:'Dirección'});
      if(q.hours.length)a=m.horario(ax,a+f*.2,tx-ax-f,{list:q.hours,stack:true,k:.9});
@@ -176,11 +176,11 @@
   c.renderAll();const u=c.toDataURL({format:'jpeg',quality:.86});c.dispose();return u}
  // Cada muestra se dibuja (y baja su letra) hasta que se asoma en pantalla.
  const ojo=new WeakMap();
- async function galeria(wrap,{b,tipo,pos,w=W,h=H,room,pick}){const t=++turno;wrap.dataset.t=t;const D=datos(b)||EJEMPLO,grid=wrap.querySelector('.acLista')||(()=>{const c=document.createElement('div'),g=document.createElement('div');c.className='acFiltro';g.className='acLista';g.setAttribute('role','group');wrap.replaceChildren(c,g);return g})(),chips=wrap.firstChild;
+ async function galeria(wrap,{b,tipo,pos,w=W,h=H,room,pick,dibuja}){const t=++turno;wrap.dataset.t=t;const D=datos(b)||EJEMPLO,grid=wrap.querySelector('.acLista')||(()=>{const c=document.createElement('div'),g=document.createElement('div');c.className='acFiltro';g.className='acLista';g.setAttribute('role','group');wrap.replaceChildren(c,g);return g})(),chips=wrap.firstChild;
   if(!grid.children.length){grid.append(...TIPOS.map(([k,n,g])=>{const x=document.createElement('button'),im=new Image(),s=document.createElement('small');x.type='button';x.dataset.k=k;x.dataset.g=g;im.alt='';s.textContent=n;x.append(im,s);return x}));
    chips.append(...[['','Todos · '+TIPOS.length],...Object.entries(EST.G)].map(([g,n])=>{const x=document.createElement('button');x.type='button';x.dataset.g=g;x.textContent=n;x.setAttribute('aria-pressed',String(!g));x.onclick=()=>{for(const y of chips.children)y.setAttribute('aria-pressed',String(y===x));for(const y of grid.children)y.hidden=!!g&&y.dataset.g!==g;grid.scrollLeft=0};return x}))}
   ojo.get(wrap)?.disconnect();const cola=[];let busy=false;
-  const sigue=async()=>{if(busy)return;busy=true;while(cola.length&&wrap.dataset.t==t){const x=cola.shift();try{await listas(b,x.dataset.k);x.firstChild.src=mini(D,b,x.dataset.k,pos,w,h,room)}catch(e){console.error('acomodo',x.dataset.k,e)}await new Promise(r=>setTimeout(r))}busy=false};
+  const sigue=async()=>{if(busy)return;busy=true;while(cola.length&&wrap.dataset.t==t){const x=cola.shift();try{await listas(b,x.dataset.k);x.firstChild.src=dibuja?dibuja(x.dataset.k):mini(D,b,x.dataset.k,pos,w,h,room)}catch(e){console.error('acomodo',x.dataset.k,e)}await new Promise(r=>setTimeout(r))}busy=false};
   const eye=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){eye.unobserve(e.target);cola.push(e.target)}sigue()},{rootMargin:'250px'});ojo.set(wrap,eye);
   for(const x of grid.children){x.firstChild.style.aspectRatio=w+'/'+h;x.setAttribute('aria-pressed',String(x.dataset.k===tipo));x.onclick=()=>{for(const y of grid.children)y.setAttribute('aria-pressed',String(y===x));pick(x.dataset.k)};eye.observe(x)}
   const cur=grid.querySelector('[aria-pressed=true]');if(cur&&grid.scrollWidth>grid.clientWidth)grid.scrollLeft=Math.max(0,cur.offsetLeft-grid.offsetLeft-60)}
@@ -212,5 +212,5 @@
  const dice=(tipo,p)=>'\nDATOS DE CONTACTO: agrúpalos todos en una zona limpia y oscura o de color sólido '+({abajo:'en la parte inferior, a todo el ancho',arriba:'en la parte superior, a todo el ancho',izquierda:'en una columna al lado izquierdo, de arriba a abajo',derecha:'en una columna al lado derecho, de arriba a abajo'})[p]+'. Acomodo: '+(DICE[EST.by(tipo)[3]]||DICE.renglones)+(EST.by(tipo)[5]?'. Diseño de esa zona: '+EST.by(tipo)[5]:'')+(lado(p)?'; como la columna es angosta, apila los bloques uno debajo de otro':'')+'. Ni el protagonista ni el título invaden esa zona, y ningún dato queda fuera de ella. Copia teléfonos, números y direcciones carácter por carácter, sin repetirlos.';
  // Los datos correctos en un renglón, para compararlos con lo que dibujó la IA.
  const repaso=b=>{const D=datos(b);if(!D)return '';const hs=h=>h.map(q=>q.join(' ').trim());return [...D.list.flatMap(x=>[...x.tel,x.addr.join(', '),...hs(x.hours)]),...hs(D.hours),D.social].filter(Boolean).join(' · ').replace(/\.$/,'')};
- window.mrAcomodos={repaso,listas,dice,datos,arma,de,galeria,botones,cfg,guarda,abre,lugar,lado,marca};
+ window.mrAcomodos={pinta,taller:{mesa,HAZ,aspecto,colores,lum,EJEMPLO},repaso,listas,dice,datos,arma,de,galeria,botones,cfg,guarda,abre,lugar,lado,marca};
 })();

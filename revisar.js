@@ -33,6 +33,9 @@ let forceCb = null, populated = false;
 
 const MISS = { taqueria: 'taquería', tambien: 'también', telefono: 'teléfono', direccion: 'dirección', ubicacion: 'ubicación', promocion: 'promoción', sabado: 'sábado', miercoles: 'miércoles', mexico: 'México', tehuacan: 'Tehuacán', rapido: 'rápido', cafe: 'café', menu: 'menú', clasico: 'clásico', jamon: 'jamón', pina: 'piña', 'ñ': '' };
 function walk(list, out) { list.forEach(o => { if (o.type === 'group' && o._objects) walk(o._objects, out); else out.push(o); }); return out; }
+/* medidas reales en el lienzo, también para lo que va dentro de un grupo */
+const raiz = o => { while (o.group) o = o.group; return o; };
+function marco(o) { if (!o.group) return o.getBoundingRect(true, true); const m = o.calcTransformMatrix(), w = o.width / 2, h = o.height / 2, p = [[-w, -h], [w, -h], [w, h], [-w, h]].map(([x, y]) => fabric.util.transformPoint(new fabric.Point(x, y), m)), xs = p.map(q => q.x), ys = p.map(q => q.y), left = Math.min(...xs), top = Math.min(...ys); return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top }; }
 const objs = () => walk(canvas.getObjects(), []);
 const lum = (r, g, b) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
 const digits = s => String(s || '').replace(/\D+/g, '');
@@ -42,7 +45,7 @@ function allTexts() { return objs().filter(o => isText(o) && o.visible !== false
 function fillRGB(o) { try { if (!o.fill || typeof o.fill !== 'string') return null; const c = new fabric.Color(o.fill).getSource(); return c; } catch (e) { return null; } }
 function bgBehind(o) {
   try {
-    const r = o.getBoundingRect(true, true); const pad = 2;
+    const r = marco(o); const pad = 2;
     const vis = o.visible; o.visible = false; canvas.renderAll();
     const c = canvas.toCanvasElement(Math.min(1, 160 / Math.max(r.width, r.height, 1)), { left: Math.max(0, r.left - pad), top: Math.max(0, r.top - pad), width: Math.max(4, r.width + pad * 2), height: Math.max(4, r.height + pad * 2) });
     o.visible = vis; canvas.renderAll();
@@ -69,7 +72,7 @@ function check() {
       String(l.phone || '').split(/[-–·\/y,]+/).map(digits).filter(d => d.length >= 7).forEach(d => { if (!fd.includes(d)) miss.push(`${tit}: teléfono ${d.replace(/(\d{3})(\d{3})(\d+)/, '$1 $2 $3')}`); });
       const adr = norm(l.address).split(' ').filter(w => w.length > 3).slice(0, 4); if (adr.length && adr.filter(w => full.includes(w)).length < Math.min(2, adr.length)) miss.push(`${tit}: dirección`);
     });
-    if (miss.length) add('err', 'Faltan datos del cliente: ' + miss.map(esc).join(' · '), null, { t: '➕ Poner datos', f: async () => { const lines = genClientAdd(b, '*', { gcName: false, gcPhone: true, gcAddr: true, gcHours: true, gcSocial: true, gcExtra: false }); const fs = Math.round(W * 0.03), m = W * 0.04; const t = newText(lines.join('\n'), { left: m, top: H - m - fs * 1.4 * lines.length, width: W - 2 * m, fontSize: fs, fontFamily: b.fontText || 'Poppins', fontWeight: 700, textAlign: 'center', fill: '#ffffff', lineHeight: 1.25, name: 'Datos del cliente' }); setShadow(t, true, '#000000', 10, 4); canvas.add(t); canvas.setActiveObject(t); canvas.requestRenderAll(); pushHistory(); } });
+    if (miss.length) add('err', 'Faltan datos del cliente: ' + miss.map(esc).join(' · '), null, { t: '➕ Poner datos', f: async () => { dlg.close(); await window.mrPiezas.abre('suelta'); } });
   } else add('info', 'No elegiste cliente: no puedo comprobar su logo ni sus datos.');
   /* ortografía básica */
   const bad = [];
@@ -82,7 +85,7 @@ function check() {
   /* legibilidad, tamaño y bordes */
   const story = H / W > 1.7; let contrastN = 0;
   texts.forEach(o => {
-    const r = o.getBoundingRect(true, true), size = (o.fontSize || 0) * (o.scaleY || 1), nm = esc(String(o.text).replace(/\s+/g, ' ').slice(0, 28));
+    const r = marco(o), size = (o.fontSize || 0) * (o.group ? o.getObjectScaling().scaleY : o.scaleY || 1), nm = esc(String(o.text).replace(/\s+/g, ' ').slice(0, 28));
     if (size < W * 0.016) add('warn', `Texto muy pequeño para celular: “${nm}”.`, o);
     if (r.left < W * 0.015 || r.top < H * 0.01 || r.left + r.width > W * 0.985 || r.top + r.height > H * 0.99) add('warn', `Texto pegado al borde o cortado: “${nm}”.`, o);
     else if (story && (r.top < H * 0.12 || r.top + r.height > H * 0.84)) add('info', `Está en la zona que tapan los botones de historias: “${nm}”.`, o);
@@ -99,8 +102,8 @@ function render(list) {
   const e = list.filter(x => x.sev === 'err').length, w = list.filter(x => x.sev === 'warn').length;
   q('#revSum').innerHTML = !list.length ? '🎉 Todo en orden: no encontré problemas.' : (e ? `❌ ${e} problema${e > 1 ? 's' : ''} importante${e > 1 ? 's' : ''}` : '') + (e && w ? ' · ' : '') + (w ? `⚠ ${w} aviso${w > 1 ? 's' : ''}` : '') + (!e && !w ? 'ℹ Solo sugerencias' : '');
   q('#revList').innerHTML = list.map((x, i) => `<div class="it ${x.sev}"><span class="ic">${x.sev === 'err' ? '❌' : x.sev === 'warn' ? '⚠' : 'ℹ'}</span><div class="tx">${x.msg}<div class="bt">${x.o ? `<button type="button" data-v="${i}">👁 Ver</button>` : ''}${x.fix ? `<button type="button" data-f="${i}">${x.fix.t}</button>` : ''}</div></div></div>`).join('');
-  q('#revList').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const o = list[+b.dataset.v].o; try { canvas.setActiveObject(o); canvas.requestRenderAll(); try { renderProps(); } catch (e) {} } catch (e) {} });
-  q('#revList').querySelectorAll('[data-f]').forEach(b => b.onclick = async () => { try { b.disabled = true; await list[+b.dataset.f].fix.f(); run(); } catch (e) { alertErr(e); } });
+  q('#revList').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const o = raiz(list[+b.dataset.v].o); try { canvas.setActiveObject(o); canvas.requestRenderAll(); try { renderProps(); } catch (e) {} } catch (e) {} });
+  q('#revList').querySelectorAll('[data-f]').forEach(b => b.onclick = async () => { try { b.disabled = true; await list[+b.dataset.f].fix.f(); if (dlg.open) run(); } catch (e) { alertErr(e); } });
   return e;
 }
 function run() { canvas.discardActiveObject(); const l = check(); const e = render(l); return { list: l, errs: e }; }

@@ -99,7 +99,7 @@ async function arma(dato) {
 }
 /* solo se agranda parejo: estirarla de un lado deformaría las letras */
 function manijas(g) { g.setControlsVisibility({ ml: false, mr: false, mt: false, mb: false }); }
-for (const e of ['selection:created', 'selection:updated']) canvas.on(e, () => { const o = canvas.getActiveObject(); if (o && (o.mrTabla || o.mrQr)) manijas(o); });
+for (const e of ['selection:created', 'selection:updated']) canvas.on(e, () => { const o = canvas.getActiveObject(); if (o && (o.mrTabla || o.mrQr || o.mrPieza)) manijas(o); });
 /* misma esquina, tamaño y giro que la anterior */
 function hereda(g, v) { g.set({ scaleX: v.scaleX, scaleY: v.scaleY, angle: v.angle || 0, opacity: v.opacity == null ? 1 : v.opacity, originX: 'left', originY: 'top', name: g.name, campo: v.campo, lockedLayer: v.lockedLayer }); if (v.lockedLayer) g.set({ selectable: false, evented: false }); return g; }
 async function cambiaEn(v, d) {

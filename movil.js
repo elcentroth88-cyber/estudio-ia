@@ -9,6 +9,7 @@
   ai:'M10 3C9 10 8 11 2 13c6 1 7 3 8 9 2-6 3-8 9-9-6-2-7-3-9-10Zm9-2v6m-3-3h6',
   tpl:'M3 4h18v16H3zM10 4v16m0-10h11', elem:'M7 2l5 9H2zM3 15h7v7H3zM20 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm-3 7 5 5-5 5-5-5z',
   text:'M4 7V4h16v3m-8-3v16m-4 0h8',img:'M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M17 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
+  data:'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21ZM14.5 9.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',
   brand:'M3 7l5 4 4-7 4 7 5-4-2 10H5zM6 21h12',
   layers:'M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5',
   tools:'M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6m-8 0v6',
@@ -30,8 +31,9 @@
    body.classList.remove('phoneSize','phoneZoom');
  }
  function run(id){close();get(id).click()}
+ const guardar=()=>{close();if(!(window.mrPiezas&&mrPiezas.avisa('Descargar así',()=>run('bDownload'))))run('bDownload')};
  async function share(){
-   close();
+   close();if(window.mrPiezas&&mrPiezas.avisa('Compartir así',share))return;
    try{
      if(!navigator.share||!navigator.canShare)return run('bDownload');
      const url=withHidden(()=>canvas.toDataURL({format:'png',multiplier:1/zoom}));
@@ -42,7 +44,7 @@
    }catch(err){if(err.name!=='AbortError')run('bDownload')}
  }
  for(const [k,label,id] of [['home','Mis diseños','bDesigns'],['undo','Deshacer','bUndo'],['redo','Rehacer','bRedo'],['menu','Menú','mobMenuBtn'],['pages','Páginas','mobPagesBtn'],['save','Descargar','bDownload'],['share','Compartir']]){
-   const b=button(k,label,!id?share:k==='menu'?()=>get(id).click():()=>run(id));top.append(b);
+   const b=button(k,label,!id?share:k==='menu'?()=>get(id).click():k==='save'?guardar:()=>run(id));top.append(b);
    if(k==='undo'||k==='redo'){
      const sync=()=>b.disabled=get(id).disabled;
      new MutationObserver(sync).observe(get(id),{attributes:true,attributeFilter:['disabled']});sync();
@@ -53,13 +55,13 @@
  },true);
  selection.id='phoneSelection';get('tools').append(selection);
  const nav=get('mobNav');
- for(const [k,label] of [['ai','IA'],['tpl','Plantillas'],['layers','Capas'],['elem','Elementos'],['text','Texto'],['img','Fotos'],['brand','Marca'],['tools','Más']]){
+ for(const [k,label] of [['ai','IA'],['tpl','Plantillas'],['layers','Capas'],['elem','Elementos'],['text','Texto'],['data','Datos'],['img','Fotos'],['brand','Marca'],['tools','Más']]){
    const orig=nav.querySelector('[data-mn="'+k+'"]');
    const b=button(k,label,()=>{
      body.classList.remove('phoneZoom','phoneSize');
      if(k!=='tools')body.classList.remove('phoneSelection');
      if(k!=='ai'&&get('chat').classList.contains('show'))get('bChat').click();
-     if(k==='brand')run('tBrand');else orig.click();
+     if(k==='brand')run('tBrand');else if(k==='data')run('tDatos');else orig.click();
    },true);
    bottom.append(b);
    if(orig)new MutationObserver(()=>b.classList.toggle('chosen',orig.classList.contains('on'))).observe(orig,{attributes:true,attributeFilter:['class']});
