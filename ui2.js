@@ -357,7 +357,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
   var SEC_RULES = [
     [/nombre de la capa|^\s*↻? ?giro|alinear al lienzo|^orden$|al frente|duplicar.*eliminar|bloquear/, 'pos'],
     [/para disenos en serie/, 'serie'],
-    [/color de la franja|^relleno|^borde|^contorno|^esquinas redondas/, 'color'],
+    [/color del degradado|^relleno|^borde|^contorno|^esquinas redondas/, 'color'],
     [/animacion/, 'anim'],
     [/opacidad|modo de fusion|trazo y efectos|efectos de foto|^sombra|activar sombra|efectos \(como canva\)|efectos rapidos|neon/, 'fx'],
     [/estilos rapidos|dorado 3d/, 'styles'],
@@ -484,7 +484,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     /* letras o íconos que quedaron estirados de un solo lado */
     if (window.estirada && (estirada(o) || volteada(o))) list.push(B('scaling', volteada(o) ? 'Enderezar' : 'Quitar estirado', 'Regresar letras e íconos a su forma normal', function () { quitarEstirado(o); ctxBuild(); }, 'u2acc'));
     var SEC = function (icon, label, k, title) { return B(icon, label, title || label, function () { openSec(k); }); };
-    if (window.mrFranja && mrFranja.de(o)) list.push(B('palette', 'Color de la franja', 'Cambiar el degradado que va detrás de los datos', function () { mrFranja.abre(); }, 'u2acc'));
+    if (window.mrFranja && mrFranja.de(o) && !isText(o)) list.push(B('palette', 'Color del degradado', 'Cambiar el degradado que va detrás de los datos', function () { mrFranja.abre(); }, 'u2acc'));
     if (o.mrFranja) { list.push(SEC('blend', 'Efectos', 'fx')); }
     else if (o.type === 'group') { if (o.mrTabla) list.push(B('pencil', 'Cambiar tabla', 'Cambiar productos y precios', function () { mrTablas.abrir(o); })); if (o.mrQr) list.push(B('pencil', 'Cambiar QR', 'Cambiar a dónde lleva este código', function () { mrExtras.qr(); })); list.push(B('ungroup', 'Desagrupar', 'Desagrupar (Ctrl+Shift+G)', function () { act('ungroup'); })); list.push(SEC('blend', 'Efectos', 'fx')); }
     else if (typeof isImg === 'function' && isImg(o)) {
@@ -517,6 +517,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
       list.push(SEC('type', 'Fuente', 'text', 'Texto y fuente'));
       list.push(SEC('heading', 'Estilos', 'styles', 'Estilos de texto'));
       list.push(SEC('palette', 'Color', 'color', 'Color y contorno'));
+      if (window.mrFranja && mrFranja.de(o)) list.push(B('palette', 'Color del degradado', 'Cambiar el degradado que va detrás de los datos', function () { mrFranja.abre(); }, 'u2acc'));
       list.push(SEC('blend', 'Efectos', 'fx'));
       list.push(B('a-large-small', 'Letras IA', 'Título con letras artísticas', function () { var t = byId('aLetters'); if (t) t.click(); }, 'u2ai'));
     } else {
