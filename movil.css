@@ -326,6 +326,11 @@ body.mob.phoneReady #mobSel button[data-ms=del]:active{background:#8f1414;color:
 #dlgGen .pdIdeaDel{width:44px;height:44px;min-height:0;padding:0}
 .pdPlanBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pdPlanBtns button,#pdThink{min-height:44px}#pdThink{width:100%;margin-top:10px}
 #mrPedido .pdIdea>textarea{padding:10px 12px;min-height:44px}
+#pdTxt{border:1px solid #ffd23f55;border-radius:12px;padding:12px;margin:14px 0}#pdTxt[hidden]{display:none}#pdTxt h4{margin-top:0}
+.pdTxtRow{display:grid;gap:10px;padding:14px 0;border-top:1px solid var(--line)}.pdTxtRow>label{margin:0!important}
+#mrPedido .pdTxtRow textarea,#mrPedido #pdLines{display:block;width:100%;min-height:44px;margin-top:5px;padding:10px 12px;font-size:16px;line-height:1.4;resize:none;overflow:hidden}#mrPedido .pdTxtRow .pdTxtT{font-weight:700}
+.pdTxtSay{display:flex;flex-wrap:wrap;gap:6px}.pdTxtSay:empty{display:none}.pdTxtSay small{flex:1 0 100%;font-size:12.5px;color:var(--muted)}.pdTxtSay button{min-height:40px;height:auto;padding:7px 11px;white-space:normal;text-align:left;line-height:1.3;font-size:13.5px}
+#mrPedido #pdPropose{min-height:44px;height:auto;white-space:normal}#mrPedido #pdPropose[hidden]{display:none}
 /* carpetas de plantillas */
 #tplHead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}#tplHead h3{margin:0;font-size:18px;flex:1;min-width:140px}#tplHead p{margin:0}#tplHead button{min-height:44px}
 #tplGrid.mrFolders{grid-template-columns:repeat(auto-fill,minmax(min(46%,180px),1fr));gap:22px 14px;padding-top:10px}

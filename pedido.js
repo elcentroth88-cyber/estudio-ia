@@ -64,6 +64,8 @@
    <label>Propuestas<select id="pdN"></select></label>
    <label>Cliente<select id="pdClient"></select></label>
    <label class="pdWide">Título que saldrá en el diseño<input id="pdTitle" maxlength="80"></label>
+   <label class="pdWide" id="pdLinesBox">Otros textos, uno por renglón<textarea id="pdLines" rows="2" maxlength="700" placeholder="Opcional. Solo sale lo que escribas aquí"></textarea></label>
+   <button type="button" class="pdWide" id="pdPropose">✍️ Que la IA me proponga textos</button>
    <label class="pdWide" id="pdUseBox" hidden>Cómo usar tus fotos<select id="pdUse"><option value="each">Una foto distinta en cada diseño</option><option value="all">Todas las fotos en cada diseño</option></select></label>
    <label class="pdWide" id="pdDataBox">Teléfonos, direcciones y horario<select id="pdData"></select></label>
    <label class="pdWide" id="pdRoomBox" hidden>Tamaño del espacio libre<select id="pdRoom"><option value="s">Chico · 1 o 2 renglones</option><option value="m">Mediano · una sucursal con horario</option><option value="l">Grande · varias sucursales</option></select></label>
@@ -77,6 +79,8 @@
   <div id="pdLetras" class="mrLetras" role="group" aria-labelledby="pdLetHead"></div>
   <div id="pdPlan" hidden><h4 class="pdHead">Ideas de la IA</h4><p class="pdBankHead">Corrige los textos, cambia la foto o quita las que no te gusten. Todavía no se crea ninguna imagen.</p><div id="pdIdeaList"></div>
   <div class="pdPlanBtns"><button type="button" id="pdMore">🔄 Otras ideas</button><button type="button" id="pdNoPlan">Quitar ideas</button></div></div>
+  <div id="pdTxt" hidden><h4 class="pdHead">Textos de tus diseños</h4><p class="pdBankHead">Esto es lo que saldrá escrito, tal cual. Corrige, borra o agrega. Todavía no se crea ninguna imagen.</p><div id="pdTxtList"></div>
+  <div class="pdPlanBtns"><button type="button" id="pdTxtMore">🔄 Otros textos</button><button type="button" id="pdTxtNone">Sin letras</button><button type="button" id="pdTxtOff">Quitar esta lista</button></div></div>
   <p id="pdInfo" role="status"></p>
   <button type="button" class="pri" id="pdGo"></button>
   <button type="button" id="pdThink">💡 Que la IA proponga títulos y fotos</button>
@@ -86,6 +90,7 @@
  body.prepend(box,back);
  for(let i=1;i<=12;i++)get('pdN').add(new Option(i,i));
 
+ let txts=null,txtMine=false;/* textos que revisa la persona, uno por diseño; txtMine = ya les movió */
  let plan=null;/* ideas propuestas por la IA: título, frase, platillo, foto y escena */
  let photos=[],backs=[],style='',base='',manual=new Set(),running=false;
  function view(advanced){dlg.classList.toggle('mrQuick',!advanced);body.scrollTop=0;if(!advanced)paint()}
@@ -101,7 +106,11 @@
  const OTHER=/\b(?:felicita\w*|invita\w*|noticia\w*|avisos?|mensajes?|esquelas?|portadas?|eventos?|cumplea\w*|bodas?|navid\w*|marcas? de agua|logo\w*)\b/;
  function ownTitle(o){const t=get('pdText').value,p=plain(t);if(!o.title||/["“]/.test(t)||OTHER.test(p))return '';
   const said=wordsOf(o.title);return PROMO.test(p)||bankMine().some(i=>{const w=wordsOf(i.name);return w.length&&w.every(x=>said.includes(x))})?o.title:''}
- const writes=()=>!plan&&!manual.has('pdTitle')&&!get('pdTitle').value.trim();
+ // Lo que escribió la persona: título y renglones. Si no hay nada, la IA propone y ella revisa antes de crear.
+ const split=v=>String(v||'').split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
+ const typed=()=>[get('pdTitle').value.trim(),...split(get('pdLines').value)].filter(Boolean);
+ const rowTexts=x=>{const l=[x.title.trim(),...split(x.lines)].filter(Boolean);return l.filter((t,i)=>l.indexOf(t)===i)};
+ const writes=()=>!plan&&!txts&&!typed().length;
  // "Dejar el espacio libre" sirve con o sin cliente; las demás opciones necesitan datos guardados.
  const dataKey=has=>has?'pdDataCli':'pdDataSin';let dataHas=null;
  function dataOpts(has){if(has===dataHas)return;dataHas=has;const l=[['space','Dejar el espacio libre · los pongo yo'],...(has?[['app','Los pone la app · exactos y corregibles'],['ai','Los dibuja la IA con la letra elegida · revísalos']]:[]),['none',has?'No ponerlos':'Sin espacio para datos']];
@@ -118,23 +127,29 @@
   if(!manual.has('pdClient'))get('pdClient').value=o.client?o.client.id:base;
   if(!manual.has('pdTitle'))get('pdTitle').value=ownTitle(o);
   if(!manual.has('pdSize'))get('pdSize').value=o.size||'cur';
+  if(txts){const n=+get('pdN').value;if(txts.length!==n){while(txts.length<n)txts.push({...txts[txts.length-1]});txts.length=n;txtPaint()}}
   if(!manual.has('pdUse'))get('pdUse').value=o.all?'all':o.each||usePhotos().length===+get('pdN').value?'each':'all';
   paint(o);
  }
  function paint(o=readOrder(get('pdText').value)){
   bankPaint();const b=brandById(get('pdClient').value),hasData=!!b&&dataRows(b).length>0;dataOpts(hasData);get('pdRoomBox').hidden=get('pdData').value!=='space'||mrAcomodos.lado(mrAcomodos.cfg().pos);lookPaint(b);
-  const photos=usePhotos();const n=+get('pdN').value,each=photos.length>1&&get('pdUse').value==='each',title=get('pdTitle').value.trim(),phrases=phrasesOf();
-  const ideas=freeOrder(o);get('pdPlan').hidden=!plan;get('pdUseBox').hidden=photos.length<2||!!plan||ideas;
-  for(const id of ['pdN','pdTitle'])get(id).closest('label').hidden=!!plan||id==='pdTitle'&&ideas;if(plan||ideas)get('pdBank').hidden=true;
-  get('pdThink').hidden=!!plan||ideas||!get('pdText').value.trim();get('pdThink').disabled=running;
-  get('pdTitle').placeholder=writes()?'Vacío: lo escribe la IA':phrases.length?'Vacío: usa las frases de tu cliente':'Vacío: sin mensaje';
+  const photos=usePhotos();const n=+get('pdN').value,each=photos.length>1&&get('pdUse').value==='each',said0=typed();
+  const ideas=freeOrder(o);get('pdTxt').hidden=!txts;get('pdPlan').hidden=!plan;get('pdUseBox').hidden=photos.length<2||!!plan||ideas;
+  for(const id of ['pdN','pdTitle'])get(id).closest('label').hidden=!!plan||id==='pdTitle'&&(ideas||!!txts);get('pdLinesBox').hidden=!!plan||ideas||!!txts;get('pdPropose').hidden=!!plan||ideas||!!txts||!get('pdText').value.trim();get('pdPropose').disabled=get('pdTxtMore').disabled=running;if(plan||ideas)get('pdBank').hidden=true;
+  get('pdThink').hidden=!!plan||!!txts||ideas||!get('pdText').value.trim();get('pdThink').disabled=running;
+  get('pdTitle').placeholder=writes()?'Vacío: la IA propone y tú revisas':'Opcional';
   const notes=[],wash=mrEntender.wantsClean(get('pdText').value)?mrEntender.pending([...photos.filter(f=>f instanceof File),...backs.slice(0,n)]):0;
   if(o.asked>12)notes.push('El máximo es 12 por pedido.');
   if(each&&photos.length>n)notes.push('Solo se usarán las primeras '+n+' fotos. Aumenta las propuestas para usarlas todas.');
   if(each&&photos.length<n)notes.push('Hay menos fotos que propuestas: se repetirán en orden.');
   if(plan||ideas)notes.splice(0);
-  else if(writes())notes.push('La IA escribirá los textos según tu pedido. Para poner los tuyos, llena el título.');
-  else if(!title&&!phrases.length)notes.push('Sin título: la imagen saldrá sin mensaje.');
+  else if(txts)notes.push(txts.some(x=>rowTexts(x).length)?'En la imagen saldrán solo los textos de la lista.':'La imagen saldrá sin letras.');
+  else if(writes())notes.push('Primero verás los textos y los corriges. La imagen se crea después, con lo que tú apruebes.');
+  else{notes.push('En la imagen saldrá solo: '+said0.map(t=>'“'+t+'”').join(' · ')+'.');
+   const put=plain(said0.join(' ')),lost=[...new Set((plain(mrUnDiseno(get('pdText').value)).match(/\d[\d.,:x/]*\d|\d/g)||[]))].filter(d=>!put.includes(d));
+   if(lost.length)notes.push('Tu pedido trae '+lost.map(d=>'“'+d+'”').join(', ')+' y no está en tus textos: agrégalo si debe salir.')}
+  const datos=get('pdData').value;if(b&&!b.logo&&!writes()&&!ideas){if(plan)notes.push('También saldrá el nombre “'+b.name+'”, porque este cliente no tiene logo.');else if(!(txts?txts.every(x=>plain(rowTexts(x).join(' ')).includes(plain(b.name))):plain(said0.join(' ')).includes(plain(b.name))))notes.push('Este cliente no tiene logo: si quieres que salga su nombre, agrégalo a los textos.')}
+  if(datos==='app'&&!writes())notes.push('Aparte van los datos del negocio.');
   if(get('pdData').value==='ai')notes.push('La IA dibujará dirección, teléfonos y horario con la letra que elijas. Puede cambiar un número: revísalos antes de publicar.');
   const said=plain(get('pdText').value);
   if(/\bfotos?\b|\bimagenes\b/.test(said)&&!photos.length&&!backs.length)notes.push('Mencionaste fotos: agrégalas con los botones de arriba.');
@@ -147,8 +162,38 @@
   get('pdInfo').textContent=said.trim()?notes.join(' '):'';
   const q=window.daQuality?.()||'medium',price=IMG_PRICE[q];
   const nn=plan?plan.length:n;get('pdGo').textContent=ideas&&!plan?'💡 Proponer '+n+' idea'+(n>1?'s':'')+' · cobro mínimo':'✨ Crear '+nn+' diseño'+(nn>1?'s':'')+' con '+engineName()+(price?' · $'+((nn+(ideas&&!plan?0:wash))*price).toFixed(2):'')+' + análisis';
+  if(writes()&&!ideas)get('pdGo').textContent='✍️ Ver los textos antes de crear · cobro mínimo';
   get('pdGo').disabled=running||!get('pdText').value.trim();
  }
+ // Textos propuestos por la IA: quedan en una lista que la persona corrige; no se crea nada todavía.
+ async function propose(){
+  const text=get('pdText').value.trim();if(running||!text||needKey())return;
+  if(txts&&txtMine&&!confirm('Se cambian los textos que ya corregiste por otros nuevos. ¿Seguimos?'))return;
+  const b=brandById(get('pdClient').value),n=+get('pdN').value,mine=typed(),old=(txts||[]).map(x=>x.title).filter(Boolean);
+  running=true;paint();busy('Escribiendo los textos…');
+  try{
+   const got=await mrEntender.textos({text,n,client:b?.name,title:get('pdTitle').value.trim(),avoid:old}),extra=mine.slice(get('pdTitle').value.trim()?1:0);
+   txts=Array.from({length:n},(_,i)=>{const r=got[i]||[];return {title:r[0]||'',lines:[...new Set([...extra,...r.slice(1)])].join('\n')}});
+   if(b&&!b.logo&&got.length)for(const x of txts)if(!plain(rowTexts(x).join(' ')).includes(plain(b.name)))x.lines=[...split(x.lines),b.name].join('\n');/* sin logo, el nombre va a la vista y se puede borrar */
+   txtMine=false;plan=null;txtPaint();
+  }catch(e){alertErr(e)}finally{busy();running=false;paint()}
+  if(txts)get('pdTxt').scrollIntoView({block:'start',behavior:'smooth'});
+ }
+ function txtPaint(){
+  const el=t=>document.createElement(t),say=phrasesOf().slice(0,8);
+  get('pdTxtList').replaceChildren(...(txts||[]).map((x,i)=>{
+   const row=el('div'),head=el('b'),lt=el('label'),t=el('textarea'),ll=el('label'),l=el('textarea');row.className='pdTxtRow';head.textContent='Diseño '+(i+1);
+   t.rows=1;t.maxLength=90;t.value=x.title;t.className='pdTxtT';lt.append('Título',t);t.oninput=()=>{x.title=line(t);txtMine=true;paint()};
+   l.rows=1;l.maxLength=700;l.value=x.lines;l.placeholder='Sin más textos';ll.append('Otros textos, uno por renglón',l);l.oninput=()=>{x.lines=l.value;grow(l);txtMine=true;chips();paint()};
+   const ch=el('div');ch.className='pdTxtSay';
+   const chips=()=>{const left=say.filter(p=>!rowTexts(x).includes(p));ch.replaceChildren(...left.map(p=>{const c=el('button');c.type='button';c.textContent='＋ '+p;c.setAttribute('aria-label','Agregar al diseño '+(i+1)+': '+p);c.onclick=()=>{x.lines=[...split(x.lines),p].join('\n');l.value=x.lines;grow(l);txtMine=true;chips();paint()};return c}));if(left.length)ch.prepend(Object.assign(el('small'),{textContent:'Frases de tu cliente. Toca para agregar:'}))};
+   chips();row.append(head,lt,ll,ch);return row}));
+  requestAnimationFrame(growAll);
+ }
+ const txtDrop=()=>{if(!txtMine)txts=null};/* lo que ya corrigió la persona no se pierde */
+ get('pdPropose').onclick=get('pdTxtMore').onclick=propose;
+ get('pdTxtOff').onclick=()=>{if(txtMine&&!confirm('Se borran los textos que corregiste. ¿Seguimos?'))return;txts=null;txtMine=false;paint()};
+ get('pdTxtNone').onclick=()=>{for(const x of txts)x.title=x.lines='';txtMine=true;txtPaint();paint()};
  // Mismos estilos de la galería: los del cliente, los guardados en este equipo y los generales.
  (window.mrPrecios=window.mrPrecios||[]).push(()=>paint());
  window.mrStyleList=()=>[...mrFlyers.filter(x=>x.flyer),...genStyles,...mrFlyers.filter(x=>!x.flyer)];
@@ -194,7 +239,7 @@
  // "Hazme 10 flyers": sin tema ni título, o si se le pide que proponga, la IA hace primero una lista de ideas.
  const ASK=/\b(propon(?:ga|gas|me|er|gan)?|propongas?|sorprende(?:me)?|a tu criterio|como tu quieras|tu (?:decide|decides|elige|escoge|pon)|decide tu|elige tu|libertad|virale?s?|tendencias?|collages?|(?:varios|diferentes|distintos) platillos)\b/;
  const EMPTY=/^(?:|un[oa]?s?|de|para|con|variad[oa]s?|diferentes?|distint[oa]s?|nuev[oa]s?|por favor|\s|[.,!¡])*$/;
- function freeOrder(o){const t=get('pdText').value;if(!t.trim()||manual.has('pdTitle')&&get('pdTitle').value.trim())return false;if(ASK.test(plain(t)))return true;return o.asked>0&&!photos.length&&!/\b(siguientes|estas|adjunt[oa]s?) (fotos|imagenes)\b/.test(plain(t))&&!manual.has('pdTitle')&&EMPTY.test(plain(o.title))&&bankMine().length>0}
+ function freeOrder(o){const t=get('pdText').value;if(!t.trim()||txts||manual.has('pdTitle')&&get('pdTitle').value.trim()||split(get('pdLines').value).length)return false;if(ASK.test(plain(t)))return true;return o.asked>0&&!photos.length&&!/\b(siguientes|estas|adjunt[oa]s?) (fotos|imagenes)\b/.test(plain(t))&&!manual.has('pdTitle')&&EMPTY.test(plain(o.title))&&bankMine().length>0}
  function dishes(){const g=new Map();if(photos.length)g.set('Fotos que subí',photos.slice());else for(const i of bankMine()){const k=i.name||'Platillo';g.has(k)?g.get(k).push(i):g.set(k,[i])}return [...g].map(([name,list])=>({name,list}))}
  const PLAN_SYS='Eres director creativo en México. Propones ideas de diseños para redes sociales de cualquier tema (noticias, felicitaciones, eventos, avisos, negocios, comida), variadas entre sí, con el tono que pide cada tema y listas para diseñar. No supongas que se trata de comida. Tus títulos detienen el dedo: usas ganchos que se comparten, como una pregunta que divide opiniones, humor cotidiano, un reto, etiquetar a alguien, una imagen muy visual o una frase que cualquiera diría. Evitas frases gastadas como "Los mejores" o "Ven y disfruta", y no usas groserías, marcas ajenas ni letras de canciones. Escribes en español de México, con acentos y signos ¡! ¿? correctos. NUNCA inventes precios, descuentos, promociones, fechas, vigencias, servicios, premios ni ingredientes: úsalos solo si vienen en el pedido. Responde solo JSON.';
  window.mrPlanSys=PLAN_SYS;
@@ -215,14 +260,14 @@
    /* fotos distintas de cada platillo, siguiendo donde se quedó el pedido anterior */
    const turn=store.get('driveTurn',0)||0,used=new Map();for(const x of got)for(const p of x.pics){const k=used.get(p.dish)||0;p.at=(turn+k)%p.dish.list.length;used.set(p.dish,k+1)}
    store.set('driveTurn',turn+Math.max(0,...used.values()));store.set('pdPast',past.concat(got.map(x=>x.title)).slice(-60));
-   plan=got;if(got.length<n)toast('La IA propuso '+got.length+' de '+n+' ideas. Puedes pedir otras.',7000);planPaint();
+   plan=got;txts=null;txtMine=false;if(got.length<n)toast('La IA propuso '+got.length+' de '+n+' ideas. Puedes pedir otras.',7000);planPaint();
   }catch(e){alertErr(e)}finally{busy();running=false;paint()}
   if(plan)get('pdPlan').scrollIntoView({block:'start',behavior:'smooth'});
  }
  // Los cuadros crecen con el texto: nada queda cortado.
- const grow=t=>{t.style.height='auto';if(t.scrollHeight)t.style.height=t.scrollHeight+2+'px'},growAll=()=>get('pdIdeaList').querySelectorAll('textarea').forEach(grow);
+ const grow=t=>{t.style.height='auto';if(t.scrollHeight)t.style.height=t.scrollHeight+2+'px'},growAll=()=>dlg.querySelectorAll('#pdIdeaList textarea,#pdTxtList textarea,#pdLines').forEach(grow);
  const line=t=>{if(/[\r\n]/.test(t.value))t.value=t.value.replace(/\s*[\r\n]+\s*/g,' ');grow(t);return t.value.trim()};
- window.addEventListener('resize',()=>{if(plan&&dlg.open)growAll()});
+ window.addEventListener('resize',()=>{if((plan||txts)&&dlg.open)growAll()});
  function planPaint(){
   const wrap=get('pdIdeaList');wrap.querySelectorAll('img[data-u]').forEach(i=>URL.revokeObjectURL(i.src));
   wrap.replaceChildren(...(plan||[]).map((x,i)=>{
@@ -301,10 +346,10 @@
  const fillClients=id=>{const pick=get('pdClient');pick.replaceChildren(new Option('Sin cliente',''),...brands.map(b=>new Option(b.name||'Cliente',b.id)));pick.value=brands.some(b=>b.id===id)?id:''};
  const helpClient=window.clientHelp?.(box.querySelector('.pdGrid'),id=>{fillClients(id);manual.add('pdClient');paint()});
  document.addEventListener('mr-clientes',()=>{if(dlg.open&&!running){fillClients(get('pdClient').value);sync()}});
- get('pdText').oninput=()=>{bankPick=null;plan=null;sync()};
+ get('pdText').oninput=()=>{bankPick=null;plan=null;txtDrop();sync()};
  get('pdDiarias').onclick=()=>{dlg.close();get('aIdeas').click()};
- get('pdIdeas').onclick=e=>{const b=e.target.closest('button');if(b){get('pdText').value=b.textContent;manual.clear();plan=null;sync();get('pdText').focus()}};
- for(const id of ['pdN','pdClient','pdTitle','pdSize','pdUse','pdData'])get(id).addEventListener(id==='pdTitle'?'input':'change',()=>{manual.add(id);if(id==='pdClient')plan=null;id==='pdN'?sync():paint()});
+ get('pdIdeas').onclick=e=>{const b=e.target.closest('button');if(b){get('pdText').value=b.textContent;manual.clear();get('pdLines').value='';plan=txts=null;txtMine=false;sync();get('pdText').focus()}};
+ for(const id of ['pdN','pdClient','pdTitle','pdSize','pdUse','pdData','pdLines'])get(id).addEventListener(id==='pdTitle'||id==='pdLines'?'input':'change',()=>{manual.add(id);if(id==='pdLines')grow(get(id));if(id==='pdClient'){plan=null;txtDrop();if(txts)txtPaint()}id==='pdN'?sync():paint()});
 
  new MutationObserver(()=>{
   if(!dlg.open||running)return;
@@ -317,7 +362,7 @@
  window.mrPlanear=async({client,ideas,conFotos})=>{
   if(running){toast('Espera a que termine el pedido anterior.');return false}if(needKey())return false;
   store.set('genClient',client);get('genClient').value=client;if(!conFotos)photos.length=backs.length=0;thumbs();await get('aDesign').onclick();await new Promise(r=>setTimeout(r));if(!dlg.open)return false;
-  pdTab(0);fillClients(client);manual=new Set(['pdClient']);const b=brandById(client),one=ideas.length===1&&ideas[0];
+  pdTab(0);txts=null;txtMine=false;get('pdLines').value='';fillClients(client);manual=new Set(['pdClient']);const b=brandById(client),one=ideas.length===1&&ideas[0];
   get('pdText').value=one?'Hazme 1 diseño: '+[one.title,one.sub,one.scene].filter(Boolean).map(s=>s.replace(/[.\s]+$/,'')).join('. ')+'.':'Hazme '+ideas.length+' diseños'+(b?' para '+b.name:'');
   await bankLoad();const all=dishes(),turn=store.get('driveTurn',0)||0;
   /* el chat de ideas conserva las fotos ya subidas: van una por diseño */const subidas=conFotos&&photos.length&&all[0];
@@ -330,19 +375,20 @@
   const text=get('pdText').value.trim();
   if(running||!text)return;
   if(!plan&&freeOrder(readOrder(text)))return think();
+  if(writes())return propose();/* nada se escribe en la imagen sin que la persona lo haya visto */
+  if(txts&&txts.some(x=>rowTexts(x).length)){const k=txts.findIndex(x=>!rowTexts(x).length);if(k>=0){toast('Escribe el texto del diseño '+(k+1)+', o toca «Sin letras» para que ninguno lleve.',7000);return get('pdTxtList').children[k].querySelector('.pdTxtT').focus()}}
   if(plan){const k=plan.findIndex(x=>!x.title);if(k>=0){toast('Escribe el título de la idea '+(k+1)+' o quítala.');return get('pdIdeaList').children[k].querySelector('.pdIdeaT').focus()}}
-  const mine=plan&&plan.map(x=>({...x}));running=true;get('pdGo').disabled=true;let files=mine?await planFiles().catch(()=>null):null,photos=mine?files&&[]:await realPhotos().catch(()=>null);running=false;get('pdGo').disabled=false;if(!photos)return;const n=mine?mine.length:+get('pdN').value,title=mine?'':get('pdTitle').value.trim(),phrases=phrasesOf(),client=get('pdClient').value;
+  const mine=plan&&plan.map(x=>({...x}));running=true;get('pdGo').disabled=true;let files=mine?await planFiles().catch(()=>null):null,photos=mine?files&&[]:await realPhotos().catch(()=>null);running=false;get('pdGo').disabled=false;if(!photos)return;const n=mine?mine.length:+get('pdN').value,written=mine?null:Array.from({length:n},(_,i)=>txts?rowTexts(txts[i]):typed()).filter(l=>l.length),client=get('pdClient').value;
   const b=brandById(client),noData=!!b&&!dataRows(b).length,pick=get('pdData').value,dataMode=pick==='space'?'space':noData?'none':b?pick:'ai';
   const each=photos.length>1&&get('pdUse').value==='each',size=get('pdSize').value;
-  const wash=mrEntender.wantsClean(text),auto=writes(),typed=!mine&&manual.has('pdTitle')?title:'';
-  let walls=backs.slice(0,n),written=null;
-  if(wash||auto||typed){/* antes de diseñar: textos del pedido y fotos limpias */
-   const all=[...new Set([...photos,...(files||[]).flat(),...walls])],k=wash?mrEntender.pending(all):0;
+  const wash=mrEntender.wantsClean(text),mute=!mine&&!written.length;
+  let walls=backs.slice(0,n);
+  if(wash){/* antes de diseñar: fotos limpias */
+   const all=[...new Set([...photos,...(files||[]).flat(),...walls])],k=mrEntender.pending(all);
    if(k&&!confirm('Voy a quitar la marca de agua de '+k+' foto'+(k>1?'s':'')+' antes de diseñar. Cada una cuesta como una imagen. ¿Confirmas que son tuyas o que tienes permiso?'))return;
    if(needKey())return;running=true;get('pdGo').disabled=true;
    try{
-    if(auto||typed){busy('Leyendo tu pedido…');written=await mrEntender.textos({text,n,client:b?.name,phrases,title:typed})}
-    if(wash&&all.length){const fresh=await mrEntender.cleanAll(all),swap=f=>fresh[all.indexOf(f)];photos=photos.map(swap);walls=walls.map(swap);files=files&&files.map(l=>l.map(swap))}
+    if(all.length){const fresh=await mrEntender.cleanAll(all),swap=f=>fresh[all.indexOf(f)];photos=photos.map(swap);walls=walls.map(swap);files=files&&files.map(l=>l.map(swap))}
    }catch(e){return alertErr(e)}finally{busy();running=false;paint()}
   }
   const saved=[...dlg.querySelectorAll('input,select,textarea')].filter(e=>!box.contains(e)).map(e=>e.type==='file'?[e,[...e.files]]:/checkbox|radio/.test(e.type)?[e,e.checked]:[e,e.value]);
@@ -357,9 +403,9 @@
    setFiles(get('genRefs'),photos);setFiles(get('genBgs'),walls);get('genBgMode').value='ambient';/* el pedido rápido siempre lo diseña la IA; "foto tal cual" queda en Opciones avanzadas */
    get('genStySel').value=style;get('daMesa').value='';get('daStructure').value='free';get('daMode').value='full';get('daFinish').selectedIndex=0;get('daFont').value='';store.set('genDTipo','auto');get('genDSty').value='auto';
    get('genN').value=String(n);
-   get('genPrompt').value=text+(wash?'\nLas fotos ya están limpias: no dibujes marcas de agua ni firmas.':'')+'\nNo inventes precios, fechas, vigencias ni promociones que no estén en este pedido.';
+   get('genPrompt').value=text+(wash?'\nLas fotos ya están limpias: no dibujes marcas de agua ni firmas.':'')+'\nNo inventes precios, fechas, vigencias ni promociones que no estén en este pedido.'+(mute?'':'\nEsta descripción solo explica la escena: no la escribas en la imagen. Las únicas palabras permitidas son las de la lista de textos exactos.');
    if(mine)get('genPrompt').value='Un diseño'+(b?' de '+b.name:'')+'. No inventes precios, fechas, vigencias ni promociones.';
-   const heads=mine?mine.map(x=>x.title):written?written.map(x=>x[0]).filter(Boolean):title?[title]:phrases;/* el título va primero, antes de los datos del cliente */
+   const heads=mine?mine.map(x=>x.title):written.map(x=>x[0]);/* el título va primero, antes de los datos del cliente */
    get('genVar').value=heads.length?'phrases':'free';
    get('genPhrLines').value=heads.length?Array.from({length:n},(_,i)=>heads[i%heads.length]).join('\n'):'';
    get('genTexts').value='';
@@ -367,9 +413,9 @@
    get('genClient').value=client;genUbicSel=null;genLogoOwn=false;genClientLines=[];
    get(client||heads.length?'gm2':'gm1').checked=true;
    await genClientApply();
-   if(dataMode!=='ai'){/* la IA solo dibuja el título; sin logo, también el nombre del negocio */
-    genClientLines=[];get('genTexts').value=!b||b.logo?'':b.name||'';
-    get(heads.length||b&&!b.logo?'gm2':'gm1').checked=true;
+   if(dataMode!=='ai'){/* la IA solo dibuja los textos aprobados; en las ideas sin logo, también el nombre del negocio */
+    genClientLines=[];get('genTexts').value=!mine||!b||b.logo?'':b.name||'';
+    get(heads.length?'gm2':'gm1').checked=true;
     if(dataMode==='app'||dataMode==='space'){const {tipo,pos:want}=mrAcomodos.cfg(),pos=mrAcomodos.lugar(want,...(SIZE[size]||[W,H]));window.mrDatos=dataMode==='app'?mrAcomodos.de(b,tipo,want):mrEspacio.libre(get('pdRoom').value,want);
      logoLejos(pos)}
     else if(noData)window.mrSinDatos=true;else window.mrDatos={room:async()=>.04,bake:async u=>u,add:async()=>{}};

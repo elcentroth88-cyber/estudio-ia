@@ -114,6 +114,8 @@ const direccion = (() => {
       layered&&bands?'REGLA FINAL: crea únicamente el ambiente y las transiciones decorativas. No dibujes letras, cifras, marcas, productos ni fachadas. Las franjas de altura cero se omiten. De arriba abajo reserva las siguientes áreas para capas de mensaje, mesa, fachadas, contactos y horarios en [x,y,ancho,alto] sobre '+w+'x'+h+' px. Integra el ornamento por fuera de las zonas legibles, sin dibujar cajas ni guías: '+JSON.stringify(layout.bands):
       layered?'REGLA FINAL: solo fondo, efectos y decoración. Sin palabras, cifras, marcas, productos ni objetos que se añadirán después. Deja áreas de bajo detalle según estas cajas en píxeles [x,y,ancho,alto] para '+w+'x'+h+': '+JSON.stringify(layout):
       'Es un solo diseño: no dibujes varias versiones en la misma imagen. Si la dirección de arte contradice el encargo, manda el encargo.',
+      layered?'':'No escribas en la imagen ninguna palabra, fecha ni frase que no esté en la lista de textos del encargo, aunque la mencione la descripción o la dirección de arte.',
+      o.logo&&!layered?await logoFree(o.logo,job.zona||{w,h},w,h):'',
       o.logo&&layered?'Reserva espacio para logo '+o.logo.pos+' al '+o.logo.size+'% del ancho, sin dibujarlo.':''].filter(Boolean).join('\n');
     const args={prompt,model,size,quality,histLabel:'Diseño · '+o.mode,histPrompt:prompt};
     let bg;
@@ -142,6 +144,13 @@ const direccion = (() => {
     const preview=new fabric.StaticCanvas(null,{width:data.zona?.w||w,height:data.zona?.h||h,renderOnAddRemove:false});
     try{preview.add(...await objects(data));const url=preview.toDataURL();await histAdd(url,{label:"Diseño con capas · Vista previa",prompt});await job.session?.ready();if(job.backgroundOnly)return {url,data};return campana.review({url,data},o,job.number)}
     finally{preview.dispose()}
+  }
+  // Lugar exacto del logo, con las mismas medidas con que la app lo pone encima, para que el título no quede debajo.
+  async function logoFree(lg,full,w,h){
+    const im=await loadImg(lg.url),r=im.naturalHeight/im.naturalWidth||1,m=full.w*.04;let a=full.w*lg.size/100,b=a*r;
+    if(b>full.h*.3){a*=full.h*.3/b;b=full.h*.3}
+    const [v,s]=lg.pos,gap=full.w*.03,X=Math.round((a+m+gap)/w*100),Y=Math.round((b+m+gap)/h*100),side={l:'izquierda',r:'derecha'}[s],edge=v==='t'?'superior':'inferior';
+    return 'ZONA DEL LOGO (obligatoria, manda sobre la dirección de arte): '+(side?'la esquina '+edge+' '+side+', '+X+'% del ancho por '+Y+'% del alto,':'el centro de la orilla '+edge+', '+Math.round((a+2*gap)/w*100)+'% del ancho por '+Y+'% del alto,')+' lleva solo el fondo de la escena. Ninguna letra, contorno, sombra ni adorno del título entra ahí: '+(side?'los renglones que queden a esa altura caben completos en el otro '+(100-X)+'% del ancho, con letra más chica o en más renglones':'el título queda completo '+(v==='t'?'debajo':'arriba')+' de esa zona')+'.';
   }
   function layoutFor(plan,w,h,n,t,logo){
     const top=logo?.pos[0]==='t'?.39:.06, bottom=logo?.pos[0]==='b'?.61:.94;
