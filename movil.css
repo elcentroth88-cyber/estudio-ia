@@ -590,3 +590,6 @@ body.mob #props .opFija input[type=range]{height:44px;touch-action:none}
 #dlgGen .opFila button[aria-pressed=true]{background:#ffd34326;border-color:#ffd343;color:#ffd343;font-weight:600}
 body.mob #dlgGen .opFila{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -14px;padding:0 14px}body.mob #dlgGen .opFila::-webkit-scrollbar{display:none}
 #pdEjemplos{margin:12px 0 14px}#pdEjemplos summary{min-height:44px;display:flex;align-items:center;color:#c2c6cf;font-size:14px;cursor:pointer;text-decoration:underline}#pdEjemplos .pdChips{margin:4px 0 0}
+/* franja con su borde o degradada */
+.acFranja{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.acFranja button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;height:auto;padding:6px;font-size:14px;border:2px solid transparent}
+.acFranja i{flex:none;width:24px;height:30px;border-radius:4px;background:linear-gradient(#c99763 62%,#b3121d 62%)}.acFranja [data-f=degradada] i{background:linear-gradient(#c99763 35%,#b3121d 80%)}

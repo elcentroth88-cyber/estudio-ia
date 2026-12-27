@@ -50,7 +50,7 @@
   const d=modo(),c=mrAcomodos.cfg(),app=d==='app'||d==='ai',[w,h]=genSizesSel()[0];
   get('gnRoomBox').hidden=d!=='space'||mrAcomodos.lado(c.pos);get('gnPosBox').hidden=!app&&d!=='space';get('gnLookBox').hidden=!app;
   if(app||d==='space')mrAcomodos.botones(get('gnPos'),c.pos,pos=>{mrAcomodos.guarda({pos});pinta()});
-  const key=app?JSON.stringify([b.id,b.phone,b.address,b.hours,b.social,b.branches,b.colors,c.pos,w,h]):'';
+  const key=app?JSON.stringify([b.id,b.phone,b.address,b.hours,b.social,b.branches,b.colors,c.pos,c.franja,w,h]):'';
   if(key!==look){look=key;if(app)mrAcomodos.galeria(get('gnLook'),{b,...c,w,h,pick:tipo=>{mrAcomodos.guarda({tipo});resumen()}}).catch(e=>console.error(e))}
   nota();resumen();
  }

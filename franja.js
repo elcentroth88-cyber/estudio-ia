@@ -75,6 +75,17 @@ function crea() {
   const b = base(); if (capa() || !b || !b.mrZona || datos().some(o => FONDOS.includes(o.name) && o.visible !== false)) return null;
   previo = null; const o = pone(); canvas.requestRenderAll(); return o;
 }
+/* para la franja degradada de los estilos de datos: z = {pos, room, dif}, t = [junto a la foto, en la orilla] */
+function viste(z, t, oscuro) {
+  const o = capa(), b = base(), pintada = b && b.mrZona && b.mrZona.pos === z.pos;
+  const c = t || (o && o.mrFranja.pos === z.pos ? [o.mrFranja.c1, o.mrFranja.c2] : pintada ? null : oscuro), p = { op: 1, ...z, ...(c ? { c1: c[0], c2: c[1] } : {}) };
+  previo = null; if (o) { o.mrFranja = { ...o.mrFranja, ...p }; o.visible = true; mide(o); refresca(o); } else pone(p); previo = null;
+}
+/* el mismo degradado suelto, para muestras e imágenes ya armadas */
+function trazo(z, [c1, c2], w, h) {
+  const f = { op: 1, ...z, c1, c2 }, s = lado(f.pos), L = (s ? w : h) * Math.min(1, f.room + TRASLAPE + f.dif);
+  return new fabric.Rect({ left: f.pos === 'derecha' ? w - L : 0, top: f.pos === 'abajo' ? h - L : 0, width: s ? L : w, height: s ? h : L, strokeWidth: 0, fill: pintura(f) });
+}
 function cambia(p, medida) {
   let o = capa(); const nueva = !o;
   if (nueva) o = pone(p); else { o.mrFranja = { ...o.mrFranja, ...p }; if (medida) mide(o); }
@@ -174,6 +185,6 @@ canvas.on('after:render', () => { if (restoring || !p.classList.contains('show')
 
 const tool = document.getElementById('tDatos') || document.getElementById('tStickers');
 if (tool) { const b = el('button'); b.id = 'tFranja'; b.title = 'Cambiar el degradado que va detrás de la dirección, teléfonos y horario'; b.innerHTML = '<span class="i">🎨</span>Color del degradado'; b.onclick = abre; tool.after(b); }
-window.mrFranja = { abre, crea, refresca, hay: capa, de: o => !!o && (!!o.mrFranja || o.mrPart === 'dato' || (isImg(o) && o === base() && (!!o.mrZona || !!capa() || datos().length > 0))) };
+window.mrFranja = { abre, crea, viste, trazo, mezcla, refresca, hay: capa, de: o => !!o && (!!o.mrFranja || o.mrPart === 'dato' || (isImg(o) && o === base() && (!!o.mrZona || !!capa() || datos().length > 0))) };
 try { renderProps(); } catch (e) {}
 })();

@@ -120,7 +120,7 @@
  const SIZE={vert:[1080,1350],sq:[1080,1080],story:[1080,1920]};let lookKey='';
  function lookPaint(b){const d=get('pdData').value,c=mrAcomodos.cfg(),app=d==='app'||d==='ai',size=SIZE[get('pdSize').value]||[W,H];get('pdPosBox').hidden=!app&&d!=='space';get('pdLookBox').hidden=!app;
   if(app||d==='space')mrAcomodos.botones(get('pdPos'),c.pos,pos=>{mrAcomodos.guarda({pos});paint()});
-  const key=app?JSON.stringify([b?.id,b?.phone,b?.address,b?.hours,b?.branches,b?.colors,c.pos,size]):'';if(key===lookKey)return;lookKey=key;if(app)mrAcomodos.galeria(get('pdLook'),{b,...c,w:size[0],h:size[1],pick:tipo=>mrAcomodos.guarda({tipo})}).catch(e=>console.error(e))}
+  const key=app?JSON.stringify([b?.id,b?.phone,b?.address,b?.hours,b?.branches,b?.colors,c.pos,c.franja,size]):'';if(key===lookKey)return;lookKey=key;if(app)mrAcomodos.galeria(get('pdLook'),{b,...c,w:size[0],h:size[1],pick:tipo=>mrAcomodos.guarda({tipo})}).catch(e=>console.error(e))}
  get('pdData').onchange=()=>store.set(dataKey(dataHas),get('pdData').value);get('pdRoom').onchange=()=>store.set('pdRoom',get('pdRoom').value);
  function sync(){
   const o=readOrder(get('pdText').value);
