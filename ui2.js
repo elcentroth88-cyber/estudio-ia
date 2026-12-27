@@ -347,7 +347,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     color: ['Color y contorno', 'palette', 'Relleno, degradado, borde'],
     tools: ['Herramientas', 'wand-sparkles', 'Quitar fondo, borrador, IA, vectorizar', 'ia'],
     crop: ['Recortar y encuadrar', 'crop', 'Llenar, encajar, recortar, voltear, cambiar'],
-    fx: ['Efectos y sombra', 'blend', 'Efectos, sombra, opacidad, fusión'],
+    fx: ['Efectos y sombra', 'blend', 'Efectos, sombra, fusión'],
     anim: ['Animar', 'clapperboard', 'Animación para video o GIF'],
     pos: ['Posición y capa', 'layers', 'Giro, alinear, orden, duplicar, nombre'],
     serie: ['Diseños en serie', 'layout-grid', 'Campo para llenar desde Excel'],
@@ -380,9 +380,12 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     if (!o || o.type === 'activeSelection') { secObj = null; return; }
     var kids = Array.prototype.slice.call(pr.children); if (kids.length < 6) return;
     var head = kids[0].tagName === 'H3' ? kids[0] : null;
+    /* la opacidad queda a la vista arriba del panel, sin entrar a Efectos */
+    var opIn = pr.querySelector(':scope>label>[data-p=opacity]'), opac = opIn && opIn.parentElement;
+    if (opac) { opac.className = 'opFija'; var opOut = document.createElement('output'), opVe = function () { opOut.textContent = opIn.value + '%'; }; opac.appendChild(opOut); opIn.addEventListener('input', opVe); opVe(); }
     var groups = {}, prevHeading = null;
     kids.forEach(function (el) {
-      if (el === head) return;
+      if (el === head || el === opac) return;
       if (el.tagName === 'HR') { (groups.pos = groups.pos || []).push(el); el.style.display = 'none'; return; }
       var sc = secOf(el);
       var isHeading = el.classList.contains('muted') && el.tagName === 'DIV';
@@ -399,6 +402,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     if (curSec && ids.indexOf(curSec) < 0) curSec = null;
     var root = document.createElement('div'); root.className = 'u2secRoot';
     if (head) root.appendChild(head);
+    if (opac) root.appendChild(opac);
     var menu = document.createElement('div'); menu.className = 'u2secMenu';
     var view = document.createElement('div'); view.className = 'u2secView';
     var back = document.createElement('button'); back.type = 'button'; back.className = 'u2back';
@@ -476,7 +480,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     var phone = document.body.classList.contains('mob'), dup = B('copy', 'Duplicar', 'Duplicar', function () { act('dup'); }), del = B('trash-2', 'Eliminar', 'Eliminar (Supr)', function () { act('delete'); }, 'u2del');
     var lock = B(o.lockedLayer ? 'lock-open' : 'lock', o.lockedLayer ? 'Desbloquear' : phone ? 'Bloquear' : '', o.lockedLayer ? 'Desbloquear' : 'Bloquear', function () { act('lock'); }), common = phone ? [lock] : [null, dup, lock, del];
     if (!phone && isImg(o)) dup.label = ''; /* la barra de fotos es la más larga */
-    if (o.type === 'activeSelection') return [B('group', 'Agrupar', 'Agrupar (Ctrl+G)', function () { act('group'); })].concat(phone ? [] : [null, dup, del]);
+    if (o.type === 'activeSelection') return [B('group', 'Agrupar', 'Agrupar (Ctrl+G)', function () { act('group'); })].concat(phone ? [] : [B('blend', 'Opacidad', 'Opacidad de todo lo elegido', function () { window.mrOpacidad && mrOpacidad.abrir(); }), null, dup, del]);
     /* letras o íconos que quedaron estirados de un solo lado */
     if (window.estirada && (estirada(o) || volteada(o))) list.push(B('scaling', volteada(o) ? 'Enderezar' : 'Quitar estirado', 'Regresar letras e íconos a su forma normal', function () { quitarEstirado(o); ctxBuild(); }, 'u2acc'));
     var SEC = function (icon, label, k, title) { return B(icon, label, title || label, function () { openSec(k); }); };

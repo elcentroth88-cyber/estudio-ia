@@ -551,3 +551,16 @@ body.mob #dlgLogos[open]{height:96dvh;max-height:96dvh}body.mob #lfCuerpo{displa
 body.mob #dlgLogos .dh{padding:6px 14px}body.mob #lfTira{padding:6px 10px}body.mob .lfFoto>button:first-child{height:72px!important}body.mob .lfFoto canvas{height:64px}body.mob #dlgLogos .lfFuera{min-height:32px}
 body.mob #lfMasFotos{grid-auto-flow:column;grid-template-rows:none}body.mob #dlgLogos #lfMasFotos button{height:72px!important;white-space:normal;width:62px;text-align:center;padding:0 4px!important}
 body.mob #lfQuien{padding:8px 14px 0}body.mob #lfNota{margin-top:5px}body.mob #lfTabs{padding:2px 14px 0}body.mob #dlgLogos .df{flex-wrap:wrap;padding:8px 14px}body.mob #lfMsg:empty{display:none}body.mob #lfMsg{flex:1 0 100%}body.mob #dlgLogos #lfGuarda{flex:1}
+
+/* Opacidad a la vista */
+#opBar{display:none}
+body.opOn #opBar{display:flex;align-items:center;gap:12px;position:fixed;z-index:76;box-sizing:border-box;top:112px;left:50%;transform:translateX(-50%);width:360px;padding:2px 4px 2px 14px;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px #0008}
+#opBar b{font-size:13.5px}#opBar output{min-width:42px;text-align:right;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#opBar input[type=range],#opBar input[type=range]:focus{flex:1;min-width:0;width:auto;height:44px;margin:0;padding:0;border:0;background:transparent;box-shadow:none;accent-color:var(--acc);touch-action:none}
+#opBar button{flex:none;width:44px;height:44px;padding:0;border:0;background:transparent;color:inherit;font-size:15px}
+body.mob.opOn #opBar{top:auto;transform:none;width:auto;left:max(6px,var(--leftPad,0px));right:max(6px,var(--rightPad,0px));bottom:calc(var(--navH) + var(--panelH,0px) + 2px);background:var(--surface);color:var(--ink);border-color:var(--hair)}
+body.mob.phoneReady #mobSel button.chosen{background:#e5322d24;color:var(--accent)}
+#props .opFija{display:grid;grid-template-columns:auto minmax(0,1fr) 42px;align-items:center;gap:10px;margin:2px 0 8px;font-size:13px;color:var(--txt)}
+#props .opFija input[type=range]{width:100%;margin:0;accent-color:var(--acc)}#props .opFija output{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+body.mob #props .opFija input[type=range]{height:44px;touch-action:none}
+@media(orientation:landscape) and (max-height:480px){body.mob.opOn #opBar{bottom:calc(var(--navH) + var(--selectionH,0px) + 2px)}}

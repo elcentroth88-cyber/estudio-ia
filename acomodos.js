@@ -23,12 +23,10 @@
  const dir=s=>{const t=String(s||'').replace(/\s+/g,' ').trim(),k=t.indexOf(',');return !t?[]:k<8?[t]:[t.slice(0,k),t.slice(k+1).trim()].filter(Boolean)};
  const horas=s=>lines(s).map(x=>{const m=/^(\D{3,}?):?\s+(\d.*)$/.exec(x);return m?[m[1],m[2]]:['',x]});
  function datos(b){
-  if(!b)return null;const brs=brBranches(b),one=(o,name)=>({name,addr:dir(o.address),tel:tels(o.phone),hours:horas(o.hours)});
-  const list=[one(b,brs.length?'Matriz':''),...brs.map(x=>one(x,x.name||'Sucursal'))].filter(x=>x.addr.length||x.tel.length||x.hours.length);
-  const hs=[...new Set(list.filter(x=>x.hours.length).map(x=>JSON.stringify(x.hours)))],shared=hs.length===1&&(list.length===1||list.every(x=>x.hours.length)||!list.slice(1).some(x=>x.hours.length));
-  const hours=shared?JSON.parse(hs[0]):[];if(shared)for(const x of list)x.hours=[];
-  const L=list.filter(x=>x.addr.length||x.tel.length||x.hours.length),social=String(b.social||'').trim();
-  return L.length||hours.length||social?{list:L.slice(0,4),hours,social,more:L.length>4}:null;
+  if(!b)return null;const brs=brBranches(b),one=(o,name)=>({name,addr:dir(o.address),tel:tels(o.phone),hours:[]});
+  const list=[one(b,brs.length?'Matriz':''),...brs.map(x=>one(x,x.name||'Sucursal'))].filter(x=>x.addr.length||x.tel.length);
+  const hours=horas(brHours(b)),social=String(b.social||'').trim();/* un solo horario para todas */
+  return list.length||hours.length||social?{list:list.slice(0,4),hours,social,more:list.length>4}:null;
  }
  const EJEMPLO={list:[{name:'',addr:['Calle y número','Colonia, Ciudad'],tel:['000 000 0000'],hours:[]}],hours:[['Lunes a viernes','0:00 a 0:00'],['Sábado y domingo','0:00 a 0:00']],social:''};
 
