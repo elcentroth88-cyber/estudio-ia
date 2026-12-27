@@ -206,7 +206,7 @@
   libre=canvas.getObjects().map(o=>o.mrZona).filter(Boolean).pop()||null;({tipo,pos}=cfg());if(libre)pos=libre.pos;botones(get('acPos'),pos,k=>{pos=k;pinta()});if(!dlg.open)dlg.showModal();pinta()}
  get('acX').onclick=()=>dlg.close();get('acCli').onchange=pinta;
  get('acDel').onclick=()=>{canvas.discardActiveObject();canvas.remove(...suyos());canvas.requestRenderAll();histLabel='Quitar datos';pushHistory();renderLayers();dlg.close()};
- get('acGo').onclick=async()=>{try{const b=brandById(get('acCli').value)||null;await listas(b,tipo);guarda({tipo,pos});const p=lugar(pos,W,H),same=libre&&libre.pos===p,x=arma({D:datos(b)||EJEMPLO,b,tipo,pos,w:W,h:H,room:same?libre.room:undefined,fondo:!same});
+ get('acGo').onclick=async()=>{try{const b=brandById(get('acCli').value)||null;await listas(b,tipo);guarda({tipo,pos});const p=lugar(pos,W,H),same=libre&&libre.pos===p,x=arma({D:datos(b)||EJEMPLO,b,tipo,pos,w:W,h:H,room:same?libre.room:undefined,fondo:!same&&!(window.mrFranja&&mrFranja.hay())});
   canvas.discardActiveObject();canvas.remove(...suyos());canvas.add(...x.list);canvas.requestRenderAll();histLabel='Datos del negocio';pushHistory();renderLayers();dlg.close();toast('Datos listos. Toca cualquiera para moverlo o cambiarlo. Con Deshacer regresas.',6000)}catch(e){alertErr(e)}};
  const tool=get('tStickers');if(tool){const x=document.createElement('button');x.id='tDatos';x.title='Dirección, teléfonos y horarios ya acomodados';x.innerHTML='<span class="i">📐</span>Datos del negocio';x.onclick=()=>abre().catch(alertErr);tool.after(x)}
  /* para cuando los datos los dibuja la IA: el mismo acomodo, descrito en palabras */

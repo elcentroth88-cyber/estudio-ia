@@ -32,6 +32,7 @@ function junta() {
   recorre(canvas.getObjects(), o => {
     if (o.placeholder || o.type === 'group' || (isText(o) && inkAlive(o))) return;
     if (isImg(o)) { if (+o.borderP || +o.borderW) suma(o.borderC || '#ffffff', h => { o.borderC = h; }, o); if (+o.outlineW) suma(o.outlineColor || '#ffffff', h => { o.outlineColor = h; }, o); return; }
+    if (o.mrFranja) { for (const k of ['c1', 'c2']) suma(o.mrFranja[k], h => { o.mrFranja[k] = h; mrFranja.refresca(o); }, o); return; }
     if (o.gfx) { for (const k of ['c1', 'c2']) if (+o.gfx[k === 'c1' ? 'a1' : 'a2']) suma(o.gfx[k], h => { o.gfx[k] = h; o.set('fill', gfxGradient(o.gfx)); }, o); return; }
     relleno(o, 'fill'); if (+o.strokeWidth) relleno(o, 'stroke');
     if (!isText(o)) return;
@@ -75,7 +76,8 @@ function gotero(listo) {
   const color = e => {
     const c = canvas.lowerCanvasEl, r = c.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) * c.width / r.width), y = Math.floor((e.clientY - r.top) * c.height / r.height);
     if (x < 0 || y < 0 || x >= c.width || y >= c.height) return null;
-    try { const d = c.getContext('2d').getImageData(x, y, 1, 1).data; return '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join(''); } catch (err) { return null; }
+    /* promedio de unos pixeles: en una foto, uno solo casi nunca es el color que se ve */
+    try { const n = Math.max(3, Math.round(c.width / 250)), l = Math.max(0, x - (n >> 1)), t = Math.max(0, y - (n >> 1)), g = c.getContext('2d').getImageData(l, t, Math.min(n, c.width - l), Math.min(n, c.height - t)).data, d = [0, 0, 0]; for (let i = 0; i < g.length; i++) if (i % 4 < 3) d[i % 4] += g[i] * 4 / g.length; return '#' + d.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); } catch (err) { return null; }
   };
   const ve = e => { const c = color(e); lupa.style.display = c ? 'block' : 'none'; if (c) { lupa.style.background = c; lupa.style.left = e.clientX + 'px'; lupa.style.top = e.clientY + 'px'; } };
   capa.addEventListener('pointerdown', e => { e.preventDefault(); ve(e); }); capa.addEventListener('pointermove', ve);
@@ -250,6 +252,16 @@ function cambiar() {
   const o = canvas.getActiveObject(); if (o && o.isEditing) o.exitEditing(); try { mobCloseAll(); } catch (e) {} cuenta(); openDialog('dlgCambiar');
 }
 
+/* gotero junto al relleno de textos y formas; el gotero suelta la selección, así que al terminar se recupera */
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-gota]'), o = canvas.getActiveObject(); if (!b || !o) return;
+  const k = b.dataset.gota; if (o.isEditing) o.exitEditing(); try { mobCloseAll(); } catch (x) {}
+  gotero(c => {
+    if (!canvas._objects.includes(o)) return; canvas.setActiveObject(o); renderProps();
+    const i = document.querySelector('#props [data-p=' + k + ']'); if (i) { i.value = c; i.dispatchEvent(new Event('input', { bubbles: true })); }
+  });
+});
+
 get('tColores').onclick = colores; get('tForma').onclick = formas; get('tQr').onclick = qr; get('tCambiar').onclick = cambiar;
-window.mrExtras = { colores, formas, qr, cambiar };
+window.mrExtras = { colores, formas, qr, cambiar, gotero };
 })();

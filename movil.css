@@ -511,3 +511,14 @@ body.mob #dlgWeek[open]{left:0;right:0;margin:0}
 #ciFoot{padding:10px 14px 14px;border-top:1px solid var(--line)}#ciSel{display:flex;gap:8px;margin-bottom:10px}#ciSel button{flex:1;font-size:15px}#ciSel .pri{flex:2}
 #ciTips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}#ciTips:not(:empty){margin-bottom:10px}#dlgChatIdeas #ciTips button{flex:none;white-space:nowrap;font-size:14px;color:#c2c6cf}#ciTips.ciFirst{flex-direction:column}#dlgChatIdeas #ciTips.ciFirst button{white-space:normal;text-align:left}
 #ciForm{display:flex;gap:8px;align-items:flex-end;margin:0}#dlgChatIdeas #ciIn{flex:1;min-width:0;margin:0;padding:11px 14px;min-height:46px;max-height:140px;font-size:16px;line-height:1.4;box-sizing:border-box;resize:none;border-radius:14px}#ciSend{flex:0 0 48px;min-height:46px;font-size:18px}
+
+/* 🎨 Color de la franja */
+.txHoja.txHoja .frGota{width:100%;background:var(--acc);color:#111;font-size:14px}
+.txHoja.txHoja .frAviso{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 8px 8px 12px;border-radius:10px;background:var(--bg);font-size:13px;line-height:1.3}
+.txHoja.txHoja .frAviso[hidden]{display:none}.txHoja.txHoja .frAviso span{flex:1}.txHoja.txHoja .frAviso button{flex:none;font-size:13px;color:var(--acc)}
+.txHoja.txHoja .frDos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 4px}
+.txHoja.txHoja .frDos>div{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px 6px}.txHoja.txHoja .frDos span{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.txHoja.txHoja .frDos input{width:100%;height:44px;min-height:44px;margin:0;padding:3px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.txHoja.txHoja .frDos button{padding:0;background:var(--bg)}
+.txHoja.frHoja output{text-align:right;font-variant-numeric:tabular-nums}
+.txHoja.txHoja .frQuita{width:100%;margin-top:6px;font-size:14px;background:var(--bg)}
+#props [data-gota]{flex:none;width:36px;min-width:36px;padding:0}
