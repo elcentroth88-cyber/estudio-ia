@@ -166,7 +166,7 @@
   const near=async(w,h)=>{for(const [k,r] of mem)if(Math.abs(k-w/h)<.02)return r;return need(w,h)};
   const o={hold:true,foto:false,pos:(w,h)=>lugar(pos,w,h),room:need,/* foto: la foto original sigue debajo y hace falta oscurecer la zona */
    bake:async url=>{const im=await loadImg(url),w=im.naturalWidth,h=im.naturalHeight,c=new fabric.StaticCanvas(null,{width:w,height:h,renderOnAddRemove:false,enableRetinaScaling:false});try{c.add(new fabric.Image(im,{left:0,top:0}),...arma({D,b,tipo,pos,w,h,room:await near(w,h),fondo:o.foto}).list);c.renderAll();return c.toDataURL({format:'png'})}finally{c.dispose()}},
-   add:async()=>{const r=await near(W,H),x=arma({D,b,tipo,pos,w:W,h:H,room:r,fondo:o.foto});canvas.remove(...canvas.getObjects().filter(o=>o.mrPart==='dato'));marca(r,x.pos);canvas.add(...x.list);canvas.requestRenderAll()}};return o};
+   add:async()=>{const r=await near(W,H),x=arma({D,b,tipo,pos,w:W,h:H,room:r,fondo:o.foto});canvas.remove(...canvas.getObjects().filter(o=>o.mrPart==='dato'));marca(r,x.pos);canvas.add(...x.list);if(window.mrFranja)mrFranja.crea();canvas.requestRenderAll()}};return o};
 
  /* ---------- galería con los datos reales ---------- */
  let turno=0;
