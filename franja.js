@@ -1,5 +1,5 @@
 /* =========================================================
-   🎨 Color de la franja: el degradado que va detrás de la dirección, los teléfonos y el horario.
+   🎨 Color del degradado: el degradado que va detrás de la dirección, los teléfonos y el horario.
    La IA entrega ese degradado pintado dentro de la foto; aquí se pone encima una capa aparte, justo
    en su lugar y debajo de los datos, con colores que se cambian a mano o se igualan con el gotero.
    ========================================================= */
@@ -64,22 +64,29 @@ function mide(o) {
   o.set({ width: lado(f.pos) ? L : W, height: lado(f.pos) ? H : L, left: f.pos === 'derecha' ? W - L : 0, top: f.pos === 'abajo' ? H - L : 0, originX: 'left', originY: 'top', scaleX: 1, scaleY: 1, angle: 0, flipX: false, flipY: false }); o.setCoords();
 }
 const refresca = o => { o.set('fill', pintura(o.mrFranja)); o.dirty = true; };
+/* se queda en su lugar: moverla con el dedo dejaría ver el tono pintado abajo; su medida va en «Tamaño» */
+const fija = o => o.set({ lockMovementX: true, lockMovementY: true, hasControls: false });
+function pone(p) {
+  const z = zona(), b = base(), o = new fabric.Rect({ strokeWidth: 0, name: 'Degradado de los datos', objectCaching: false }); o.mrFranja = { ...actual(), ...z, ...p }; mide(o); fija(o); refresca(o);
+  canvas.insertAt(o, b ? canvas.getObjects().indexOf(b) + 1 : 0); return o;
+}
+/* el degradado pintado en la foto pasa a ser una capa con sus mismos colores */
+function crea() {
+  const b = base(); if (capa() || !b || !b.mrZona || datos().some(o => FONDOS.includes(o.name) && o.visible !== false)) return null;
+  previo = null; const o = pone(); canvas.requestRenderAll(); return o;
+}
 function cambia(p, medida) {
   let o = capa(); const nueva = !o;
-  if (nueva) {
-    const z = zona(), b = base();
-    o = new fabric.Rect({ strokeWidth: 0, name: 'Color de la franja', objectCaching: false }); o.mrFranja = { ...actual(), ...z, ...p }; mide(o);
-    canvas.insertAt(o, b ? canvas.getObjects().indexOf(b) + 1 : 0);
-  } else { o.mrFranja = { ...o.mrFranja, ...p }; if (medida) mide(o); }
+  if (nueva) o = pone(p); else { o.mrFranja = { ...o.mrFranja, ...p }; if (medida) mide(o); }
   /* un fondo que ya traían los datos taparía el color nuevo; se esconde y vuelve al quitarlo */
   for (const x of datos()) if (FONDOS.includes(x.name) && x.visible !== false) x.visible = false;
-  refresca(o); canvas.requestRenderAll(); histLabel = 'Color de la franja'; pushHistory(); if (nueva) renderLayers(); pinta();
+  refresca(o); canvas.requestRenderAll(); histLabel = 'Color del degradado'; pushHistory(); if (nueva) renderLayers(); pinta();
 }
 function quita() {
   const o = capa(); if (!o) return; if (canvas.getActiveObject() === o) canvas.discardActiveObject(); canvas.remove(o);
   for (const x of datos()) if (FONDOS.includes(x.name)) x.visible = true;
   (function ve(l) { for (const q of l) { for (const k of ['fill', 'stroke']) { const de = original(q, k); if (de) { q.set(k, de); for (let g = q; g; g = g.group) g.dirty = true; } } delete q.mrTinta; if (q._objects) ve(q._objects); } })(canvas.getObjects());
-  canvas.requestRenderAll(); histLabel = 'Quitar color de la franja'; pushHistory(); renderLayers(); pinta();
+  canvas.requestRenderAll(); histLabel = 'Quitar color del degradado'; pushHistory(); renderLayers(); pinta();
 }
 /* igualar: el color exacto junto a la foto y apenas más oscuro hacia la orilla */
 const iguala = c => cambia({ c1: c, c2: mezcla(c, '#000000', .22) });
@@ -114,18 +121,18 @@ function ajusta() {
 }
 
 /* ---- panel ---- */
-const p = el('section', 'txHoja frHoja'); p.setAttribute('aria-label', 'Color de la franja');
-p.innerHTML = `<div class="txTop"><b>Color de la franja</b><button type="button" class="exOk">Listo</button></div><div class="txCuerpo">
+const p = el('section', 'txHoja frHoja'); p.setAttribute('aria-label', 'Color del degradado');
+p.innerHTML = `<div class="txTop"><b>Color del degradado</b><button type="button" class="exOk">Listo</button></div><div class="txCuerpo">
 <button type="button" class="frGota" data-fr="gota">💧 Igualar con el gotero</button>
 <div class="frAviso" role="status" hidden><span>Con este color las letras casi no se leen.</span><button type="button" data-fr="letras">Ajustar letras</button></div>
 <p data-fr="tit">Colores de tu foto</p><div class="exFila" data-fr="foto" role="group" aria-label="Colores de tu foto"></div>
 <div class="frDos">${[['c1', 'Junto a la foto'], ['c2', 'En la orilla']].map(([k, n]) => `<div><span>${n}</span><input type="color" data-c="${k}" aria-label="Color: ${n}"><button type="button" data-g="${k}" aria-label="Gotero: ${n}" title="Tomar con el gotero">💧</button></div>`).join('')}</div>
 ${[['dif', 'Difuminado', 1, 35], ['room', 'Tamaño', 8, 60], ['op', 'Fuerza', 10, 100]].map(([k, n, a, b]) => `<label class="txNum"><span>${n}</span><input type="range" data-r="${k}" min="${a}" max="${b}"><output></output></label>`).join('')}
-<button type="button" class="frQuita" data-fr="quita">Dejarla como estaba</button></div>`;
+<button type="button" class="frQuita" data-fr="quita">Dejarlo como estaba</button></div>`;
 document.body.append(p);
 const x = k => p.querySelector('[data-fr=' + k + ']'), gotero = f => mrExtras.gotero(f);
 let previo = null, sello = '';
-const actual = () => { const o = capa(); if (o) return o.mrFranja; if (!previo) { const m = muestra(); previo = { c1: m ? promedio(m, .25) : '#3a2010', c2: m ? promedio(m, .9) : '#140b06' }; } return { dif: .05, op: 1, ...previo, ...zona() }; };
+const actual = () => { const o = capa(); if (o) return o.mrFranja; if (!previo) { const m = muestra(); previo = { c1: m ? promedio(m, .06) : '#3a2010', c2: m ? promedio(m, .97) : '#140b06' }; } return { dif: .05, op: 1, ...previo, ...zona() }; };
 const firma = () => JSON.stringify([capa() && capa().mrFranja, base() && base().mrZona, W, H]);
 function pinta() {
   sello = firma(); const f = actual(), hay = !!capa();
@@ -147,11 +154,26 @@ p.querySelector('.exOk').onclick = () => { mrHoja.cierra(p); renderProps(); };
 x('gota').onclick = () => gotero(iguala); x('letras').onclick = ajusta; x('quita').onclick = quita;
 p.addEventListener('input', e => { const d = e.target.dataset; if (d.c) cambia({ [d.c]: e.target.value }); else if (d.r) cambia({ [d.r]: +e.target.value / 100 }, d.r !== 'op'); });
 p.addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) gotero(c => cambia({ [b.dataset.g]: c })); });
+/* tocar el degradado lo elige y abre sus colores, también en diseños hechos antes de que fuera una capa */
+let toque = null;
+canvas.on('mouse:down:before', e => { const o = capa(), t = e.e.touches; if (o) fija(o); toque = t && t.length > 1 ? null : { a: canvas.getActiveObject(), x: e.pointer.x, y: e.pointer.y, t: Date.now() }; });
+for (const e of ['selection:created', 'selection:updated']) canvas.on(e, () => { const o = capa(); if (o) fija(o); });
+canvas.on('mouse:up', e => {
+  const q = toque, t = e.target; toque = null; if (!q || !t || Date.now() - q.t > 500 || Math.hypot(e.pointer.x - q.x, e.pointer.y - q.y) > 8 || t === q.a && (t.__corner || t.mrFranja) || canvas.getActiveObject() !== t) return;
+  if (zone || canvas.isDrawingMode || t.__crop || document.body.classList.contains('dfOn') || document.querySelector('#cutBar.show,#wandBar.show,#drawBar.show,#eraseBar.show')) return;
+  let o = t.mrFranja ? t : null;
+  if (!o && t === base() && t.mrZona) {
+    const r = { left: 0, top: 0, width: W, height: H }, z = t.mrZona, w = canvas.getPointer(e.e); if (lado(z.pos)) r.width *= z.room; else r.height *= z.room;
+    if (z.pos === 'derecha') r.left = W - r.width; if (z.pos === 'abajo') r.top = H - r.height; if (!dentro(r, w.x, w.y) || !(o = crea())) return;
+    canvas.setActiveObject(o); renderLayers(); histLabel = 'Degradado en su capa'; pushHistory();
+  }
+  if (o) setTimeout(abre, 0);
+});
 /* deshacer o cambiar de diseño vuelve a crear las capas */
 canvas.on('after:render', () => { if (restoring || !p.classList.contains('show') || sello === firma()) return; previo = null; colores(); pinta(); });
 
 const tool = document.getElementById('tDatos') || document.getElementById('tStickers');
-if (tool) { const b = el('button'); b.id = 'tFranja'; b.title = 'Cambiar el degradado que va detrás de la dirección, teléfonos y horario'; b.innerHTML = '<span class="i">🎨</span>Color de la franja'; b.onclick = abre; tool.after(b); }
-window.mrFranja = { abre, refresca, hay: capa, de: o => !!o && (!!o.mrFranja || (isImg(o) && o === base() && (!!o.mrZona || !!capa() || datos().length > 0))) };
+if (tool) { const b = el('button'); b.id = 'tFranja'; b.title = 'Cambiar el degradado que va detrás de la dirección, teléfonos y horario'; b.innerHTML = '<span class="i">🎨</span>Color del degradado'; b.onclick = abre; tool.after(b); }
+window.mrFranja = { abre, crea, refresca, hay: capa, de: o => !!o && (!!o.mrFranja || o.mrPart === 'dato' || (isImg(o) && o === base() && (!!o.mrZona || !!capa() || datos().length > 0))) };
 try { renderProps(); } catch (e) {}
 })();

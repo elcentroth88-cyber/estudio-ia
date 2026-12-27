@@ -24666,6 +24666,7 @@ body.mob .rtBox,body.mob #contentList{font-size:14px}body.mob #contentList texta
   <button id="tText"><span class="i">T</span>Texto</button>
   <button id="tImpact" title="Títulos de alto impacto: composiciones completas"><span class="i">🔥</span>Impacto</button><button id="tTitles" title="Títulos 3D y letras grandes"><span class="i">🔠</span>Títulos 3D</button><button id="tNews" title="Titulares de noticias con etiqueta y degradado"><span class="i">📰</span>Títulos de noticias</button>
       <button id="tImg"><span class="i">🖼</span>Imagen</button>
+  <button id="tLogos" title="Ponle tu logo a una foto o a muchas a la vez"><span class="i">🏷</span>Logo en fotos</button>
   <button id="tSlot"><span class="i">⬚</span>Espacio imagen</button>
   <button id="tForma" title="Pon una foto dentro de un corazón, arco, estrella…"><span class="i">💟</span>Foto en forma</button>
   <button id="tStock" title="Busca fotos gratis y ponlas en tu diseño"><span class="i">🔎</span>Fotos gratis</button>
@@ -28958,7 +28959,7 @@ function renderProps(){
 ${o.size()===2&&o.getObjects().some(x=>['rect','circle','path','polygon','ellipse','triangle','fancyText','textbox','group'].includes(x.type)||x.placeholder)?`<div class="row"><button data-act="mask-make" class="pri" title="La capa de arriba se vuelve la forma que recorta a la de abajo">✂ Usar la de arriba como máscara</button></div>`:''}
 <div class="row"><button data-act="dup">⧉ Duplicar</button><button data-act="delete" class="danger">🗑 Eliminar</button></div>`;bindActs(el);return;}
   let h=`<h3>${icon(o)} ${esc(typeName(o))}</h3><label>Nombre de la capa<input data-p="name" value="${esc(o.name||'')}"></label>`;
-  if(window.mrFranja&&mrFranja.de(o))h+=`<div class="row frProp"><button type="button" class="pri" onclick="mrFranja.abre()">🎨 Color de la franja</button></div>`;
+  if(window.mrFranja&&mrFranja.de(o))h+=`<div class="row frProp"><button type="button" class="pri" onclick="mrFranja.abre()">🎨 Color del degradado</button></div>`;
   if(isText(o)){
     h+=`<label>Texto<textarea data-p="text" rows="3">${esc(o.text)}</textarea></label>
     <div class="muted" style="font-size:11px">Estilos rápidos</div><div class="styles">${Object.entries(STYLES).map(([k,s])=>`<button data-style="${k}" class="st-${k}">${s.label}</button>`).join('')}</div>
@@ -32263,7 +32264,7 @@ $('#mobNav').onclick=e=>{const b=e.target.closest('[data-mn]');if(!b)return;cons
 /* tocar herramienta en la hoja: cierra la hoja */
 $('#tools').addEventListener('click',e=>{if(document.body.classList.contains('mob')&&e.target.closest('button'))setTimeout(mobCloseAll,50);});
 /* menú ☰ con lo que había en la barra de arriba */
-const MOB_MENU=[['bNew','＋','Nuevo'],['bDesigns','🗂','Mis diseños'],['bSave','💾','Guardar'],['bSaveAs','📝','Guardar como'],['bTpl','📁','Plantillas'],['bRecipes','📋','Recetas'],['bBatchFolder','📂','Lote carpeta'],['bSerie','🧩','Diseños en serie'],['bResize','📐','Tamaño'],['bSaveTpl','⭐','Guardar plantilla'],['bOpen','📂','Abrir archivo'],['bSync','🔄','Sincronizar'],['bDrive','📁','Fotos de Drive'],['bHist','🗂','Mis imágenes con IA'],['bBackup','💽','Respaldo'],['bBank','🍽','Banco de platillos'],['aIdeas','💡','Ideas diarias'],['bWeek','📅','Semana completa'],['bRestore','📥','Importar respaldo'],['bSettings','⚙','Ajustes y claves'],['_pages','📄','Páginas'],['_hist','🕘','Historial'],['_recipe','📋','Receta del diseño']];
+const MOB_MENU=[['bNew','＋','Nuevo'],['bDesigns','🗂','Mis diseños'],['bSave','💾','Guardar'],['bSaveAs','📝','Guardar como'],['bTpl','📁','Plantillas'],['bRecipes','📋','Recetas'],['bBatchFolder','📂','Lote carpeta'],['bSerie','🧩','Diseños en serie'],['tLogos','🏷','Logo en fotos'],['bResize','📐','Tamaño'],['bSaveTpl','⭐','Guardar plantilla'],['bOpen','📂','Abrir archivo'],['bSync','🔄','Sincronizar'],['bDrive','📁','Fotos de Drive'],['bHist','🗂','Mis imágenes con IA'],['bBackup','💽','Respaldo'],['bBank','🍽','Banco de platillos'],['aIdeas','💡','Ideas diarias'],['bWeek','📅','Semana completa'],['bRestore','📥','Importar respaldo'],['bSettings','⚙','Ajustes y claves'],['_pages','📄','Páginas'],['_hist','🕘','Historial'],['_recipe','📋','Receta del diseño']];
 $('#mobMoreGrid').innerHTML=MOB_MENU.map(([id,i,l])=>`<button data-mm="${id}"><span>${i}</span>${l}</button>`).join('');
 $('#mobMoreGrid').onclick=e=>{const b=e.target.closest('[data-mm]');if(!b)return;const id=b.dataset.mm;mobCloseAll();
   if(id==='_pages')return togglePagesMob();if(id==='_hist')return mobSide('layers','hist');if(id==='_recipe')return mobSide('layers','recipe');const t=document.getElementById(id);if(t)t.click();};
@@ -32953,6 +32954,7 @@ body.mob dialog{padding-bottom:env(safe-area-inset-bottom,0px)}
 <script src="sincroniza.js"></script>
 <script src="drive.js"></script>
 <script src="fotos-drive.js"></script>
+<script src="logo-fotos.js"></script>
 <script src="avanzadas.js"></script>
 <script src="bot.js"></script>
 <script src="claves.js"></script>

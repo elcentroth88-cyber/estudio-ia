@@ -28,6 +28,6 @@
   x.drawImage(art,0,0);return c.toDataURL('image/png');
  }
  // Mismo contrato que los datos puestos por la app, pero sin poner nada: queda listo para llenarlo a mano.
- const libre=(size,pos)=>{const p=(w,h)=>mrAcomodos.lugar(pos,w,h),room=async(w,h)=>lado(p(w,h))?.36:SIZES[size]||SIZES.m;return {hold:true,free:true,pos:p,room,bake:async u=>u,add:async()=>{mrAcomodos.marca(await room(W,H),p(W,H))}}};
+ const libre=(size,pos)=>{const p=(w,h)=>mrAcomodos.lugar(pos,w,h),room=async(w,h)=>lado(p(w,h))?.36:SIZES[size]||SIZES.m;return {hold:true,free:true,pos:p,room,bake:async u=>u,add:async()=>{mrAcomodos.marca(await room(W,H),p(W,H));if(window.mrFranja)mrFranja.crea()}}};
  window.mrEspacio={plan,build,libre};
 })();

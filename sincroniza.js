@@ -4,8 +4,8 @@
  const get=id=>document.getElementById(id),API='https://api.github.com',CFG='mr_sync';/* sin prefijo eia_: no entra en los respaldos */
  const DAY=864e5,KEEP=30,enc=encodeURIComponent,te=new TextEncoder();
  // Listas que viajan elemento por elemento. No viajan: diseños abiertos sin guardar, versiones, ajustes ni claves.
- const KINDS={diseno:{store:'designs'},plantilla:{store:'tpl'},cliente:{kv:'brands'},estilo:{kv:'genStyles'},receta:{kv:'recipes'},pedido:{kv:'genOrders'},platillo:{kv:'platBank'},dato:{}};
- const NAMES={diseno:['diseño','diseños'],plantilla:['plantilla','plantillas'],cliente:['cliente','clientes'],estilo:['estilo','estilos'],receta:['receta','recetas'],pedido:['pedido','pedidos'],platillo:['foto de platillo','fotos de platillos'],dato:['ajuste','ajustes']};
+ const KINDS={diseno:{store:'designs'},plantilla:{store:'tpl'},cliente:{kv:'brands'},estilo:{kv:'genStyles'},receta:{kv:'recipes'},pedido:{kv:'genOrders'},platillo:{kv:'platBank'},logo:{kv:'logosMr'},acomodo:{kv:'logoPlantillas'},dato:{}};
+ const NAMES={diseno:['diseño','diseños'],plantilla:['plantilla','plantillas'],cliente:['cliente','clientes'],estilo:['estilo','estilos'],receta:['receta','recetas'],pedido:['pedido','pedidos'],platillo:['foto de platillo','fotos de platillos'],logo:['logo','logos'],acomodo:['plantilla de logo','plantillas de logo'],dato:['ajuste','ajustes']};
  const LISTS=Object.fromEntries(Object.entries(KINDS).filter(([,k])=>k.kv).map(([n,k])=>[k.kv,n]));
  const single=k=>/^(newsLogo_|cpVoice_|ideasDia_)/.test(k)||k==='watermark'||k==='tplFavorites';
  const pathOf=(kind,id)=>'datos/'+kind+'/'+enc(id)+'.json',parse=p=>{const [,kind,f]=p.split('/');return [kind,decodeURIComponent(f.slice(0,-5))]};
