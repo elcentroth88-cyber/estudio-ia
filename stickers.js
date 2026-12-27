@@ -215,8 +215,8 @@ dlg.querySelectorAll('[data-st]').forEach(b => b.onclick = () => show(b.dataset.
 /* datos del cliente guardado: matriz y cada sucursal */
 function clientTags(b) {
   const out = [], put = (i, t, n) => { t = String(t || '').trim(); if (t) out.push([i, n, t]); };
-  const place = (o, n) => { const tel = String(o.phone || '').replace(/\s+(?:y|o|\/|·)\s+(?=\+?\d)/g, '\n'); put('whatsapp', tel, 'WhatsApp'); put('phone', tel, 'Teléfono'); put('map-marker', (n ? n + '\n' : '') + (o.address || ''), 'Dirección'); put('clock', String(o.hours || '').replace(/\s*·\s*/g, '\n'), 'Horario'); };
-  const brs = typeof brBranches === 'function' ? brBranches(b) : []; place(b, ''); brs.forEach(x => place(x, x.name));
+  const place = (o, n) => { const tel = String(o.phone || '').replace(/\s+(?:y|o|\/|·)\s+(?=\+?\d)/g, '\n'); put('whatsapp', tel, 'WhatsApp'); put('phone', tel, 'Teléfono'); put('map-marker', (n ? n + '\n' : '') + (o.address || ''), 'Dirección'); };
+  const brs = typeof brBranches === 'function' ? brBranches(b) : []; place(b, ''); brs.forEach(x => place(x, x.name)); put('clock', brHours(b).replace(/\s*·\s*/g, '\n'), 'Horario');
   const so = String(b.social || '').trim(); if (so) { const k = Object.keys(BR).find(z => new RegExp(z, 'i').test(so)); put(k || 'facebook', so.replace(/^(facebook|instagram|tiktok|youtube)\s*[:\-]\s*/i, ''), 'Redes'); }
   const seen = new Set(); return out.filter(x => { const k = x[0] + x[2]; return !seen.has(k) && seen.add(k); });
 }

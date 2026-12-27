@@ -44,8 +44,8 @@
  function clientData(){
    const b=clients.find(b=>String(b.id)===el('Brand').value);
    if(!b)return null;
-   const contact=({name,address,phone,hours})=>({name,address,phone,hours});
-   return {...contact(b),social:b.social,sucursales:brBranches(b).map(contact)};
+   const contact=({name,address,phone})=>({name,address,phone});
+   return {...contact(b),hours:brHours(b),social:b.social,sucursales:brBranches(b).map(contact)};
  }
  function selectedPhrases(){
    return [...el('Choices').querySelectorAll('input:checked')].map(box=>box.value);
@@ -72,15 +72,15 @@
    const blocks=selectedPhrases().map(p=>(emoji?'💬 ':'')+p);
    function addLocation(name,row){
      const lines=[name&&(emoji?'📍 ':'')+name,row.address,
-       row.phone&&(emoji?'📲 ':'Teléfono: ')+row.phone,
-       row.hours&&(emoji?'🕒 ':'Horario: ')+row.hours];
+       row.phone&&(emoji?'📲 ':'Teléfono: ')+row.phone];
      blocks.push(lines.filter(Boolean).join('\n'));
    }
-   if(b.address||b.phone||b.hours)addLocation(el('Main').value.trim()||'Matriz',b);
+   if(b.address||b.phone)addLocation(el('Main').value.trim()||'Matriz',b);
    for(const row of b.sucursales){
      const label=String(row.name||'').trim();
      addLocation(!label?'Sucursal':/^(sucursal|matriz)\b/i.test(label)?label:'Sucursal '+label,row);
    }
+   if(b.hours)blocks.push((emoji?'🕒 ':'Horario: ')+b.hours);
    if(b.social)blocks.push((emoji?'🌐 ':'Redes: ')+b.social);
    return blocks.filter(Boolean).join('\n\n');
  }
@@ -95,17 +95,20 @@
    function location(row){
      add('📍','Dirección: ',row.address);
      add('📞','Teléfono: ',row.phone);
-     add('🕒','Horario: ',row.hours);
    }
    add('🏪','',b.name);
    for(const phrase of selectedPhrases())add('💬','',phrase);
    location(b);
-   add('🌐','Redes: ',b.social);
+   const several=b.sucursales.length>0;
+   if(!several)add('🕒','Horario: ',b.hours);
+   if(!several)add('🌐','Redes: ',b.social);
    for(const branch of b.sucursales){
      lines.push('');
      add('🏬','Sucursal: ',branch.name);
      location(branch);
    }
+   /* un solo horario para todas, después de las direcciones */
+   if(several){lines.push('');add('🕒','Horario: ',b.hours);add('🌐','Redes: ',b.social)}
    return lines.join('\n').trim();
  }
  let lastFooter='';
@@ -149,7 +152,7 @@
  function brandView(){
    const data=clientData();
    el('VoiceBox').hidden=!data;
-   el('MainBox').hidden=!food()||!(data?.address||data?.phone||data?.hours);
+   el('MainBox').hidden=!food()||!(data?.address||data?.phone);
    el('Details').textContent=footer(data,el('Emoji').checked)||'Elige un cliente para incluir sus datos.';
  }
  el('Brand').onchange=async()=>{
