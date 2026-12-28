@@ -17,6 +17,9 @@
  const uso=document.createElement('label');uso.id='gnUseBox';uso.hidden=true;uso.innerHTML='Cómo usar tus fotos principales<select id="gnUse"><option value="all">Todas las fotos en cada diseño</option><option value="each">Una foto distinta en cada diseño</option></select>';
  get('genRefs').closest('label').after(uso);
  function usoVer(){uso.hidden=get('genRefs').files.length<2}
+ const parecido=document.createElement('label');parecido.id='gnLikeBox';parecido.hidden=true;parecido.innerHTML='¿Qué tanto se deben parecer a tus referencias?<select id="genRefLike"><option value="style">Mismo estilo, acomodo nuevo</option><option value="layout">Muy parecidos, mismo acomodo</option></select>';
+ get('genStyle').closest('label').after(parecido);parecido.after(get('genRefModeBox'));/* se había quedado fuera de los pasos y no se veía */get('genStyle').addEventListener('change',()=>parecerVer());
+ function parecerVer(){parecido.hidden=!get('genStyle').files.length}
 
  /* ---------- datos del negocio ---------- */
  const box=document.createElement('section');box.id='gnDatos';
@@ -68,7 +71,7 @@
  get('genTipos')?.addEventListener('click',e=>{if(e.target.closest('[data-tipo]')&&store.get('gnLetra','')){store.set('gnLetra','');letras()}});
 
  /* ---------- cuándo repintar ---------- */
- const entra=()=>{if(quick()||!dlg.open)return;const t=get('genTipos')?.parentElement;if(t&&t.nextElementSibling!==let_)t.after(let_);has=null;look='';get('gnRoom').value=store.get('pdRoom','m')||'m';usoVer();pinta();letras();textos().catch(e=>console.error(e))};
+ const entra=()=>{if(quick()||!dlg.open)return;const t=get('genTipos')?.parentElement;if(t&&t.nextElementSibling!==let_)t.after(let_);has=null;look='';get('gnRoom').value=store.get('pdRoom','m')||'m';usoVer();parecerVer();pinta();letras();textos().catch(e=>console.error(e))};
  let era=quick();new MutationObserver(()=>{const q=quick();if(q!==era){era=q;if(!q)entra()}}).observe(dlg,{attributes:true,attributeFilter:['class']});
  dlg.addEventListener('change',e=>{if(e.target.closest('#gnDatos'))return;setTimeout(pinta,90)});
  dlg.addEventListener('click',e=>{if(quick())return;if(e.target.closest('[data-gv]'))setTimeout(nota,40);if(e.target.closest('[data-gs="2"],#gpNext'))letras()});
