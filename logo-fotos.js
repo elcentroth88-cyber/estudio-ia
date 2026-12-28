@@ -147,7 +147,8 @@
    const d=el('div','lfFila lfDetras');for(const [k,n] of [['','Nada'],['sombra','Sombra'],['blanco','Fondo blanco'],['negro','Fondo negro']])d.append(marca(boton(n,()=>{it.f=k;cambio()}),it.f===k));
    return [el('p','muted','También puedes arrastrar el logo en la foto y agrandarlo con la bolita o con dos dedos.'),caso,el('h3',null,'Detrás del logo'),d]},
   tam(){const c=cfg(),g=el('div','lfTams');for(const [k,n,w,h] of TAM){const b=marca(boton('',()=>{if(k==='libre'&&c.t!=='libre'&&foto()){const [a,z]=medida(foto(),c),q=Math.min(1,4000/Math.max(a,z));c.w=Math.round(a*q);c.h=Math.round(z*q)}c.t=k;cambio()}),c.t===k),r=w?w/h:k==='orig'?.8:1.25,i=el('i');i.style.cssText=r>1?'width:34px;height:'+Math.round(34/r)+'px':'height:34px;width:'+Math.round(34*r)+'px';if(!w)i.className='lfLibre';b.append(i,el('span',null,n),el('small',null,w?w+' × '+h:k==='orig'?'No se recorta':'Tú pones las medidas'));g.append(b)}
-   const out=[g];
+   const mas=el('div','mdFila');mas.append(...mrMedidas.botones(m=>{const q=Math.min(1,4000/Math.max(m.w,m.h));c.t='libre';c.w=lim(Math.round(m.w*q),100,4000);c.h=lim(Math.round(m.h*q),100,4000);cambio()},()=>c.t==='libre'?c.w+'x'+c.h:''));
+   const out=[mas,g];
    if(c.t==='libre'){const f=el('div','lfMedidas');for(const [k,n] of [['w','Ancho en px'],['h','Alto en px']]){const l=el('label',null,n),i=el('input');i.type='number';i.inputMode='numeric';i.min=100;i.max=4000;i.value=c[k];i.onchange=()=>{c[k]=lim(Math.round(+i.value)||1080,100,4000);cambio()};l.append(i);f.append(l)}out.push(f)}
    if(c.t!=='orig'){const d=el('div','lfFila');for(const [k,n] of [['llenar','Llenar'],['completa','Foto completa']])d.append(marca(boton(n,()=>{c.fit=k;cambio()}),c.fit===k));out.push(el('h3',null,'Cómo entra la foto'),d,el('p','muted',c.fit==='completa'?'No se corta nada: lo que falta se rellena con la misma foto borrosa.':'La foto cubre todo. Arrástrala para elegir qué parte se ve; eso se ajusta en cada foto.'))}
    return out},

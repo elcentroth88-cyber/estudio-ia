@@ -77,7 +77,7 @@
    <label class="pdWide" id="pdRoomBox" hidden>Tamaño del espacio libre<select id="pdRoom"><option value="s">Chico · 1 o 2 renglones</option><option value="m">Mediano · una sucursal con horario</option><option value="l">Grande · varias sucursales</option></select></label>
    <div class="pdWide" id="pdPosBox" hidden><div class="acHead">¿Dónde van los datos?</div><div id="pdPos" class="acPos" role="group" aria-label="Dónde van los datos"></div></div>
    <div class="pdWide" id="pdLookBox" hidden><div class="acHead">Estilo de los datos</div><div id="pdLook" class="acTipos" aria-label="Estilo de los datos"></div></div>
-   <label class="pdWide">Tamaño<select id="pdSize"><option value="cur">El de mi diseño actual</option><option value="vert">Post vertical</option><option value="sq">Post cuadrado</option><option value="story">Historia o reel</option></select></label>
+   <label class="pdWide">Tamaño<select id="pdSize"><option value="cur">El de mi diseño actual</option><option value="vert">Post vertical</option><option value="sq">Post cuadrado</option><option value="story">Historia o reel</option><option value="hor">Horizontal</option></select></label>
   </div>
   <h4 class="pdHead" id="pdStyHead">¿Qué estilo imitar?</h4>
   <div id="pdStyles" role="group" aria-labelledby="pdStyHead"></div>
@@ -96,6 +96,7 @@
  body.prepend(box,back);
  for(let i=1;i<=12;i++)get('pdN').add(new Option(i,i));
 
+ let filaMedidas=null;/* repinta la fila «¿De qué medida?» */
  let opciones=null;/* botones para armar el pedido */
  let txts=null,txtMine=false;/* textos que revisa la persona, uno por diseño; txtMine = ya les movió */
  let plan=null;/* ideas propuestas por la IA: título, frase, platillo, foto y escena */
@@ -127,8 +128,9 @@
  function dataOpts(has){if(has===dataHas)return;dataHas=has;const l=[['space','Dejar el espacio libre · los pongo yo'],...(has?[['app','Los pone la app · exactos y corregibles'],['ai','Los dibuja la IA con la letra elegida · revísalos']]:[]),['none',has?'No ponerlos':'Sin espacio para datos']];
   get('pdData').replaceChildren(...l.map(([v,t])=>new Option(t,v)));const v=store.get(dataKey(has),has?'app':'none');get('pdData').value=l.some(x=>x[0]===v)?v:has?'app':'none'}
  // Lugar y acomodo con los datos reales del cliente; se vuelve a dibujar solo si algo cambió.
- const SIZE={vert:[1080,1350],sq:[1080,1080],story:[1080,1920]};let lookKey='';
- function lookPaint(b){const d=get('pdData').value,c=mrAcomodos.cfg(),app=d==='app'||d==='ai',size=SIZE[get('pdSize').value]||[W,H];get('pdPosBox').hidden=!app&&d!=='space';get('pdLookBox').hidden=!app;
+ const SIZE={vert:[1080,1350],sq:[1080,1080],story:[1080,1920],hor:[1920,1080]};let lookKey='';
+ const medida=k=>SIZE[k]||mrMedidas.lee(k)||[W,H];
+ function lookPaint(b){const d=get('pdData').value,c=mrAcomodos.cfg(),app=d==='app'||d==='ai',size=medida(get('pdSize').value);get('pdPosBox').hidden=!app&&d!=='space';get('pdLookBox').hidden=!app;
   if(app||d==='space')mrAcomodos.botones(get('pdPos'),c.pos,pos=>{mrAcomodos.guarda({pos});paint()});
   const key=app?JSON.stringify([b?.id,b?.phone,b?.address,b?.hours,b?.branches,b?.colors,c.pos,c.franja,size]):'';if(key===lookKey)return;lookKey=key;if(app)mrAcomodos.galeria(get('pdLook'),{b,...c,w:size[0],h:size[1],pick:tipo=>mrAcomodos.guarda({tipo})}).catch(e=>console.error(e))}
  get('pdData').onchange=()=>store.set(dataKey(dataHas),get('pdData').value);get('pdRoom').onchange=()=>store.set('pdRoom',get('pdRoom').value);
@@ -143,7 +145,7 @@
   paint(o);
  }
  function paint(o=readOrder(get('pdText').value)){
-  opciones?.pinta();grow(get('pdText'));bankPaint();const b=brandById(get('pdClient').value),hasData=!!b&&dataRows(b).length>0;dataOpts(hasData);get('pdRoomBox').hidden=get('pdData').value!=='space'||mrAcomodos.lado(mrAcomodos.cfg().pos);lookPaint(b);
+  opciones?.pinta();filaMedidas?.();grow(get('pdText'));bankPaint();const b=brandById(get('pdClient').value),hasData=!!b&&dataRows(b).length>0;dataOpts(hasData);get('pdRoomBox').hidden=get('pdData').value!=='space'||mrAcomodos.lado(mrAcomodos.cfg().pos);lookPaint(b);
   const photos=usePhotos();const n=+get('pdN').value,each=photos.length>1&&get('pdUse').value==='each',said0=typed();
   const ideas=freeOrder(o);get('pdTxt').hidden=!txts;get('pdPlan').hidden=!plan;get('pdUseBox').hidden=photos.length<2||!!plan||ideas;
   for(const id of ['pdN','pdTitle'])get(id).closest('label').hidden=!!plan||id==='pdTitle'&&(ideas||!!txts);get('pdLinesBox').hidden=!!plan||ideas||!!txts;get('pdPropose').hidden=!!plan||ideas||!!txts||!orden();get('pdPropose').disabled=get('pdTxtMore').disabled=running;if(plan||ideas)get('pdBank').hidden=true;
@@ -377,7 +379,15 @@
  }).observe(dlg,{attributes:true,attributeFilter:['open']});
 
  const nombresDe=c=>bank.filter(i=>!i.brandId||i.brandId===c).map(i=>i.name);
- opciones=mrOpciones.monta(get('pdText'),get('pdText'),()=>nombresDe(get('pdClient').value));
+ opciones=mrOpciones.monta(get('pdText'),get('pdText'),()=>nombresDe(get('pdClient').value),(fila,titulo)=>{
+  // La fila y el menú «Tamaño» de abajo son la misma elección.
+  const sel=get('pdSize'),pon=k=>{if(mrMedidas.lee(k))mrMedidas.opcion(sel,k);else sel.value=k;sel.dispatchEvent(new Event('change',{bubbles:true}))};
+  const mas=mrMedidas.botones(m=>{const b=Object.keys(SIZE).find(k=>SIZE[k][0]===m.w&&SIZE[k][1]===m.h&&!m.d);pon(b||m.k)},()=>sel.value==='cur'?'':medida(sel.value).filter(Boolean).slice(0,2).join('x')+(medida(sel.value)[2]?'@'+medida(sel.value)[2]:''));
+  const base=[['cur','🎨 La de mi diseño'],['vert','Vertical 4:5'],['sq','Cuadrada'],['story','Historia o reel'],['hor','Horizontal']].map(([k,t])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.dataset.k=k;b.onclick=()=>pon(k);return b});
+  const propia=document.createElement('button');propia.type='button';propia.onclick=()=>mas[1].click();
+  fila.append(...mas,propia,...base);
+  filaMedidas=()=>{const k=sel.value,m=medida(k),otra=!!mrMedidas.lee(k);propia.hidden=!otra;if(otra)propia.textContent='📏 '+mrMedidas.nombre(k);propia.setAttribute('aria-pressed',String(otra));for(const b of base)b.setAttribute('aria-pressed',String(b.dataset.k===k));
+   const d=m[2],cm=v=>+(v/d*2.54).toFixed(1);titulo.textContent='¿De qué medida? · '+(d?cm(m[0])+' × '+cm(m[1])+' cm':m[0]+' × '+m[1]+' px')}});
  const avanzado=mrOpciones.monta(get('genPrompt'),get('genPrompt').closest('label'),()=>nombresDe(get('genClient').value));
  get('genClient').addEventListener('change',()=>avanzado.pinta());get('pdAdvanced').addEventListener('click',()=>avanzado.pinta());
 
@@ -414,6 +424,7 @@
     if(all.length){const fresh=await mrEntender.cleanAll(all),swap=f=>fresh[all.indexOf(f)];photos=photos.map(swap);walls=walls.map(swap);files=files&&files.map(l=>l.map(swap))}
    }catch(e){return alertErr(e)}finally{busy();running=false;paint()}
   }
+  genSizeAdd(size);
   const saved=[...dlg.querySelectorAll('input,select,textarea')].filter(e=>!box.contains(e)).map(e=>e.type==='file'?[e,[...e.files]]:/checkbox|radio/.test(e.type)?[e,e.checked]:[e,e.value]);
   const hooks=['genProStyle','genProPalette','genProSaveClientPrefs'].map(k=>[k,window[k]]);
   const lines=genClientLines,letter=store.get('genDTipo','auto'),pairs=[genPhrFiles,genPhrMap];
@@ -440,11 +451,11 @@
    if(dataMode!=='ai'){/* la IA solo dibuja los textos aprobados; en las ideas sin logo, también el nombre del negocio */
     genClientLines=[];get('genTexts').value=!mine||!b||b.logo?'':b.name||'';
     get(heads.length?'gm2':'gm1').checked=true;
-    if(dataMode==='app'||dataMode==='space'){const {tipo,pos:want}=mrAcomodos.cfg(),pos=mrAcomodos.lugar(want,...(SIZE[size]||[W,H]));window.mrDatos=dataMode==='app'?mrAcomodos.de(b,tipo,want):mrEspacio.libre(get('pdRoom').value,want);
+    if(dataMode==='app'||dataMode==='space'){const {tipo,pos:want}=mrAcomodos.cfg(),pos=mrAcomodos.lugar(want,...medida(size));window.mrDatos=dataMode==='app'?mrAcomodos.de(b,tipo,want):mrEspacio.libre(get('pdRoom').value,want);
      logoLejos(pos)}
     else if(noData)window.mrSinDatos=true;else window.mrDatos={room:async()=>.04,bake:async u=>u,add:async()=>{}};
    }
-   if(dataMode==='ai'&&mrAcomodos.datos(b)){const c=mrAcomodos.cfg(),p=mrAcomodos.lugar(c.pos,...(SIZE[size]||[W,H]));get('genPrompt').value+=mrAcomodos.dice(c.tipo,p);logoLejos(p);window.mrRevisa=mrAcomodos.repaso(b)}
+   if(dataMode==='ai'&&mrAcomodos.datos(b)){const c=mrAcomodos.cfg(),p=mrAcomodos.lugar(c.pos,...medida(size));get('genPrompt').value+=mrAcomodos.dice(c.tipo,p);logoLejos(p);window.mrRevisa=mrAcomodos.repaso(b)}
    window.mrLetra=mrLetras.pide(store.get('pdLetra',''),dataMode==='ai');
    genPhrFiles=[];genPhrMap=[];window.mrPhotoEach=each;
    if(written?.length)window.mrTextos=written.map(x=>x.slice(1));

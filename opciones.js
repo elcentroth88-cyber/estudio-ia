@@ -51,8 +51,8 @@
   return agrega(t,f);
  }
  let sello=0;
- // campo: cuadro de texto · lugar: elemento después del cual van las opciones · nombres: productos con foto
- function monta(campo,lugar,nombres){
+ // campo: cuadro de texto · lugar: elemento después del cual van las opciones · nombres: productos con foto · medida: fila de medidas, si la sección la lleva
+ function monta(campo,lugar,nombres,medida){
   const box=document.createElement('div'),uno=++sello;box.className='opPed';
   const nota=document.createElement('p');nota.className='opNota';nota.textContent='Toca lo que quieras y se escribe solo arriba. También puedes corregirlo a mano.';box.append(nota);
   const escribe=t=>{t=t.replace(/^\s*Diseño\.\s*/,'');if(campo.maxLength>0&&t.length>campo.maxLength)return toast('El pedido ya está muy largo. Quita algo para agregar otra opción.');
@@ -61,12 +61,13 @@
   const boton=(texto,si,clic)=>{const b=document.createElement('button');b.type='button';b.textContent=texto;b.onclick=clic;b.mrSi=si;return b};
   const [,fp]=fila('pieza','¿Qué necesitas?');
   fp.append(...PIEZAS.map(p=>boton(p[0],t=>pieza(t)?.p===p,()=>{const t=campo.value;escribe(pieza(t)?.p===p?quitaPieza(t):ponPieza(t,p))})));
+  if(medida){const [s,r]=fila('medida','¿De qué medida?');medida(r,s.firstChild)}
   const [sn,fn]=fila('nombre','¿De qué producto?');let clave=null;
   for(const g of GRUPOS){const [,r]=fila(g.id,g.t);r.append(...g.o.map(([n,f])=>boton(n,t=>tiene(t,f),()=>escribe(toca(campo.value,g,f)))))}
   function pinta(){
    const lista=[...new Set((nombres?.()||[]).map(n=>String(n||'').replace(/\s+/g,' ').trim()).filter(Boolean))].slice(0,40),k=JSON.stringify(lista);
    if(k!==clave){clave=k;sn.hidden=!lista.length;fn.replaceChildren(...lista.map(n=>boton(n,t=>nombreEn(t,lista)===n,()=>escribe(ponNombre(campo.value,n,lista)))))}
-   for(const b of box.querySelectorAll('.opFila button'))b.setAttribute('aria-pressed',String(!!b.mrSi(campo.value)));
+   for(const b of box.querySelectorAll('.opFila button'))if(b.mrSi)b.setAttribute('aria-pressed',String(!!b.mrSi(campo.value)));
   }
   campo.addEventListener('input',e=>{if(!e.mrOpcion)pinta()});lugar.after(box);pinta();return {pinta};
  }

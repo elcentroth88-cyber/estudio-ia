@@ -240,7 +240,7 @@ put(2, head('③ ¿Cómo se debe ver?', 'Elige un flyer de estilo o un estilo ge
 /* 4 · Generar */
 const sizes = document.createElement('div');
 const SZ_OPTS = [['cur', null, null, 'El tamaño de mi diseño'], ['vert', 1080, 1350, 'Post vertical 4:5'], ['sq', 1080, 1080, 'Post cuadrado'], ['story', 1080, 1920, 'Historia / Reel'], ['hor', 1920, 1080, 'Horizontal']];
-sizes.innerHTML = `<div style="font-size:12px;color:var(--muted);margin:6px 0 4px">Tamaños (puedes elegir varios: se hace cada propuesta en cada tamaño)</div><div id="gpSizes">${SZ_OPTS.map(o => `<label><input type="checkbox" data-gsz="${o[0]}" ${o[0] === 'cur' ? 'checked' : ''}> <span>${o[3]}<span class="muted" data-gszl="${o[0]}">${o[1] ? ' · ' + o[1] + '×' + o[2] : ''}</span></span></label>`).join('')}</div>`;
+sizes.innerHTML = `<div style="font-size:12px;color:var(--muted);margin:6px 0 4px">Tamaños (puedes elegir varios: se hace cada propuesta en cada tamaño)</div><div id="gpSizeMas" class="mdFila"></div><div id="gpSizes">${SZ_OPTS.map(o => `<label><input type="checkbox" data-gsz="${o[0]}" ${o[0] === 'cur' ? 'checked' : ''}> <span>${o[3]}<span class="muted" data-gszl="${o[0]}">${o[1] ? ' · ' + o[1] + '×' + o[2] : ''}</span></span></label>`).join('')}</div>`;
 const sum = document.createElement('div'); sum.id = 'gpSummary';
 const saveRow = document.createElement('div'); saveRow.className = 'row'; saveRow.innerHTML = `<button type="button" id="gpOrderSave">💾 Guardar este pedido para repetirlo</button>`;
 put(3, head('④ Revisa y genera', 'Confirma cuántos diseños salen y cuánto cuesta antes de gastar.'), P.nq, sizes, sum, saveRow, P.costP);
@@ -286,11 +286,23 @@ $('#genClient').addEventListener('change', () => { setTimeout(() => { clientCard
 
 /* ---------------- tamaños ---------------- */
 function sizesSel() {
-  const out = []; document.querySelectorAll('#gpSizes [data-gsz]').forEach(c => { if (!c.checked) return; const o = SZ_OPTS.find(x => x[0] === c.dataset.gsz); const w = o[1] || W, h = o[2] || H; if (!out.some(z => z[0] === w && z[1] === h)) out.push([w, h, o[0] === 'cur' ? 'actual' : o[3]]); });
+  const out = []; document.querySelectorAll('#gpSizes [data-gsz]').forEach(c => { if (!c.checked) return; const o = SZ_OPTS.find(x => x[0] === c.dataset.gsz); const w = o[1] || W, h = o[2] || H; if (!out.some(z => z[0] === w && z[1] === h)) out.push([w, h, o[0] === 'cur' ? 'actual' : o[3], o[4] || 0]); });
   return out.length ? out : [[W, H, 'actual']];
 }
 window.genSizesSel = sizesSel;
-document.querySelectorAll('#gpSizes input').forEach(c => c.addEventListener('change', () => { if (typeof genCostUpd === 'function') genCostUpd(); summary(); }));
+/* agrega a la lista una medida de plantilla o personalizada ("1640x624", "2551x3295@300"); queda sin marcar */
+window.genSizeAdd = k => {
+  const m = window.mrMedidas && mrMedidas.lee(k); if (!m) return; if (SZ_OPTS.some(o => o[0] === k)) return;
+  SZ_OPTS.push([k, m[0], m[1], mrMedidas.nombre(k), m[2]]);
+  const l = document.createElement('label'), c = document.createElement('input'), s = document.createElement('span'), t = document.createElement('span');
+  c.type = 'checkbox'; c.dataset.gsz = k; t.className = 'muted'; t.textContent = ' · ' + m[0] + '×' + m[1]; s.append(mrMedidas.nombre(k), t); l.append(c, ' ', s); document.getElementById('gpSizes').append(l);
+};
+function sizesCheck(list) { list.forEach(k => genSizeAdd(k)); document.querySelectorAll('#gpSizes [data-gsz]').forEach(c => c.checked = list.includes(c.dataset.gsz)); }
+document.addEventListener('DOMContentLoaded', () => { document.getElementById('gpSizeMas').append(...mrMedidas.botones(m => {
+  const o = SZ_OPTS.find(x => x[1] === m.w && x[2] === m.h && (x[4] || 0) === (m.d || 0)), k = o ? o[0] : m.k; if (!o) genSizeAdd(k);
+  const c = [...document.querySelectorAll('#gpSizes [data-gsz]')].find(x => x.dataset.gsz === k); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true }));
+})); });
+document.getElementById('gpSizes').addEventListener('change', () => { if (typeof genCostUpd === 'function') genCostUpd(); summary(); });
 
 /* ---------------- resumen ---------------- */
 function summary() {
@@ -334,7 +346,7 @@ function applyClientPrefs() {
   const id = $('#genClient').value; if (!id) return; const p = lsGet('genPrefs:' + id, null); if (!p) return;
   if (!$('#daFinal').value) setSel('genQ', p.genQ); setSel('genLogoPos', p.logoPos); if (p.logoSize) { $('#genLogoSize').value = p.logoSize; $('#genLogoSize').dispatchEvent(new Event('input')); }
   $('#genLogoBadge').checked = !!p.logoBadge; if (p.sty) setSel('genStySel', p.sty);
-  if (p.sizes) document.querySelectorAll('#gpSizes [data-gsz]').forEach(c => c.checked = p.sizes.includes(c.dataset.gsz));
+  if (p.sizes) sizesCheck(p.sizes);
   if (p.mode) { const r = document.querySelector(`input[name=genMode][value="${p.mode}"]`); if (r) r.checked = true; }
   { const t = p.tipo || (p.pro && p.pro.sel && p.pro.sel.tip && p.pro.sel.tip[0] === 0 ? 'marca' : ''); if (t) { store.set('genDTipo', t); if (window.genTipoDraw) window.genTipoDraw(); } }
   if (p.pro) { const s = {}; ['tem', 'ado', 'col'].forEach(x => { if (proSel[x]) s[x] = proSel[x]; }); proSet({ sel: Object.assign({}, p.pro.sel, s) }); }
@@ -410,7 +422,7 @@ $('#gpOrderLoad').onclick = async () => {
     await setFiles('genRefs', o.refs); await setFiles('genBgs', o.bgs); setSel('genBgMode', o.bgMode||'original'); await setFiles('genElems', o.elems); await setFiles('genStyle', o.style);
     if (typeof genPhrFiles !== 'undefined') { genPhrFiles.length = 0; for (const x of o.pairs || []) genPhrFiles.push(await urlToFile(x.u, x.n)); genPhrMap.length = 0; (o.pairMap || []).forEach(v => genPhrMap.push(v)); }
     $('#genPhrLines').dispatchEvent(new Event('input'));
-    if (o.prefs) { const p = o.prefs; if (!$('#daFinal').value) setSel('genQ', p.genQ); setSel('genN', p.genN); setSel('genLogoPos', p.logoPos); if (p.sty) setSel('genStySel', p.sty); if (p.sizes) document.querySelectorAll('#gpSizes [data-gsz]').forEach(c => c.checked = p.sizes.includes(c.dataset.gsz)); }
+    if (o.prefs) { const p = o.prefs; if (!$('#daFinal').value) setSel('genQ', p.genQ); setSel('genN', p.genN); setSel('genLogoPos', p.logoPos); if (p.sty) setSel('genStySel', p.sty); if (p.sizes) sizesCheck(p.sizes); }
     if (typeof genVarShow === 'function') genVarShow(); if (typeof genPhrPicRender === 'function') genPhrPicRender(); if (typeof genCostUpd === 'function') genCostUpd();
     go(3); T('📂 Pedido cargado: revisa y genera', 4000);
   } catch (e) { if (typeof alertErr === 'function') alertErr(e); } finally { if (typeof busy === 'function') busy(); }
