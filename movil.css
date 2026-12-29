@@ -620,3 +620,5 @@ body.mob #dlgGen .opFila{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:
 .mdWH{display:grid;grid-template-columns:1fr 48px 1fr;gap:8px;align-items:end}.mdWH label{margin:0}#dlgMed input:not([type=checkbox]){width:100%;box-sizing:border-box;min-height:48px;margin:4px 0 0;font-size:18px}#mdGira{height:48px;padding:0;font-size:20px}
 #mdInfo{margin:0 0 12px;text-align:center;font-size:14px;line-height:1.4}#mdInfo.bad{color:#ffb4a8}#dlgMed .mdChk{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;font-size:15px;color:var(--txt)}.mdChk input{width:20px;height:20px;margin:0}
 #mdPie #mdOk{flex:1;min-height:50px;font-size:16px}
+
+#dlImp{margin:10px 0 0;font-size:14px}#dlImp p{margin:0 0 8px}#dlImp button{min-height:44px}

@@ -116,7 +116,11 @@ const comp = document.createElement('dialog'); comp.id = 'dlgWaComp';
 comp.innerHTML = `<div class="dh"><h2>¿Cómo lo compartes?</h2><button type="button" data-k="x" aria-label="Cerrar">✕</button></div><div class="db"><button type="button" class="pri" data-k="pdf"><b>PDF</b><small>El botón y los teléfonos se pueden tocar</small></button><button type="button" data-k="foto"><b>Foto</b><small>El botón no se toca; para Facebook, Instagram o estados</small></button><button type="button" data-k="copia"><b>Copiar enlace</b><small>Pégalo en el texto de tu publicación</small></button></div>`;
 document.body.append(comp); let sigue = null;
 async function pdf() {
-  const url = await applyWatermark(renderOut('jpeg', 1.5, .92, false), 'jpeg'), nombre = (curDesign && norm(curDesign.name) || 'diseno') + '.pdf', blob = pdfFromJpeg(url, Math.round(W * 1.5), Math.round(H * 1.5)), data = { files: [new File([blob], nombre, { type: 'application/pdf' })] };
+  const nombre = (curDesign && norm(curDesign.name) || 'diseno') + '.pdf'; busy('Preparando tu PDF…'); let blob;
+  try { blob = await mrImprenta.crea({ marca: !!(wm.on && wm.img), titulo: nombre.slice(0, -4) }); }
+  catch (e) { console.error(e); blob = pdfFromJpeg(await applyWatermark(renderOut('jpeg', 2, .92, false), 'jpeg'), Math.round(W * 2), Math.round(H * 2)); }
+  finally { busy(); }
+  const data = { files: [new File([blob], nombre, { type: 'application/pdf' })] };
   if (navigator.canShare && navigator.canShare(data)) try { return await navigator.share(data); } catch (e) { if (e.name === 'AbortError') return; }
   download(blob, nombre);
 }
