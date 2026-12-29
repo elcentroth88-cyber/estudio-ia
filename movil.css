@@ -528,6 +528,25 @@ body.mob #dlgWeek[open]{left:0;right:0;margin:0}
 .txHoja.txHoja .frQuita{width:100%;margin-top:6px;font-size:14px;background:var(--bg)}
 #props [data-gota]{flex:none;width:36px;min-width:36px;padding:0}
 
+/* 📰 Noticias en lote */
+#dlgLoteN{width:min(1120px,96vw);max-width:none}#dlgLoteN[open]{display:flex;flex-direction:column;height:min(820px,92dvh);max-height:92dvh;overflow:hidden}:is(#dlgLoteN,#dlgLoteVer) [hidden]{display:none!important}#dlgLoteN>:is(.dh,.df){flex:none}
+:is(#dlgLoteN,#dlgLoteVer) button{min-height:40px;font-size:14px}:is(#dlgLoteN,#dlgLoteVer) :is(textarea,input:not([type=range]),select){width:100%;min-width:0;margin:0;box-sizing:border-box;font-size:16px;min-height:44px;padding:8px 10px}
+#lnCuerpo{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 16px}#lnCuerpo[inert]{opacity:.55}
+#lnBarra{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}#lnBarra [aria-expanded=true]{border-color:var(--acc)}
+#lnCaja,#lnPlants{padding:12px;margin-bottom:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}#lnCaja label{margin:0;font-size:13px;color:#c2c6cf}#lnCaja textarea{margin-top:6px}#lnCaja .lnFila{align-items:flex-end;margin-top:10px}
+.lnFila{display:flex;gap:8px}.lnFila>*{flex:1;min-width:0}.lnSec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) 44px;gap:8px;margin-bottom:8px}.lnSec button{padding:0}#lnPlants p{margin:10px 0 0;font-size:13px;line-height:1.4}
+#lnLista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#lnLista .lnNada{grid-column:1/-1;margin:0;padding:36px 16px;text-align:center;font-size:15px;line-height:1.5;color:#c2c6cf}
+.lnNota{position:relative;display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}.lnNota.lista{border-color:#2fbf7188}.lnNota.drop{border-color:var(--acc)}
+#dlgLoteN .lnVe{position:relative;align-self:start;height:auto;padding:0;border:0;border-radius:8px;overflow:hidden;background:#000}.lnVe canvas{display:block;width:100%;height:auto}
+.lnNum{display:block;padding:3px;background:var(--bg);color:#c2c6cf;font-size:13px;font-weight:600;text-align:center}
+.lnDer{display:flex;flex-direction:column;gap:8px;min-width:0}#dlgLoteN .lnDer textarea{padding-right:38px;resize:vertical;line-height:1.3}.lnDer .lnFila button{padding:0 6px;white-space:nowrap}#dlgLoteN .lnDer select{flex:1.5;padding:8px 4px 8px 10px}.lnFalta{font-size:13px;color:#ffcf70}.lnFalta:empty{display:none}
+#dlgLoteN .lnFuera{position:absolute;right:10px;top:10px;width:36px;height:36px;min-height:36px;padding:0;border:0;background:none;color:#c2c6cf}
+#lnMas{width:100%;margin-top:12px;border-style:dashed}#dlgLoteN .df{align-items:center}#lnMsg{flex:1;min-width:0;font-size:13px;line-height:1.3;color:#c2c6cf}#lnMsg.bad{color:#ffb4a8}#dlgLoteN .df button{min-height:44px}
+#dlgLoteVer{width:min(620px,96vw)}#dlgLoteVer[open]{display:flex;flex-direction:column;max-height:94dvh;overflow:hidden}#lvMesa{flex:1;min-height:0;display:flex;justify-content:center;padding:10px;background:var(--bg)}#lvLienzo{display:block;max-width:100%;max-height:66dvh;object-fit:contain;touch-action:none;cursor:move}
+#lvPie{flex:none;padding:12px 16px}#lvPie p{margin:0 0 6px;font-size:13px;color:#c2c6cf}#lvZoom{display:flex;align-items:center;gap:12px;margin:0 0 10px;font-size:14px;color:var(--txt)}#lvZoom input{flex:1;margin:0;padding:0;border:0;background:none;accent-color:var(--acc)}
+body.mob #dlgLoteN[open]{height:96dvh;max-height:96dvh}body.mob #lnCuerpo{padding:10px 12px}body.mob #lnLista{grid-template-columns:minmax(0,1fr)}body.mob #lnBarra{display:grid;grid-template-columns:1fr 1fr}body.mob .lnNota{grid-template-columns:100px minmax(0,1fr)}
+body.mob #dlgLoteN .df{flex-wrap:wrap;padding:8px 14px}body.mob #lnMsg{flex:1 0 100%}body.mob #lnMsg:empty{display:none}body.mob #lnBaja{flex:1}
+
 /* 🏷 Logo en mis fotos */
 #dlgLogos{width:min(1120px,96vw);max-width:none}#dlgLogos[open]{display:flex;flex-direction:column;height:min(780px,92dvh);max-height:92dvh;overflow:hidden}#dlgLogos [hidden]{display:none!important}
 #dlgLogos>:is(.dh,.df){flex:none}#lfCuerpo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 400px}
