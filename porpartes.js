@@ -27,7 +27,7 @@
 
  let on=false,running=false;const parts=k=>canvas.getObjects().filter(o=>o.mrPart===k&&!o.temp);
  const photosOf=()=>canvas.getObjects().filter(o=>isImg(o)&&!o.temp&&!o.placeholder&&!['fondo','titulo','logo'].includes(o.mrPart)&&!/^(Diseño IA|Letras IA)/.test(o.name||''));
- const price=m=>altImg()?IMG_PRICE[get('ppQ').value]:(PRICE[m]||PRICE['gpt-image-2'])[get('ppQ').value];
+ const price=m=>IMG_PRICE[get('ppQ').value];
  const has=k=>k==='foto'?photosOf().length>0:parts(k).length>0;
  function paint(){
   get('ppBgAi').textContent='✨ '+(parts('fondo').length?'Cambiar fondo':'Crear fondo')+' con '+engineName()+' · $'+price(settings.model).toFixed(2);

@@ -88,6 +88,8 @@
   <div class="pdPlanBtns"><button type="button" id="pdMore">🔄 Otras ideas</button><button type="button" id="pdNoPlan">Quitar ideas</button></div></div>
   <div id="pdTxt" hidden><h4 class="pdHead">Textos de tus diseños</h4><p class="pdBankHead">Esto es lo que saldrá escrito, tal cual. Corrige, borra o agrega. Todavía no se crea ninguna imagen.</p><div id="pdTxtList"></div>
   <div class="pdPlanBtns"><button type="button" id="pdTxtMore">🔄 Otros textos</button><button type="button" id="pdTxtNone">Sin letras</button><button type="button" id="pdTxtOff">Quitar esta lista</button></div></div>
+  <div class="mrSaldo" id="pdCalidad" role="group" aria-label="Calidad"><span>Calidad</span><button type="button" data-q="low"><b>Baja</b><small></small></button><button type="button" data-q="medium"><b>Media</b><small></small></button><button type="button" data-q="high"><b>Alta</b><small></small></button></div>
+  <p class="pdBankHead" id="pdAhorro" hidden></p>
   <p id="pdInfo" role="status"></p>
   <button type="button" class="pri" id="pdGo"></button>
   <button type="button" id="pdThink">💡 Que la IA proponga títulos y fotos</button>
@@ -104,6 +106,7 @@
  let photos=[],backs=[],refs=[],/* diseños que se imitan */style='',base='',manual=new Set(),running=false;
  function view(advanced){dlg.classList.toggle('mrQuick',!advanced);body.scrollTop=0;if(!advanced)paint()}
  get('pdAdvanced').onclick=()=>view(true);
+ get('pdCalidad').onclick=e=>{const b=e.target.closest('button');if(!b)return;get('daFinal').value=b.dataset.q;get('daFinal').onchange();paint()};
  back.onclick=()=>{dataHas=null;lookKey='';get('pdRoom').value=store.get('pdRoom','m')||'m';view(false)};
 
  // Con referencias se puede pedir sin escribir nada: la IA lee en ellas qué tipo de pieza es.
@@ -177,11 +180,20 @@
   if(wash)notes.push('Primero quitará la marca de agua de '+(wash>1?wash+' fotos':'tu foto')+', con un cobro de imagen por foto. Úsalo solo con fotos tuyas.');
   if(ideas&&!plan){notes.splice(0);notes.push('La IA propondrá '+n+' idea'+(n>1?'s':'')+' con título y foto'+(bankMine().length?' de tus platillos':'')+'. Las revisas antes de crear.');if(!bankMine().length&&!usePhotos().length)notes.push('Este cliente no tiene fotos en Drive ni guardadas: saldrían sin foto real.')}
   get('pdInfo').textContent=orden()?notes.join(' '):'';
-  const q=window.daQuality?.()||'medium',price=IMG_PRICE[q];
-  const nn=plan?plan.length:n;get('pdGo').textContent=ideas&&!plan?'💡 Proponer '+n+' idea'+(n>1?'s':'')+' · cobro mínimo':'✨ Crear '+nn+' diseño'+(nn>1?'s':'')+' con '+engineName()+(price?' · $'+((nn+(ideas&&!plan?0:wash))*price).toFixed(2):'')+' + análisis';
+  if(get('daFinal').value==='max'){get('daFinal').value='high';get('daFinal').onchange()}
+  const q=window.daQuality?.()||'medium',cuesta=c=>porDiseno(c,photos);
+  for(const x of get('pdCalidad').querySelectorAll('button')){x.setAttribute('aria-pressed',String(x.dataset.q===q));x.querySelector('small').textContent='$'+cuesta(x.dataset.q).toFixed(2)+' c/u'}
+  const juntas=!ideas&&!plan&&photos.length>2&&get('pdUse').value==='all'&&!altImg();get('pdAhorro').hidden=!juntas;
+  if(juntas)get('pdAhorro').textContent='💡 Mandar '+photos.length+' fotos a la IA sube el costo. Con «Collage con todas las fotos» cada diseño baja a unos $'+porDiseno(q,photos,'collage').toFixed(2)+', porque la app acomoda las fotos.';
+  const nn=plan?plan.length:n;get('pdGo').textContent=ideas&&!plan?'💡 Proponer '+n+' idea'+(n>1?'s':'')+' · cobro mínimo':'✨ Crear '+nn+' diseño'+(nn>1?'s':'')+' con '+engineName()+' · aprox. $'+(nn*cuesta(q)+(ideas&&!plan?0:wash)*costoImagen('medium',W,H,1)).toFixed(2);
   if(writes()&&!ideas)get('pdGo').textContent='✍️ Ver los textos antes de crear · cobro mínimo';
   get('pdGo').disabled=running||!orden();
  }
+ // Costo aproximado de un diseño: la imagen, las fotos que viajan a la IA y el análisis.
+ function porDiseno(q,fotos,uso=get('pdUse').value){
+  const m=medida(get('pdSize').value),sty=refs.length?(refCada()?1:refs.length):(mrStyleList().find(x=>x.id===style)?.imgs?.length||0);
+  const f=plan?plan.reduce((s,x)=>s+x.pics.length,0)/plan.length:fotos.length>1?(uso==='collage'?0:uso==='each'?1:fotos.length):fotos.length;
+  return costoImagen(q,m[0],m[1],f+sty+(backs.length?1:0))+COSTO_ANALISIS}
  // Textos propuestos por la IA: quedan en una lista que la persona corrige; no se crea nada todavía.
  async function propose(){
   const text=orden();if(running||!text||needKey())return;

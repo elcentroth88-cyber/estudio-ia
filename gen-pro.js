@@ -309,7 +309,7 @@ function summary() {
   { const l = document.querySelector('[data-gszl=cur]'); if (l) l.textContent = ' · ' + W + '×' + H; }
   const n = +$('#genN').value || 1, q = window.daQuality?.() || $('#genQ').value, sz = sizesSel(); const tot = n * sz.length;
   const fixed=$('#genBgs').files.length && $('#genBgMode').value==='original';
-  const price = (typeof IMG_PRICE !== 'undefined' && IMG_PRICE[q]) || 0.05;
+  const fotos = genFotosPorDiseno(), total = n * sz.reduce((s, z) => s + costoImagen(q, z[0], z[1], fotos) + ($('#daMode').value === 'classic' ? 0 : COSTO_ANALISIS), 0);
   const v = $('#genVar').value; const pl = $('#genPhrLines').value.split('\n').map(x => x.trim()).filter(Boolean);
   const pair = v === 'phrases' && typeof genPhrFiles !== 'undefined' && genPhrFiles.length;
   const nPairs = pair ? genPhrMap.filter(x => x >= 0).length : 0;
@@ -329,9 +329,9 @@ function summary() {
   if (cl && !(typeof genLogo !== 'undefined' && genLogo)) warn.push(cl.logo ? 'No se pondrá logo (lo quitaste o está desmarcado “logo” en ⚙ Qué datos poner).' : 'Este cliente no tiene logo guardado: súbelo en el paso ③ (Logo fijo) o en Clientes y marcas, si no, saldrá sin logo.');
   sum.innerHTML = `Vas a generar <b>${tot} diseño${tot > 1 ? 's' : ''}</b> (${n} propuesta${n > 1 ? 's' : ''}${sz.length > 1 ? ' × ' + sz.length + ' tamaños' : ''}) · ${tipo}.<br>
     ${window.mrDatosResumen ? window.mrDatosResumen() : ''}Cliente: <b>${cl ? escH(cl.name) : 'sin cliente'}</b> · Logo: <b>${typeof genLogo !== 'undefined' && genLogo ? '✔ se pone solo' : 'no'}</b> · ${window.genProSeason() ? 'Temporada y colores: <b>' + escH(window.genProSeason()) + '</b> · ' : ''}Tamaño${sz.length > 1 ? 's' : ''}: ${sz.map(z => z[0] + '×' + z[1]).join(', ')} · Calidad: ${escH(({low:'Baja',medium:'Media',high:'Alta'})[q]||q)}<br>
-     ${fixed?'Fondo original · Sin generación de imagen. '+extra:q==='max'?'Calidad máxima · costo y tiempo variables':`Costo aproximado: <b>$${(tot * price).toFixed(2)} USD</b> por imágenes. ${extra} · Tiempo aproximado: <b>${mins === 1 ? '1 a 2 min' : mins + ' a ' + (mins * 2) + ' min'}</b>`}
+     ${fixed?'Fondo original · Sin generación de imagen. '+extra:`Costo aproximado: <b>$${total.toFixed(2)} USD</b>${extra ? ', con el análisis incluido' : ''}. ${$('#daReview').checked ? 'La revisión con IA se cobra aparte.' : ''} · Tiempo aproximado: <b>${mins === 1 ? '1 a 2 min' : mins + ' a ' + (mins * 2) + ' min'}</b>`}
     ${warn.length ? '<br>' + warn.map(w => `<span class="warn">⚠ ${w}</span>`).join('<br>') : ''}`;
-  gGo.textContent = fixed ? `Componer con fondo original · ${tot}` : `✨ Generar ${tot} diseño${tot > 1 ? 's' : ''} con ${engineName()} · ${q==='max'?'Máxima':'$'+(tot * price).toFixed(2)+(extra?' + análisis':'')}`;
+  gGo.textContent = fixed ? `Componer con fondo original · ${tot}` : `✨ Generar ${tot} diseño${tot > 1 ? 's' : ''} con ${engineName()} · aprox. $${total.toFixed(2)}`;
 }
 window.genProSummary = summary;
 for(const id of ['genBgs','genBgMode'])document.getElementById(id).addEventListener('change',genCostUpd);
