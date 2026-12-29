@@ -172,7 +172,7 @@
   else if(/\b(fotos?|imagen(es)?) de fondo\b/.test(said)&&!backs.length)notes.push('Si estas fotos son para el fondo, súbelas en “Fotos de fondo”.');
   if(backs.length>n)notes.push('Solo se usarán los primeros '+n+' fondos. Aumenta las propuestas para usarlos todos.');
   if(backs.length>1&&backs.length<n)notes.push('Hay menos fondos que propuestas: se repetirán en orden.');
-  if(photos.length>1&&!plan&&get('pdUse').value==='collage')notes.push('La app acomoda tus '+photos.length+' fotos reales, sin cambiarlas. La IA hace el título y el fondo.');
+  if(photos.length>1&&!plan&&get('pdUse').value==='collage')notes.push('La app acomoda tus '+photos.length+' fotos reales fundidas con degradados, sin marcos. La IA hace el título y el fondo.');
   else if(photos.length||backs.length)notes.push('La IA integra tus fotos y crea el diseño completo.');
   if(wash)notes.push('Primero quitará la marca de agua de '+(wash>1?wash+' fotos':'tu foto')+', con un cobro de imagen por foto. Úsalo solo con fotos tuyas.');
   if(ideas&&!plan){notes.splice(0);notes.push('La IA propondrá '+n+' idea'+(n>1?'s':'')+' con título y foto'+(bankMine().length?' de tus platillos':'')+'. Las revisas antes de crear.');if(!bankMine().length&&!usePhotos().length)notes.push('Este cliente no tiene fotos en Drive ni guardadas: saldrían sin foto real.')}
