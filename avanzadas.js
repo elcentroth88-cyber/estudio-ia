@@ -14,7 +14,7 @@
  // "Elegir archivos" reemplaza la lista: las que vinieron de Drive se conservan.
  dlg.addEventListener('change',e=>{const id=e.target.id;if(!FOTOS[id])return;if(e.isTrusted){const keep=(antes[id]||[]).filter(f=>deDrive.has(f)),now=[...e.target.files];if(keep.length&&now.length){if(keep.length+now.length>MAX)toast('Se usan hasta '+MAX+' fotos');ponFotos(e.target,[...keep,...now].slice(0,MAX))}}antes[id]=[...e.target.files];if(id==='genRefs')usoVer()},true);
 
- const uso=document.createElement('label');uso.id='gnUseBox';uso.hidden=true;uso.innerHTML='Cómo usar tus fotos principales<select id="gnUse"><option value="all">Todas las fotos en cada diseño</option><option value="each">Una foto distinta en cada diseño</option></select>';
+ const uso=document.createElement('label');uso.id='gnUseBox';uso.hidden=true;uso.innerHTML='Cómo usar tus fotos principales<select id="gnUse"><option value="all">Todas las fotos en cada diseño</option><option value="each">Una foto distinta en cada diseño</option><option value="collage">Collage con todas las fotos</option></select>';
  get('genRefs').closest('label').after(uso);
  function usoVer(){uso.hidden=get('genRefs').files.length<2}
  const parecido=document.createElement('label');parecido.id='gnLikeBox';parecido.hidden=true;parecido.innerHTML='¿Qué tanto se deben parecer a tus referencias?<select id="genRefLike"><option value="style">Mismo estilo, acomodo nuevo</option><option value="layout">Muy parecidos, mismo acomodo</option></select>';
@@ -94,11 +94,11 @@
    if(dibuja){window.mrDice=mrAcomodos.dice(c.tipo,pos);window.mrRevisa=mrAcomodos.repaso(b)}
    if(d==='app'||d==='space'||dibuja){const [a,z]=logo;if(pos==='abajo'&&a==='b')lp.value='t'+z;else if(pos==='arriba'&&a==='t')lp.value='b'+z;else if(pos==='izquierda'&&z!=='r')lp.value=a+'r';else if(pos==='derecha'&&z!=='l')lp.value=a+'l'}
    window.mrLetra=capas()?null:mrLetras.pide(store.get('gnLetra','')||'',dibuja);
-   window.mrPhotoEach=!uso.hidden&&get('gnUse').value==='each';
+   window.mrPhotoEach=!uso.hidden&&get('gnUse').value==='each';window.mrCollage=!uso.hidden&&get('gnUse').value==='collage';
    await sigue.call(this,e);
    if(window.mrRevisa&&!dlg.open&&!get('dlgPick').open)toast('⚠️ La IA dibujó tus datos. Compáralos antes de publicar: '+window.mrRevisa,12000);
   }catch(err){alertErr(err)}finally{
-   corre=false;lp.value=logo;window.genProSaveClientPrefs=guarda;window.mrDatos=null;window.mrLetra=null;window.mrRevisa='';window.mrDice='';window.mrPhotoEach=false;
+   corre=false;lp.value=logo;window.genProSaveClientPrefs=guarda;window.mrDatos=null;window.mrLetra=null;window.mrRevisa='';window.mrDice='';window.mrPhotoEach=window.mrCollage=false;
   }
  };
 })();

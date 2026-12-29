@@ -76,7 +76,7 @@ const direccion = (() => {
     const key=w+'x'+h;
     const prior=o.geometries.get(key)||[];
     o.geometries.set(key,prior);
-    const brief=JSON.stringify({tratamiento:treatment,capasOriginales:kept.map(a=>a.kind),marca:o.brand,logo:o.logo?.pos,propuesta:job.number,formato:[w,h],modo:layered?'por capas':'completo',encargo:description,textos:lines,estilo:o.style,acabado:o.finish,fuente:o.font});
+    const brief=JSON.stringify({tratamiento:treatment,capasOriginales:kept.map(a=>a.kind),marca:o.brand,logo:o.logo?.pos,propuesta:job.number,formato:[w,h],modo:layered?'por capas':'completo',encargo:description,...(job.fotos?{fotosObligatorias:'Deben verse las '+job.fotos+' fotos, cada una completa y reconocible; no elijas solo una como protagonista.'}:{}),textos:lines,estilo:o.style,acabado:o.finish,fuente:o.font});
     // Comparar las ideas del mismo encargo antes de lanzar imágenes en paralelo.
     const generatePlan=async()=>{
       const avoid=o.directions.slice(-10);

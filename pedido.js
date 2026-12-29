@@ -38,6 +38,7 @@
   return {asked,n:Math.max(1,Math.min(12,asked||3)),client,title:titleOf(solo,client),
    size:/\b(historias?|reels?)\b/.test(t)?'story':/\bcuadrad[oa]s?\b/.test(t)?'sq':'',
    each:/\buna? (?:foto|imagen) (?:por|en|para) cada\b|\bcada foto\b/.test(t),
+   collage:/\bcollages?\b/.test(t),
    all:/\btodas las (?:fotos|imagenes)\b|\b(?:fotos|imagenes) juntas\b/.test(t)};
  }
 
@@ -72,7 +73,7 @@
    <label class="pdWide">Título que saldrá en el diseño<input id="pdTitle" maxlength="80"></label>
    <label class="pdWide" id="pdLinesBox">Otros textos, uno por renglón<textarea id="pdLines" rows="2" maxlength="700" placeholder="Opcional. Solo sale lo que escribas aquí"></textarea></label>
    <button type="button" class="pdWide" id="pdPropose">✍️ Que la IA me proponga textos</button>
-   <label class="pdWide" id="pdUseBox" hidden>Cómo usar tus fotos<select id="pdUse"><option value="each">Una foto distinta en cada diseño</option><option value="all">Todas las fotos en cada diseño</option></select></label>
+   <label class="pdWide" id="pdUseBox" hidden>Cómo usar tus fotos<select id="pdUse"><option value="each">Una foto distinta en cada diseño</option><option value="all">Todas las fotos en cada diseño</option><option value="collage">Collage con todas las fotos</option></select></label>
    <label class="pdWide" id="pdDataBox">Teléfonos, direcciones y horario<select id="pdData"></select></label>
    <label class="pdWide" id="pdRoomBox" hidden>Tamaño del espacio libre<select id="pdRoom"><option value="s">Chico · 1 o 2 renglones</option><option value="m">Mediano · una sucursal con horario</option><option value="l">Grande · varias sucursales</option></select></label>
    <div class="pdWide" id="pdPosBox" hidden><div class="acHead">¿Dónde van los datos?</div><div id="pdPos" class="acPos" role="group" aria-label="Dónde van los datos"></div></div>
@@ -141,7 +142,7 @@
   if(!manual.has('pdTitle'))get('pdTitle').value=ownTitle(o);
   if(!manual.has('pdSize'))get('pdSize').value=o.size||'cur';
   if(txts){const n=+get('pdN').value;if(txts.length!==n){while(txts.length<n)txts.push({...txts[txts.length-1]});txts.length=n;txtPaint()}}
-  if(!manual.has('pdUse'))get('pdUse').value=o.all?'all':o.each||usePhotos().length===+get('pdN').value?'each':'all';
+  if(!manual.has('pdUse'))get('pdUse').value=o.collage?'collage':o.all?'all':o.each||usePhotos().length===+get('pdN').value?'each':'all';
   paint(o);
  }
  function paint(o=readOrder(get('pdText').value)){
@@ -171,7 +172,8 @@
   else if(/\b(fotos?|imagen(es)?) de fondo\b/.test(said)&&!backs.length)notes.push('Si estas fotos son para el fondo, súbelas en “Fotos de fondo”.');
   if(backs.length>n)notes.push('Solo se usarán los primeros '+n+' fondos. Aumenta las propuestas para usarlos todos.');
   if(backs.length>1&&backs.length<n)notes.push('Hay menos fondos que propuestas: se repetirán en orden.');
-  if(photos.length||backs.length)notes.push('La IA integra tus fotos y crea el diseño completo.');
+  if(photos.length>1&&!plan&&get('pdUse').value==='collage')notes.push('La app acomoda tus '+photos.length+' fotos reales, sin cambiarlas. La IA hace el título y el fondo.');
+  else if(photos.length||backs.length)notes.push('La IA integra tus fotos y crea el diseño completo.');
   if(wash)notes.push('Primero quitará la marca de agua de '+(wash>1?wash+' fotos':'tu foto')+', con un cobro de imagen por foto. Úsalo solo con fotos tuyas.');
   if(ideas&&!plan){notes.splice(0);notes.push('La IA propondrá '+n+' idea'+(n>1?'s':'')+' con título y foto'+(bankMine().length?' de tus platillos':'')+'. Las revisas antes de crear.');if(!bankMine().length&&!usePhotos().length)notes.push('Este cliente no tiene fotos en Drive ni guardadas: saldrían sin foto real.')}
   get('pdInfo').textContent=orden()?notes.join(' '):'';
@@ -255,7 +257,7 @@
  // "Hazme 10 flyers": sin tema ni título, o si se le pide que proponga, la IA hace primero una lista de ideas.
  const ASK=/\b(propon(?:ga|gas|me|er|gan)?|propongas?|sorprende(?:me)?|a tu criterio|como tu quieras|tu (?:decide|decides|elige|escoge|pon)|decide tu|elige tu|libertad|virale?s?|tendencias?|collages?|(?:varios|diferentes|distintos) platillos)\b/;
  const EMPTY=/^(?:|un[oa]?s?|de|para|con|variad[oa]s?|diferentes?|distint[oa]s?|nuev[oa]s?|por favor|\s|[.,!¡])*$/;
- function freeOrder(o){const t=get('pdText').value;if(!t.trim()||txts||refs.length||manual.has('pdTitle')&&get('pdTitle').value.trim()||split(get('pdLines').value).length)return false;if(ASK.test(plain(t)))return true;return o.asked>0&&!photos.length&&!/\b(siguientes|estas|adjunt[oa]s?) (fotos|imagenes)\b/.test(plain(t))&&!manual.has('pdTitle')&&EMPTY.test(plain(o.title))&&bankMine().length>0}
+ function freeOrder(o){const t=get('pdText').value;if(!t.trim()||txts||refs.length||manual.has('pdTitle')&&get('pdTitle').value.trim()||split(get('pdLines').value).length)return false;if(ASK.test(photos.length>1?plain(t).replace(/\bcollages?\b/g,' '):plain(t)))return true;/* con sus fotos ya subidas, "collage" es la opción de abajo, no un pedido de ideas */return o.asked>0&&!photos.length&&!/\b(siguientes|estas|adjunt[oa]s?) (fotos|imagenes)\b/.test(plain(t))&&!manual.has('pdTitle')&&EMPTY.test(plain(o.title))&&bankMine().length>0}
  function dishes(){const g=new Map();if(photos.length)g.set('Fotos que subí',photos.slice());else for(const i of bankMine()){const k=i.name||'Platillo';g.has(k)?g.get(k).push(i):g.set(k,[i])}return [...g].map(([name,list])=>({name,list}))}
  const PLAN_SYS='Eres director creativo en México. Propones ideas de diseños para redes sociales de cualquier tema (noticias, felicitaciones, eventos, avisos, negocios, comida), variadas entre sí, con el tono que pide cada tema y listas para diseñar. No supongas que se trata de comida. Tus títulos detienen el dedo: usas ganchos que se comparten, como una pregunta que divide opiniones, humor cotidiano, un reto, etiquetar a alguien, una imagen muy visual o una frase que cualquiera diría. Evitas frases gastadas como "Los mejores" o "Ven y disfruta", y no usas groserías, marcas ajenas ni letras de canciones. Escribes en español de México, con acentos y signos ¡! ¿? correctos. NUNCA inventes precios, descuentos, promociones, fechas, vigencias, servicios, premios ni ingredientes: úsalos solo si vienen en el pedido. Responde solo JSON.';
  window.mrPlanSys=PLAN_SYS;
@@ -457,13 +459,13 @@
    }
    if(dataMode==='ai'&&mrAcomodos.datos(b)){const c=mrAcomodos.cfg(),p=mrAcomodos.lugar(c.pos,...medida(size));get('genPrompt').value+=mrAcomodos.dice(c.tipo,p);logoLejos(p);window.mrRevisa=mrAcomodos.repaso(b)}
    window.mrLetra=mrLetras.pide(store.get('pdLetra',''),dataMode==='ai');
-   genPhrFiles=[];genPhrMap=[];window.mrPhotoEach=each;
+   genPhrFiles=[];genPhrMap=[];window.mrPhotoEach=each;window.mrCollage=!mine&&photos.length>1&&get('pdUse').value==='collage';
    if(written?.length)window.mrTextos=written.map(x=>x.slice(1));
    if(mine)window.mrIdeas=mine.map((x,i)=>({...x,files:files[i]}));
    await get('genGo').onclick.call(get('genGo'));
    if(window.mrRevisa&&!dlg.open&&!get('dlgPick').open)toast('⚠️ La IA dibujó tus datos. Compáralos antes de publicar: '+window.mrRevisa,12000);
   }catch(e){alertErr(e)}finally{
-   window.mrPhotoEach=false;window.mrDatos=null;window.mrLetra=null;window.mrRevisa='';window.mrIdeas=null;window.mrTextos=null;window.mrSinDatos=false;
+   window.mrPhotoEach=window.mrCollage=false;window.mrDatos=null;window.mrLetra=null;window.mrRevisa='';window.mrIdeas=null;window.mrTextos=null;window.mrSinDatos=false;
    for(const [k,v] of hooks)window[k]=v;
    for(const [e,v] of saved){if(e.type==='file')setFiles(e,v);else if(/checkbox|radio/.test(e.type))e.checked=v;else e.value=v}
    store.set('genDTipo',letter);genClientLines=lines;[genPhrFiles,genPhrMap]=pairs;genLogoOwn=false;
