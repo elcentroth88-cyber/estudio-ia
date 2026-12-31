@@ -46,12 +46,13 @@ function dibuja({ D, b, tipo, fondo, w, h }) {
     o.set({ left: o.left + x0, top: o.top + arriba }); delete o.mrPart;
     if (sombra.includes(o)) setShadow(o, true, '#000000', f * .45, f * .09);
   }
+  if (back.length > 1) back = [new fabric.Group(back, { name: 'Fondo de datos', objectCaching: false })];
   return [...back, ...m.list];
 }
-/* d: {tipo, que, suc, cli, fondo, txt} · todo lo necesario para volver a armarla */
+/* d: {tipo, que, suc, cli, fondo, txt, look} · todo lo necesario para volver a armarla */
 const cliente = d => brandById(d.cli) || null;
 function datosDe(d) { const D = filtra(d.txt ? unaSola(d.txt, d.nombre) : A.datos(cliente(d)), d.que); return D || filtra(EJEMPLO, d.que); }
-function junta(d, w, h) { return new fabric.Group(dibuja({ D: datosDe(d), b: cliente(d), tipo: d.tipo, fondo: d.fondo, w, h }), { name: TITULO[d.que], objectCaching: false }); }
+function junta(d, w, h) { const l = dibuja({ D: datosDe(d), b: cliente(d), tipo: d.tipo, fondo: d.fondo, w, h }); mrSueltas.viste(l, d.look); return new fabric.Group(l, { name: TITULO[d.que], objectCaching: false }); }
 async function arma(d) { await A.listas(cliente(d), d.tipo); const g = junta(d, W, H); g.mrPieza = JSON.parse(JSON.stringify(d)); return g; }
 
 /* ================= ventana ================= */
@@ -100,7 +101,7 @@ function pinta() {
   get('acDel').hidden = true; poner.textContent = editando ? 'Guardar cambios' : 'Poner en mi diseño · gratis';
   marcaB(get('pzQue'), b => b.dataset.q === d.que); marcaB(get('pzFondo'), b => !!b.dataset.f === d.fondo); campos();
   const real = filtra(d.txt ? unaSola(d.txt, d.nombre) : A.datos(cliente(d)), d.que);
-  get('pzNote').textContent = real ? '' : 'Se muestra un ejemplo. Escribe arriba los datos reales antes de ponerlos.'; poner.disabled = !real;
+  get('pzNote').textContent = real ? editando ? 'Al guardar se vuelve a armar la pieza: lo que hayas cambiado a mano, parte por parte, se reemplaza.' : '' : 'Se muestra un ejemplo. Escribe arriba los datos reales antes de ponerlos.'; poner.disabled = !real;
   A.galeria(get('pzTipos'), { b: cliente(d), tipo: d.tipo, w: 3, h: 2, dibuja: muestra, pick: t => { d.tipo = t; } }).catch(e => console.error(e));
 }
 const recuerda = () => store.set('pieza', { tipo: d.tipo, que: d.que, fondo: d.fondo });
@@ -114,9 +115,9 @@ get('acCli').addEventListener('change', () => { if (modo !== 'suelta') return; d
 
 /* m: 'suelta' o 'franja'; g: pieza que se va a cambiar */
 async function abre(m, g) {
-  editando = g && g.mrPieza && !g.lockedLayer ? g : null;
+  const f = g ? mrSueltas.familia(g) : []; editando = f.length && !f.some(o => o.lockedLayer) ? f : null;
   await A.abre(); modo = editando ? 'suelta' : m || store.get('datosModo', 'suelta');
-  if (editando) { d = JSON.parse(JSON.stringify(editando.mrPieza)); get('acCli').value = cliente(d) ? d.cli : ''; sucursalLista(); }
+  if (editando) { d = JSON.parse(JSON.stringify(mrSueltas.datos(editando))); get('acCli').value = cliente(d) ? d.cli : ''; sucursalLista(); }
   else { d = { tipo: 'renglones', que: 'todo', fondo: true, ...(store.get('pieza', {}) || {}), cli: get('acCli').value, suc: '', txt: null, nombre: '' }; sucursalLista(); llena(); }
   modos.hidden = !!editando; db.scrollTop = 0; pinta();
 }
@@ -129,28 +130,32 @@ function lugar(g, max = 1) {
   const e = Math.min(max, W * .94 / g.width, z ? zw * .94 / g.width : 1, z ? Math.max(.6, zh * .92 / g.height) : 1); g.scale(e);
   const w = g.width * e, h = g.height * e, cx = z && lado ? (z.pos === 'derecha' ? W - zw / 2 : zw / 2) : W / 2; let cy = z ? (lado ? H / 2 : z.pos === 'arriba' ? zh / 2 : H - zh / 2) : H - h / 2 - H * .03;
   cy = Math.max(h / 2 + H * .01, Math.min(H - h / 2 - H * .01, cy));
-  const otros = canvas.getObjects().filter(o => o.visible !== false && !o.temp && (o.mrPieza || o.mrWa || isText(o) || o.type === 'group')).map(caja), libre = y => !otros.some(r => choca({ left: cx - w / 2, top: y - h / 2, width: w, height: h }, r));
+  const otros = canvas.getObjects().filter(o => o.visible !== false && !o.temp && (o.mrPieza || o.mrSuelta || o.mrWa || isText(o) || o.type === 'group')).map(caja), libre = y => !otros.some(r => choca({ left: cx - w / 2, top: y - h / 2, width: w, height: h }, r));
   if (!libre(cy)) for (let y = cy, n = 0; n < 40; n++, y -= H * .02) if (y - h / 2 < H * .01) break; else if (libre(y)) { cy = y; break; }
   g.setPositionByOrigin(new fabric.Point(cx, cy), 'center', 'center'); g.setCoords();
+}
+/* pone la pieza ya suelta en partes; con l, ocupa el lugar de esas partes */
+async function pon(d, l) {
+  const g = await arma(d); l = l && l.filter(o => canvas.getObjects().includes(o));
+  if (l && l.length) mrSueltas.reemplaza(l, g); else { lugar(g); canvas.add(g); }
+  const n = mrSueltas.separa(g); mrSueltas.elige(n); histLabel = l && l.length ? 'Cambiar datos' : 'Poner datos'; pushHistory(); renderLayers(); renderProps(); return n;
 }
 poner.onclick = async () => {
   poner.disabled = true;
   try {
-    clearTimeout(reloj); const v = editando && canvas.getObjects().includes(editando) ? editando : null, g = await arma(d); recuerda();
-    if (v) { const i = canvas.getObjects().indexOf(v), c = v.getCenterPoint(), s = v.scaleX * (g.width > v.width * 1.6 ? v.width * 1.6 / g.width : 1); g.set({ scaleX: s, scaleY: s, angle: v.angle || 0, opacity: v.opacity == null ? 1 : v.opacity }); g.setPositionByOrigin(c, 'center', 'center'); canvas.discardActiveObject(); canvas.remove(v); canvas.insertAt(g, i); canvas.setActiveObject(g); g.setCoords(); canvas.requestRenderAll(); }
-    else { lugar(g); addAndSelect(g); }
-    histLabel = v ? 'Cambiar datos' : 'Poner datos'; pushHistory(); renderLayers(); renderProps(); dlg.close(); editando = null;
-    toast(v ? 'Datos cambiados' : 'Arrástrala con el dedo a donde quieras. Para cambiar estilo o datos, tócala dos veces.', 6000);
+    clearTimeout(reloj); const v = !!editando; await pon(d, editando); recuerda(); dlg.close(); editando = null;
+    toast(v ? 'Datos cambiados' : 'Arrástrala a donde quieras. Para editar una sola parte, tócala: el nombre, el número o el ícono.', 7000);
   } catch (e) { alertErr(e); } finally { poner.disabled = false; }
 };
-canvas.on('mouse:dblclick', e => { const o = e.target; if (o && o.mrPieza && !o.lockedLayer) abre('suelta', o).catch(alertErr); });
+/* las piezas de antes venían en grupo: con dos toques se sueltan y queda elegida la parte tocada */
+canvas.on('mouse:dblclick', e => { const o = e.target; if (o && o.mrPieza && !o.lockedLayer) mrSueltas.porPartes(o, e.e && e.e.type ? canvas.getPointer(e.e) : null); });
 const tool = get('tDatos'); if (tool) tool.onclick = () => abre().catch(alertErr);
 
 /* ================= aviso al descargar sin datos (celular) ================= */
 const vistos = new WeakSet(), hoja = () => pg.list[pg.cur] || canvas;
 function tieneDatos() {
   const b = brandById(store.get('genClient', '')), locs = b ? [b, ...brBranches(b)] : [], pal = s => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter(x => x.length > 3).slice(0, 3);
-  let t = ''; const ve = l => { for (const o of l) { if (o.temp || o.visible === false) continue; if (o.mrPart === 'dato' && isText(o) || o.mrPieza || o.mrWa) return true; if (isText(o)) t += ' ' + o.text; if (o._objects && ve(o._objects)) return true; } return false; };
+  let t = ''; const ve = l => { for (const o of l) { if (o.temp || o.visible === false) continue; if (o.mrPart === 'dato' && isText(o) || o.mrPieza || o.mrSuelta || o.mrWa) return true; if (isText(o)) t += ' ' + o.text; if (o._objects && ve(o._objects)) return true; } return false; };
   if (ve(canvas.getObjects())) return true; if (/\d(?:[\s().-]*\d){6,}/.test(t)) return true;
   const n = t.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]+/g, ' '); return locs.some(q => { const p = pal(q.address); return p.length > 1 && p.filter(x => n.includes(x)).length > 1; });
 }
@@ -164,5 +169,5 @@ get('sdSigue').onclick = () => { vistos.add(hoja()); cierra(); const f = sigue; 
 /* regresa true si detuvo la descarga para preguntar */
 function avisa(texto, seguir) { if (!falta()) return false; sigue = seguir; get('sdSigue').textContent = texto; get('sdNo').checked = false; av.showModal(); return true; }
 
-window.mrPiezas = { lugar, abre, arma, avisa, falta };
+window.mrPiezas = { pon, lugar, abre, arma, avisa, falta };
 })();

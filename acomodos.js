@@ -19,7 +19,8 @@
 
  /* ---------- datos ---------- */
  const lines=s=>String(s||'').split(/\n|\s*·\s*|\s*;\s*/).map(x=>x.trim()).filter(Boolean);
- const tels=s=>lines(String(s||'').replace(/\s+(?:y|o|\/)\s+(?=\+?\d)|,\s*(?=\+?\d)/g,'\n'));
+ /* dos números completos separados por un guion son dos teléfonos */
+ const tels=s=>lines(String(s||'').replace(/((?:\d[\s().]*){10})[-–—]+\s*(?=(?:\d[\s().-]*){10})/g,'$1\n').replace(/\s+(?:y|o|\/)\s+(?=\+?\d)|,\s*(?=\+?\d)/g,'\n'));
  const dir=s=>{const t=String(s||'').replace(/\s+/g,' ').trim(),k=t.indexOf(',');return !t?[]:k<8?[t]:[t.slice(0,k),t.slice(k+1).trim()].filter(Boolean)};
  const horas=s=>lines(s).map(x=>{const m=/^(\D{3,}?):?\s+(\d.*)$/.exec(x);return m?[m[1],m[2]]:['',x]});
  function datos(b){

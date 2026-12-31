@@ -28968,12 +28968,13 @@ function renderProps(){
   ${settings.key?'':'<div class="tip">Para usar la IA, pega tu <b>API key de OpenAI</b> en ⚙ Ajustes.</div>'}
   <div class="tip"><b>Cómo trabajar</b><br>• ✨ <b>Diseño completo</b>: la IA crea la imagen.<br>• Pon los textos encima con <b>T</b> y elige un estilo (Dorado 3D, etc.).<br>• 🩹 <b>Corregir zona</b>: selecciona la imagen, marca el error y escribe cómo debe quedar.<br>• Ponle <b>Campo</b> a textos y espacios de imagen y usa <b>Diseños en serie</b> con tu Excel.<br>• Doble clic en una imagen o espacio para cambiar la foto.<br>• <b>📐 Tamaño</b> pasa tu diseño a historia, post o portada.<br>• Al mover, las <b>guías rosas</b> te ayudan a alinear (mantén <b>Alt</b> para moverlo libre).<br>• <b>Archivo → Abrir</b> también abre tus <b>PSD</b> con capas.</div>`;
     $('#cvBg').oninput=e=>{canvas.backgroundColor=e.target.value;canvas.requestRenderAll();pushHistory();};bindActs(el);return;}
-  if(o.type==='activeSelection'){el.innerHTML=`<h3>${o.size()} capas seleccionadas</h3><div class="row"><button class="pri" data-act="group">🔗 Agrupar (Ctrl+G)</button></div><div class="muted" style="font-size:11px">Alinear entre sí</div><div class="row"><button data-act="sa-l" title="Izquierda">⇤</button><button data-act="sa-ch" title="Centro">↔</button><button data-act="sa-r" title="Derecha">⇥</button><button data-act="sa-t" title="Arriba">⤒</button><button data-act="sa-cv" title="Medio">↕</button><button data-act="sa-b" title="Abajo">⤓</button></div>
+  if(o.type==='activeSelection'){el.innerHTML=`<h3>${o.size()} capas seleccionadas</h3>${window.mrSueltas?mrSueltas.botones(o):''}<div class="row"><button class="pri" data-act="group">🔗 Agrupar (Ctrl+G)</button></div><div class="muted" style="font-size:11px">Alinear entre sí</div><div class="row"><button data-act="sa-l" title="Izquierda">⇤</button><button data-act="sa-ch" title="Centro">↔</button><button data-act="sa-r" title="Derecha">⇥</button><button data-act="sa-t" title="Arriba">⤒</button><button data-act="sa-cv" title="Medio">↕</button><button data-act="sa-b" title="Abajo">⤓</button></div>
 <div class="muted" style="font-size:11px">Distribuir con el mismo espacio</div><div class="row"><button data-act="dist-h">⇹ Horizontal</button><button data-act="dist-v">⇳ Vertical</button></div>
 <div class="muted" style="font-size:11px">Centrar en el lienzo</div><div class="row"><button data-act="al-ch">Centrar ↔</button><button data-act="al-cv">Centrar ↕</button></div>
 ${o.size()===2&&o.getObjects().some(x=>['rect','circle','path','polygon','ellipse','triangle','fancyText','textbox','group'].includes(x.type)||x.placeholder)?`<div class="row"><button data-act="mask-make" class="pri" title="La capa de arriba se vuelve la forma que recorta a la de abajo">✂ Usar la de arriba como máscara</button></div>`:''}
 <div class="row"><button data-act="dup">⧉ Duplicar</button><button data-act="delete" class="danger">🗑 Eliminar</button></div>`;bindActs(el);return;}
   let h=`<h3>${icon(o)} ${esc(typeName(o))}</h3><label>Nombre de la capa<input data-p="name" value="${esc(o.name||'')}"></label>`;
+  if(window.mrSueltas)h+=mrSueltas.botones(o);
   if(window.mrFranja&&mrFranja.de(o))h+=`<div class="row frProp"><button type="button" class="pri" onclick="mrFranja.abre()">🎨 Color del degradado</button></div>`;
   if(isText(o)){
     h+=`<label>Texto<textarea data-p="text" rows="3">${esc(o.text)}</textarea></label>
@@ -28998,7 +28999,6 @@ ${o.size()===2&&o.getObjects().some(x=>['rect','circle','path','polygon','ellips
   }else if(o.type==='group'){
     if(o.mrTabla)h+=`<div class="row"><button class="pri" onclick="mrTablas.abrir(canvas.getActiveObject())">✏ Cambiar productos y precios</button></div>`;
     if(o.mrWa)h+=`<div class="row"><button class="pri" onclick="mrWhats.abre(canvas.getActiveObject()).catch(alertErr)">✏ Cambiar botón de WhatsApp</button></div>`;
-    if(o.mrPieza)h+=`<div class="row"><button class="pri" onclick="mrPiezas.abre('suelta',canvas.getActiveObject()).catch(alertErr)">✏ Cambiar datos o plantilla</button></div>`;
     if(o.mrStk)h+=`<div class="row"><button class="pri" onclick="dcStickers.reopen(canvas.getActiveObject())">✏ Cambiar texto, estilo o color</button></div>`;
     if(o.vector){const cols=vecColors(o).slice(0,32);h+=`<fieldset><legend>🔷 Colores del vector</legend><div style="display:flex;flex-wrap:wrap;gap:6px">${cols.map(c=>`<input type="color" data-vcol="${esc(c)}" value="${rgbToHex(c)}" title="Cambiar este color en todo el vector" style="width:34px;height:30px;padding:0;border:1px solid var(--line);border-radius:6px">`).join('')}</div><p class="muted" style="margin:6px 0 0">Cambia un color y se aplica a todas sus formas.</p></fieldset>`;}
     h+=`<div class="row"><button data-act="ungroup">✂ Desagrupar (Ctrl+Shift+G)</button></div><p class="muted">${o.size()} ${o.vector?'formas':'capas juntas'}. Se mueven y escalan como una sola.</p>`;
@@ -33024,6 +33024,7 @@ body.mob dialog{padding-bottom:env(safe-area-inset-bottom,0px)}
 <script src="letras.js"></script>
 <script src="estilos-datos.js"></script>
 <script src="acomodos.js"></script>
+<script src="datos-partes.js"></script>
 <script src="piezas.js"></script>
 <script src="imprenta.js"></script>
 <script src="whatsapp.js"></script>
