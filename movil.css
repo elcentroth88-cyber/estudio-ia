@@ -513,7 +513,7 @@ body.mob #dlgWeek[open]{left:0;right:0;margin:0}
 .ciAi li button::before{content:counter(ci) '.';flex:0 0 26px;text-align:right}#dlgChatIdeas .ciAi li button[aria-pressed=true]{border-color:#ffd343;background:#ffd3431f}.ciAi li button[aria-pressed=true]::before{content:'✓';color:#ffd343}
 .ciAi .ciE{flex:none}.ciAi .ciEnd{font-weight:600;padding:0 10px}.ciAi .ciAll{margin-top:10px;font-size:14px}
 .ciHi,.ciWait{color:#c2c6cf}.ciBad{color:#ffb4a8}
-#ciFoot{padding:10px 14px 14px;border-top:1px solid var(--line)}#ciSel{display:flex;gap:8px;margin-bottom:10px}#ciSel button{flex:1;font-size:15px}#ciSel .pri{flex:2}
+#ciFoot{padding:10px 14px 14px;border-top:1px solid var(--line)}#ciSel{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}#ciSel button{flex:1;font-size:15px}#ciSel #ciProm{flex:2;color:#ffd343}#ciSel .pri{flex:1 0 100%}
 #ciTips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}#ciTips:not(:empty){margin-bottom:10px}#dlgChatIdeas #ciTips button{flex:none;white-space:nowrap;font-size:14px;color:#c2c6cf}#ciTips.ciFirst{flex-direction:column}#dlgChatIdeas #ciTips.ciFirst button{white-space:normal;text-align:left}
 #ciForm{display:flex;gap:8px;align-items:flex-end;margin:0}#dlgChatIdeas #ciIn{flex:1;min-width:0;margin:0;padding:11px 14px;min-height:46px;max-height:140px;font-size:16px;line-height:1.4;box-sizing:border-box;resize:none;border-radius:14px}#ciSend{flex:0 0 48px;min-height:46px;font-size:18px}
 
@@ -641,3 +641,5 @@ body.mob #dlgGen .opFila{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:
 #mdPie #mdOk{flex:1;min-height:50px;font-size:16px}
 
 #dlImp{margin:10px 0 0;font-size:14px}#dlImp p{margin:0 0 8px}#dlImp button{min-height:44px}
+.ciProm{margin-top:10px;padding:14px;border:1px solid #ffd34355;border-radius:14px;background:#ffffff08}.ciProm .ciPromT{margin:6px 0 0!important;font-size:14px;color:#c2c6cf}
+#dlgChatIdeas .ciProm textarea{display:block;width:100%;margin:10px 0;padding:12px;box-sizing:border-box;font-size:16px;line-height:1.5;resize:none;overflow:hidden}.ciPromB{display:flex;flex-wrap:wrap;gap:8px}.ciPromB button{flex:1 1 150px;font-size:15px}

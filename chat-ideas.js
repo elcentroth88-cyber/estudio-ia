@@ -6,17 +6,17 @@
  const dlg=el('dialog');dlg.id='dlgChatIdeas';
  dlg.innerHTML=`<div class="dh"><h2>💬 Chat de ideas</h2><div><button type="button" id="ciNew">Empezar de nuevo</button> <button type="button" data-x aria-label="Cerrar">✕</button></div></div>
   <div class="db"><div id="ciList" aria-live="polite"></div></div>
-  <div id="ciFoot"><div id="ciSel" hidden><button type="button" id="ciCopy"></button><button type="button" class="pri" id="ciGo"></button></div>
+  <div id="ciFoot"><div id="ciSel" hidden><button type="button" id="ciCopy"></button><button type="button" id="ciProm"></button><button type="button" class="pri" id="ciGo"></button></div>
   <div id="ciTips"></div>
   <form id="ciForm"><textarea id="ciIn" rows="1" maxlength="1000" enterkeyhint="send" aria-label="Pide ideas a la IA" placeholder="Pide frases, títulos o ideas…"></textarea><button class="pri" id="ciSend" aria-label="Enviar">➤</button></form></div>`;
  document.body.append(dlg);dlg.querySelector('[data-x]').onclick=()=>dlg.close();
 
  const MAX=12,KEEP=24;/* mensajes que se recuerdan en este equipo */
- let msgs=store.get('chatIdeas',[])||[],running=false,turno=0;const picked=new Map();/* idea → cliente de su respuesta */
+ let msgs=store.get('chatIdeas',[])||[],running=false,turno=0,pensando='';const picked=new Map();/* idea → cliente de su respuesta */
  if(!Array.isArray(msgs))msgs=[];
  const save=()=>{msgs=msgs.slice(-KEEP);store.set('chatIdeas',msgs)};
  const clean=(v,m)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,m),line=x=>(x.e?x.e+' ':'')+x.t;
- const quick=()=>gen.classList.contains('mrQuick'),lista=m=>[m.intro,...m.ideas.map((x,i)=>(i+1)+'. '+line(x)),m.end].filter(Boolean).join('\n');
+ const quick=()=>gen.classList.contains('mrQuick'),lista=m=>[m.intro,...m.ideas.map((x,i)=>(i+1)+'. '+line(x)),m.end,...(m.proms||[]).map(x=>'Prompt'+(x.h?' de «'+x.h+'»':'')+': '+x.p)].filter(Boolean).join('\n');
 
  const SYS='Eres un redactor creativo mexicano que platica con una persona que hace diseños para redes sociales. Te pide frases, títulos, promociones, textos o ideas de cualquier tema (negocios, felicitaciones, noticias, eventos, avisos) y tú contestas con una lista lista para usarse, con el tono que pide el tema. Escribes en español de México con ortografía, acentos y signos ¡! ¿? correctos. Las ideas de una lista son distintas entre sí: no repitas el mismo arranque ni el nombre del negocio en todas. Evita frases gastadas, groserías, marcas ajenas y letras de canciones. NUNCA inventes precios, descuentos, promociones, fechas, horarios, teléfonos, servicios ni premios: úsalos solo si la persona los da. Responde solo JSON.';
  // Carpetas con fotos del cliente, para que cada frase llegue al diseño con una foto que le quede.
@@ -37,30 +37,49 @@
   const m={ideas:(Array.isArray(j.ideas)?j.ideas:[]).map(x=>typeof x==='string'?{texto:x}:x||{}).map(x=>({e:clean(x.emoji,12),t:clean(x.texto,300).replace(/^\d+[.)]\s+/,'').replace(/^["“”]+|["“”]+$/g,''),h:clean(x.titulo,80),d:fs[Number(x.carpeta)-1]||'',s:clean(x.escena,200)})).filter(x=>x.t).slice(0,40),intro:clean(j.intro,900),end:clean(j.cierre,200),client};
   if(!m.ideas.length&&!m.intro)throw Error('La IA no devolvió ideas. Intenta otra vez.');return m}
 
- async function send(text){
-  text=text.trim();if(running||!text||needKey())return;const t=++turno,past=msgs.slice(-8),client=clienteDe(text);
-  running=true;msgs.push({me:text});get('ciIn').value='';grow();picked.clear();paint(true);
-  try{const m=await ask(text,past,client);if(t!==turno)return;msgs.push(m);save();running=false;paint();
+ // Una idea se vuelve prompt: la descripción completa que necesita una IA de imágenes, con los textos exactos aparte.
+ const PSYS='Eres director de arte en México. Conviertes ideas en prompts para que una IA de imágenes haga un diseño para redes sociales terminado, de calidad profesional y del tema que sea, sin volverlo publicidad si no lo es. Cada prompt se entiende solo, sin leer la conversación, y va en español, en un párrafo de 80 a 140 palabras: qué pieza es y para quién, protagonista, escena y ambiente, composición y jerarquía (qué va arriba, al centro y abajo), encuadre, luz, paleta de colores, estilo de las letras, elementos decorativos y acabado. Escribe entre comillas, tal cual, los textos que van en la imagen, y pide que no aparezca ningún otro. NUNCA inventes precios, descuentos, promociones, fechas, teléfonos, direcciones, servicios ni premios: úsalos solo si la persona los dio. Si es para un negocio, pide respetar su logotipo y sus fotos reales si se adjuntan. No menciones marcas ajenas, artistas ni programas. Responde solo JSON.';
+ const largo=(v,m)=>String(v??'').replace(/[ \t]+/g,' ').trim().slice(0,m),sinNum=v=>clean(v,140).replace(/^["“”]+|["“”]+$/g,'');
+ async function aPrompt(text,ideas,past,client){
+  const b=brandById(client);
+  const q=(b?'Cliente en uso: '+b.name+(b.extra?' · '+String(b.extra).slice(0,300):'')+(b.colors?.length?' · colores de su marca: '+[].concat(b.colors).slice(0,5).join(', '):'')+'. Si la idea es claramente para alguien más, no lo menciones.\n':'')
+   +(ideas.length?'Convierte en prompt cada una de estas '+ideas.length+' ideas, una por prompt y en este orden:\n'+ideas.map((x,i)=>(i+1)+'. Texto principal: '+JSON.stringify(x.h||x.t)+(x.h?' · Idea: '+x.t:'')+(x.s?' · Escena sugerida: '+x.s:'')).join('\n')+'\nEl texto principal va exacto.\n'
+    :(past.length?'Conversación hasta ahora:\n'+past.map(m=>m.me?'Persona: '+m.me:'Tú: '+lista(m)).join('\n').slice(-6000)+'\n':'')+'Pedido nuevo de la persona: '+JSON.stringify(text)+'\nHaz un prompt por cada idea que pida convertir, hasta '+MAX+'. Si dice un número, es el de la última lista. Si trae su propia idea, usa esa. Si pide cambiar un prompt anterior, devuélvelo ya corregido. Si no se sabe cuál idea quiere, pregúntalo en "intro" y deja "prompts" vacía.\n')
+   +'JSON: {"intro":"vacío, o una pregunta breve si hace falta","prompts":[{"titulo":"texto principal que va en la imagen, o vacío si va sin letras","textos":["otros textos exactos que van en la imagen, solo si la persona los dio"],"prompt":"el prompt completo"}]}';
+  let j;const raw=await aiText(PSYS,q);try{j=parseJsonLoose(raw,'{','}')}catch(e){throw Error('La respuesta de la IA llegó incompleta. Intenta otra vez.')}
+  const proms=(Array.isArray(j.prompts)?j.prompts:[]).slice(0,ideas.length||MAX).map((x,i)=>({h:ideas[i]?ideas[i].h||ideas[i].t:sinNum(x?.titulo),l:[].concat(x?.textos??[]).map(sinNum).filter(Boolean).slice(0,6),p:largo(x?.prompt,1500)})).filter(x=>x.p);
+  if(!proms.length&&(ideas.length||!clean(j.intro,900)))throw Error('La IA no devolvió el prompt. Intenta otra vez.');
+  return {ideas:[],intro:clean(j.intro,900),end:'',proms,client}}
+ const pidePrompt=t=>/\bprom(?:p?t|p)s?\b/i.test(t);
+
+ async function send(text,elegidas){
+  text=text.trim();if(running||!text||needKey())return;const t=++turno,past=msgs.slice(-8),client=elegidas?picked.get(elegidas[0])||'':clienteDe(text),marcadas=new Map(picked);
+  running=true;msgs.push({me:text});if(!elegidas){get('ciIn').value='';grow()}pensando=elegidas||pidePrompt(text)?'📝 Escribiendo el prompt…':'✨ Pensando ideas…';picked.clear();paint(true);
+  try{const m=elegidas||pidePrompt(text)?await aPrompt(text,elegidas||[],past,client):await ask(text,past,client);if(t!==turno)return;msgs.push(m);save();running=false;paint();
    const all=get('ciList').querySelectorAll('.ciMe');all[all.length-1]?.scrollIntoView({block:'start',behavior:'smooth'})}
-  catch(e){if(t!==turno)return;msgs.pop();running=false;paint(true);get('ciList').append(el('p','ciBad','⚠ '+(e&&e.aborted?'Operación cancelada':aiErrorMsg(e))));bottom();if(!get('ciIn').value){get('ciIn').value=text;grow()}}
+  catch(e){if(t!==turno)return;msgs.pop();running=false;if(elegidas)marcadas.forEach((c,x)=>picked.set(x,c));paint(true);get('ciList').append(el('p','ciBad','⚠ '+(e&&e.aborted?'Operación cancelada':aiErrorMsg(e))));bottom();if(!elegidas&&!get('ciIn').value){get('ciIn').value=text;grow()}}
  }
 
  const bottom=()=>{const d=dlg.querySelector('.db');d.scrollTop=d.scrollHeight};
  const grow=()=>{const t=get('ciIn');t.style.height='auto';if(t.scrollHeight)t.style.height=Math.min(140,t.scrollHeight+2)+'px'};
  function toggle(x,m,b){if(picked.has(x))picked.delete(x);else{if(picked.size>=MAX)return toast('Se hacen hasta '+MAX+' diseños a la vez.');if([...picked.values()].some(c=>c!==m.client))picked.clear();picked.set(x,m.client)}marks();foot()}
- let rows=[];const marks=()=>rows.forEach(([x,b])=>b.setAttribute('aria-pressed',String(picked.has(x))));
+ let rows=[],altos=[];const marks=()=>rows.forEach(([x,b])=>b.setAttribute('aria-pressed',String(picked.has(x))));
  function answer(m){const c=el('div','ciAi');if(m.intro)c.append(el('p','',m.intro));
   if(m.ideas.length){const ol=el('ol');for(const x of m.ideas){const li=el('li'),b=btn('','',()=>toggle(x,m,b));if(x.e)b.append(el('span','ciE',x.e));b.append(el('span','',x.t));rows.push([x,b]);li.append(b);ol.append(li)}c.append(ol)}
+  for(const x of m.proms||[]){const d=el('section','ciProm'),t=el('textarea'),fila=el('div','ciPromB');t.value=x.p;t.maxLength=1500;t.setAttribute('aria-label','Prompt'+(x.h?' de '+x.h:''));
+   const alto=()=>{t.style.height='auto';if(t.scrollHeight)t.style.height=t.scrollHeight+2+'px'};t.oninput=()=>{x.p=t.value;alto()};t.onchange=save;altos.push(alto);
+   fila.append(btn('📋 Copiar prompt','',async()=>toast(await copyText(x.p.trim())?'Prompt copiado.':'No se pudo copiar.')),btn('✨ Usar en mi diseño','pri',()=>usar(x,m).catch(alertErr)));
+   d.append(el('b','','📝 Prompt para diseño'));if(x.h)d.append(el('p','ciPromT','Texto: '+[x.h,...x.l].join(' · ')));d.append(t,fila);c.append(d)}
   if(m.end)c.append(el('p','ciEnd',m.end));
   if(m.ideas.length)c.append(btn('📋 Copiar todo','ciAll',async()=>toast(await copyText(lista(m))?'Lista copiada.':'No se pudo copiar.')));
   return c}
  function tips(){const last=msgs[msgs.length-1],b=brandById(clienteDe('')),para=b?' para '+b.name:'';
-  const l=running?[]:last&&last.ideas&&last.ideas.length?['Dame 10 más','Más cortas','Más divertidas','Más elegantes']:msgs.length?[]:['Pásame 10 frases de fin de año'+para,'Dame 10 títulos virales'+para,'Dame 10 ideas de publicaciones'+para];
+  const l=running?[]:last&&last.proms&&last.proms.length?['Haz el prompt más elegante','Haz el prompt más llamativo','Haz el prompt más sencillo']:last&&last.ideas&&last.ideas.length?['Dame 10 más','Más cortas','Más divertidas','Más elegantes']:msgs.length?[]:['Pásame 10 frases de fin de año'+para,'Dame 10 títulos virales'+para,'Dame 10 ideas de publicaciones'+para];
   get('ciTips').classList.toggle('ciFirst',!msgs.length);get('ciTips').replaceChildren(...l.map(t=>btn(t,'',()=>send(t))))}
- function foot(){const n=picked.size;get('ciSel').hidden=!n;get('ciCopy').textContent='📋 Copiar '+n;get('ciGo').textContent='✨ Hacer '+n+(n===1?' diseño':' diseños');get('ciSend').disabled=running;get('ciNew').hidden=!msgs.length}
- function paint(down){rows=[];const wrap=get('ciList');
-  wrap.replaceChildren(...(msgs.length?msgs.map(m=>m.me?el('div','ciMe',m.me):answer(m)):[el('p','ciHi','Pídeme frases, títulos o ideas como en un chat. Te las doy en lista y tocas las que te gusten para copiarlas o hacerlas diseño.')]));
-  if(running)wrap.append(el('p','ciWait','✨ Pensando ideas…'));marks();tips();foot();if(down)bottom()}
+ function foot(){const n=picked.size;get('ciSel').hidden=!n;get('ciTips').hidden=!!n;get('ciProm').textContent=n===1?'📝 Convertir en prompt':'📝 Convertir en '+n+' prompts';get('ciProm').disabled=get('ciGo').disabled=running;get('ciCopy').textContent='📋 Copiar '+n;get('ciGo').textContent='✨ Hacer '+n+(n===1?' diseño':' diseños');get('ciSend').disabled=running;get('ciNew').hidden=!msgs.length}
+ function paint(down){rows=[];altos=[];const wrap=get('ciList');
+  wrap.replaceChildren(...(msgs.length?msgs.map(m=>m.me?el('div','ciMe',m.me):answer(m)):[el('p','ciHi','Pídeme frases, títulos o ideas como en un chat. Te las doy en lista y tocas las que te gusten para copiarlas, convertirlas en prompt o hacerlas diseño. También puedes escribir tu propia idea y pedirme su prompt.')]));
+  if(running)wrap.append(el('p','ciWait',pensando));marks();tips();foot();altos.forEach(f=>f());if(down)bottom()}
 
  get('ciForm').onsubmit=e=>{e.preventDefault();send(get('ciIn').value)};get('ciIn').oninput=grow;
  get('ciIn').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send(get('ciIn').value)}};
@@ -68,6 +87,13 @@
  // En el orden de la lista, aunque se hayan tocado en otro.
  const chosen=()=>rows.map(r=>r[0]).filter(x=>picked.has(x));
  get('ciCopy').onclick=async()=>toast(await copyText(chosen().map(line).join('\n'))?'Copiado.':'No se pudo copiar.');
+ get('ciProm').onclick=()=>{const l=chosen();if(l.length)send(l.length===1?'Convierte en prompt: '+l[0].t:'Convierte en prompt estas '+l.length+' ideas',l)};
+ // El prompt pasa al formulario con sus textos a la vista; no se crea ninguna imagen todavía.
+ async function usar(x,m){const prompt=x.p.trim(),textos=[x.h,...x.l].filter(Boolean);if(!prompt)return toast('El prompt está vacío.');
+  if(gen.open&&!quick()){const put=(id,v)=>{const e=get(id);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))};
+   put('genPrompt',prompt);if(textos.length){const has=get('genTexts').value.split('\n').map(t=>t.trim()).filter(Boolean);put('genTexts',[...new Set([...textos,...has])].join('\n'));if(get('gm1').checked)get('gm2').click();if(get('genVar').value==='phrases'){get('genVar').value='free';get('genVar').onchange()}}
+   dlg.close();return get('genPrompt').scrollIntoView({block:'center'})}
+  dlg.close();if(gen.open)gen.close();if(!await mrUsarPrompt({client:m.client,prompt,textos}))dlg.showModal()}
  get('ciGo').onclick=async()=>{const l=chosen(),title=x=>x.h||x.t;if(!l.length||running)return;
   try{
    if(gen.open&&!quick()){/* opciones avanzadas: una frase por diseño, sin tocar lo demás */

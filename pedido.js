@@ -416,6 +416,15 @@
   plan=ideas.map((x,i)=>{if(subidas)return {title:x.title,sub:x.sub||'',scene:x.scene||'',form:'scene',pics:[{dish:subidas,at:i%subidas.list.length}]};let dish=x.pid&&all.find(g=>g.list.some(p=>p.id===x.pid)),at=dish?dish.list.findIndex(p=>p.id===x.pid):-1;if(!dish&&(dish=x.dish&&all.find(g=>g.name===x.dish)))at=(turn+i)%dish.list.length;return {title:x.title,sub:x.sub||'',scene:x.scene||'',form:'scene',pics:dish?[{dish,at}]:[]}});
   sync();planPaint();get('pdPlan').scrollIntoView({block:'start'});return true;
  };
+ // Chat de ideas: un prompt ya escrito entra como pedido, con sus textos a la vista. Conserva las fotos subidas.
+ window.mrUsarPrompt=async({client,prompt,textos})=>{
+  if(running){toast('Espera a que termine el pedido anterior.');return false}if(needKey())return false;
+  store.set('genClient',client);get('genClient').value=client;await get('aDesign').onclick();await new Promise(r=>setTimeout(r));if(!dlg.open)return false;
+  pdTab(0);plan=txts=null;txtMine=false;fillClients(client);const n=refs.length?get('pdN').value:'1';
+  /* lo que describe el prompt no cambia solo la cantidad, el tamaño ni el título */manual=new Set(['pdClient','pdN','pdSize','pdTitle','pdLines']);
+  get('pdN').value=n;get('pdText').value=prompt;get('pdTitle').value=textos[0]||'';get('pdLines').value=textos.slice(1).join('\n');
+  await bankLoad();sync();for(const id of ['pdText','pdLines'])grow(get(id));get('pdText').scrollIntoView({block:'center'});return true;
+ };
  // Usa el generador completo con valores propios y devuelve después los ajustes avanzados como estaban.
  function setFiles(input,files){const dt=new DataTransfer();files.forEach(f=>dt.items.add(f));input.files=dt.files}
  get('pdGo').onclick=async()=>{
