@@ -186,7 +186,7 @@
   if(get('daFinal').value==='max'){get('daFinal').value='high';get('daFinal').onchange()}
   const q=window.daQuality?.()||'medium',cuesta=c=>porDiseno(c,photos);
   for(const x of get('pdCalidad').querySelectorAll('button')){x.setAttribute('aria-pressed',String(x.dataset.q===q));x.querySelector('small').textContent='$'+cuesta(x.dataset.q).toFixed(2)+' c/u'}
-  get('pdCuesta').textContent=(n>1?'Todas: ':'')+'aprox. $'+(n*cuesta(q)).toFixed(2);
+  get('pdCuesta').textContent=(n>1?'Todas: ':'')+'aprox. $'+(n*cuesta(q)).toFixed(2)+' · incluye el análisis con IA'+(get('daReview').checked?'. La revisión automática se cobra aparte':'');
   const juntas=!ideas&&!plan&&photos.length>2&&get('pdUse').value==='all'&&!altImg();get('pdAhorro').hidden=!juntas;
   if(juntas)get('pdAhorro').textContent='💡 Mandar '+photos.length+' fotos a la IA sube el costo. Con «Collage con todas las fotos» cada diseño baja a unos $'+porDiseno(q,photos,'collage').toFixed(2)+', porque la app acomoda las fotos.';
   const nn=plan?plan.length:n;get('pdGo').textContent=ideas&&!plan?'💡 Proponer '+n+' idea'+(n>1?'s':'')+' · cobro mínimo':'✨ Crear '+nn+' diseño'+(nn>1?'s':'')+' con '+engineName()+' · aprox. $'+(nn*cuesta(q)+(ideas&&!plan?0:wash)*costoImagen('medium',W,H,1)).toFixed(2);
