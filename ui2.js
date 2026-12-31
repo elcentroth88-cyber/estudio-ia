@@ -428,7 +428,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
       var b = document.createElement('button'); b.type = 'button'; b.className = 'u2secBtn' + (m[3] ? ' ' + m[3] : ''); b.id = 'u2h-' + k; b.setAttribute('aria-controls', 'u2b-' + k);
       b.innerHTML = '<span class="u2si">' + ic(m[1], 18) + '</span><span><b>' + m[0] + '</b><small>' + m[2] + '</small></span><span class="u2chev">' + ic('chevron-down', 16) + '</span>';
       var body = document.createElement('div'); body.className = 'u2secBody'; body.id = 'u2b-' + k; body.setAttribute('role', 'region'); body.setAttribute('aria-labelledby', b.id);
-      groups[k].forEach(function (e) { body.appendChild(e); });
+      groups[k].forEach(function (e) { body.appendChild(e); if (k === 'anim' && e.tagName === 'DETAILS') e.open = true; });
       b.onclick = function () {
         var abre = !sec.classList.contains('show'), fija = b.getBoundingClientRect().top - sec.getBoundingClientRect().top > 1;
         secShow(sec, abre); secSave(kind, k, abre); secTodo(root);
