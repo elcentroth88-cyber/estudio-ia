@@ -77,11 +77,27 @@
  dlg.addEventListener('click',e=>{if(quick())return;if(e.target.closest('[data-gv]'))setTimeout(nota,40);if(e.target.closest('[data-gs="2"],#gpNext'))letras()});
  const info=get('genClientInfo');if(info)new MutationObserver(()=>pinta()).observe(info,{childList:true,characterData:true,subtree:true});
 
+ /* ---------- corregir un pedido: deja el formulario como estaba al pedirlo ---------- */
+ const campos=()=>[...dlg.querySelectorAll('input,select,textarea')].filter(e=>!e.closest('#mrPedido')&&e.id!=='daReport');
+ function recuerda(){
+  const pro=genProSel.get(),guardado=['genDTipo','gnLetra','acomodo'].map(k=>[k,store.get(k,'')]),logo=[genLogo,get('genLogoInfo').textContent.split(' · ')[0],genLogoOwn],frases=[genPhrFiles.slice(),genPhrMap.slice()],lineas=genClientLines.slice(),ubic=genUbicSel;
+  const v=campos().map(e=>[e,e.type==='file'?[...e.files]:/checkbox|radio/.test(e.type)?e.checked:e.value]),medida=[W,H];
+  const pon=()=>{for(const [e,x] of v){if(e.type==='file')ponFotos(e,x);else if(/checkbox|radio/.test(e.type))e.checked=x;else e.value=x}};
+  return async()=>{
+   store.set('genClient',v.find(x=>x[0].id==='genClient')[1]);await get('aDesign').onclick();await new Promise(r=>setTimeout(r));if(!dlg.open)return;
+   get('pdAdvanced').click();for(const [k,x] of guardado)if(x!=='')store.set(k,x);
+   genUbicSel=ubic;genClientLines=lineas.slice();[genPhrFiles,genPhrMap]=[frases[0].slice(),frases[1].slice()];genProSel.set(pro);pon();genBranchFill();
+   for(const [e] of v)if(e.type==='file')e.dispatchEvent(new Event('change',{bubbles:true}));
+   genLogoSet(logo[0],logo[1]);genLogoOwn=logo[2];pinta();await new Promise(r=>setTimeout(r,150));pon();
+   if((W!==medida[0]||H!==medida[1])&&dlg.querySelector('[data-gsz=cur]').checked){const k=medida.join('x');genSizeAdd(k);for(const c of dlg.querySelectorAll('[data-gsz]'))if(c.dataset.gsz===k)c.checked=true;dlg.querySelector('[data-gsz=cur]').checked=false}
+   genVarShow();genRefUI();window.genTipoDraw?.();letras();genCostUpd();dlg.querySelector('[data-gs="1"]').click();toast('Aquí está tu pedido. Corrige lo que quieras y vuelve a crear.',6000)};
+ }
+
  /* ---------- generar ---------- */
  const go=get('genGo'),sigue=go.onclick;let corre=false;
  go.onclick=async function(e){
   if(quick()||corre)return sigue.call(this,e);
-  corre=true;let tipo=null;const lp=get('genLogoPos'),logo=lp.value,guarda=window.genProSaveClientPrefs;
+  corre=true;window.mrVolver=recuerda();let tipo=null;const lp=get('genLogoPos'),logo=lp.value,guarda=window.genProSaveClientPrefs;
   try{
    const b=cliente(),d=modo(),c=mrAcomodos.cfg(),[w,h]=genSizesSel()[0],pos=mrAcomodos.lugar(c.pos,w,h);
    await textos();
@@ -97,9 +113,8 @@
    if(window.mrLetra){const f=mrLetras.foto(store.get('gnLetra',''));if(f&&get('daMode').value==='classic'){window.mrLetra=null;toast('En modo «Rápido» no se usa la imagen de tu letra. Elige otro modo para imitarla.',8000)}else if(f){tipo=[...get('daType').files];ponFotos(get('daType'),[f])}}
    window.mrPhotoEach=!uso.hidden&&get('gnUse').value==='each';window.mrCollage=!uso.hidden&&get('gnUse').value==='collage';
    await sigue.call(this,e);
-   if(window.mrRevisa&&!dlg.open&&!get('dlgPick').open)toast('⚠️ La IA dibujó tus datos. Compáralos antes de publicar: '+window.mrRevisa,12000);
   }catch(err){alertErr(err)}finally{
-   corre=false;if(tipo)ponFotos(get('daType'),tipo);lp.value=logo;window.genProSaveClientPrefs=guarda;window.mrDatos=null;window.mrLetra=null;window.mrRevisa='';window.mrDice='';window.mrPhotoEach=window.mrCollage=false;
+   corre=false;if(tipo)ponFotos(get('daType'),tipo);lp.value=logo;window.genProSaveClientPrefs=guarda;window.mrDatos=null;window.mrLetra=null;window.mrRevisa='';window.mrDice='';window.mrPhotoEach=window.mrCollage=false;window.mrVolver=null;
   }
  };
 })();

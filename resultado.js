@@ -10,8 +10,8 @@
  const add0=histAdd,guardando=new Map();let ultimo=null;
  /* una sola tarjeta por diseño: la versión sin logo ni datos se conserva, pero aparte */
  const tapa=async p=>{const id=await p;if(!id)return;const x=(await idb.gal()).find(g=>g.id===id);if(x&&!x.star){x.base=true;x.dl=true;await idb.putGal(x)}};
- histAdd=async(url,meta={})=>{mark(meta.label);const p=add0(url,{...meta,label:String(meta.label||'Imagen IA').replace(/^Diseño · .*/,'Diseño completo')});if(!guardando.has(keyOf(url)))guardando.set(keyOf(url),p);if(FULL.test(meta.label||'')||/^Collage/.test(meta.label||''))ultimo=p;const id=await p;if(id)idOf.set(keyOf(url),id);if(id&&meta.de)await tapa(guardando.get(keyOf(meta.de)));else if(id===false)toast('⚠ No se pudo guardar esta imagen en Mis imágenes. Descárgala antes de cerrar: puede faltar espacio en tu equipo.',15000);return id};
- for(const n of ['aiGenerate','aiEdit']){const f=window[n];window[n]=async a=>{active++;try{const u=await f(a);mark(a&&a.histLabel);return u}finally{active--}}}
+ histAdd=async(url,meta={})=>{if(!meta.fondo)mark(meta.label);/* lo que se crea en segundo plano no es del lienzo abierto */const p=add0(url,{...meta,label:String(meta.label||'Imagen IA').replace(/^Diseño · .*/,'Diseño completo')});if(!guardando.has(keyOf(url)))guardando.set(keyOf(url),p);if(!meta.fondo&&(FULL.test(meta.label||'')||/^Collage/.test(meta.label||'')))ultimo=p;const id=await p;if(id)idOf.set(keyOf(url),id);if(id&&meta.de)await tapa(guardando.get(keyOf(meta.de)));else if(id===false)toast('⚠ No se pudo guardar esta imagen en Mis imágenes. Descárgala antes de cerrar: puede faltar espacio en tu equipo.',15000);return id};
+ for(const n of ['aiGenerate','aiEdit']){const f=window[n];window[n]=async a=>{if(a?.ses)return f(a);active++;try{const u=await f(a);mark(a&&a.histLabel);return u}finally{active--}}}
  const mask0=aiMaskEdit;aiMaskEdit=async(...a)=>{const u=await mask0(...a);histAdd(u,{label:'Zona corregida',prompt:a[3]});return u};
 
  /* entregar archivos: en el teléfono se comparten (para guardarlos en Fotos) y en la PC se descargan */
@@ -29,7 +29,10 @@
  async function urlFile(u){const b=u.startsWith('data:')?dataURLtoBlob(u):await(await fetch(u)).blob();return new File([b],'diseno_'+stamp()+ext(b),{type:b.type})}
  async function keepCopy(id,copy){const x=(await idb.gal()).find(g=>g.id===id);if(x){x.copy=copy;await idb.putGal(x)}}
  const copyOf=new Map();let last=null;
- window.mrResultado={photo:async(u,c,id)=>{id=id||await add0(u,{label:'Foto con copy',prompt:'Copy para redes'});if(id)await keepCopy(id,c);else toast('No se pudo guardar el copy en Mis imágenes. Cópialo antes de cerrar.',9000);return id},give,aFotos,canvasFile,urlFile,keep:(u,c)=>{copyOf.set(u,c);const id=idOf.get(keyOf(u));return id?keepCopy(id,c):null},copyFor:u=>copyOf.get(u),page:c=>last&&last.page===pg.list[pg.cur]?keepCopy(last.id,c):null};
+ /* pedido en segundo plano: al terminar se descarga si así lo pidió, y al abrirlo sale la barra de resultado */
+ const termino=urls=>{if(autoDown())urls.forEach((u,i)=>setTimeout(()=>download(u,`${urls.length>1?'propuesta':'diseno'}_${stamp()}_${i+1}.png`),i*400))};
+ const abierto=(u,label)=>{const id=idOf.get(keyOf(u));if(id)last={id,page:pg.list[pg.cur]};pending={label,full:true,shown:true}};
+ window.mrResultado={termino,abierto,photo:async(u,c,id)=>{id=id||await add0(u,{label:'Foto con copy',prompt:'Copy para redes'});if(id)await keepCopy(id,c);else toast('No se pudo guardar el copy en Mis imágenes. Cópialo antes de cerrar.',9000);return id},give,aFotos,canvasFile,urlFile,keep:(u,c)=>{copyOf.set(u,c);const id=idOf.get(keyOf(u));return id?keepCopy(id,c):null},copyFor:u=>copyOf.get(u),page:c=>last&&last.page===pg.list[pg.cur]?keepCopy(last.id,c):null};
 
  /* qué hacer solo al terminar */
  const opt=k=>!!store.get(k,false),boxes=[];
@@ -77,7 +80,7 @@
   [...get('pickGrid').children].filter(b=>!b.classList.contains('mjBefore')).forEach((box,i)=>{const b=document.createElement('button');b.type='button';b.className='mrPickCopy';b.textContent='✍ Copy';b.onclick=e=>{e.stopPropagation();mrCopiar({image:urls[i],saved:copyOf.get(urls[i]),client:/mejorado/.test(was.label)?((window.mrClienteDe&&mrClienteDe(get('mjTexts')?.value||''))||{}).id||'':store.get('genClient','')})};box.append(b)});
   if(aFotos){const all=get('pickAll');all.textContent='📲 Guardar todas en Fotos';all.onclick=()=>aFotos(urls,'propuesta_'+stamp());
    [...get('pickGrid').children].filter(b=>!b.classList.contains('mjBefore')).forEach((box,i)=>{const b=[...box.querySelectorAll('button')].find(x=>x.textContent==='⬇');if(b){b.title='Guardar en Fotos';b.setAttribute('aria-label','Guardar en Fotos');b.onclick=e=>{e.stopPropagation();aFotos([urls[i]],'propuesta_'+stamp()+'_'+(i+1))}}})}
-  if(autoDown())urls.forEach((u,i)=>setTimeout(()=>download(u,`propuesta_${stamp()}_${i+1}.png`),i*400))};
+  if(autoDown()&&!meta.fondo)urls.forEach((u,i)=>setTimeout(()=>download(u,`propuesta_${stamp()}_${i+1}.png`),i*400))};
  const pp=get('ppBar');if(pp){const b=document.createElement('button');b.type='button';b.textContent='✍ Copy';b.onclick=e=>{e.stopPropagation();cur=null;mrCopiar({client:get('ppCli')?.value||undefined})};pp.insertBefore(b,pp.querySelector('.x'))}
 
  /* historial */

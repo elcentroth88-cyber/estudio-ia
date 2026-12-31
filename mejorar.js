@@ -81,30 +81,42 @@
  // El tamaño sale de la imagen que regresó, para no recortar nada.
  async function sized(url){const im=await loadImg(url),k=1080/Math.min(im.naturalWidth,im.naturalHeight);return {url,w:Math.round(im.naturalWidth*k),h:Math.round(im.naturalHeight*k)}}
  async function open(it){
-  const other=await pgFresh();if(other===null)return;
+  const other=await pgFresh();if(other===null)return false;
   resetCanvas(it.w,it.h,'#ffffff');await placeDesign(it.url);setCur(null);undoStack=[];pushHistory();renderLayers();renderProps();
-  pgSyncCur();pgStart(pg.list[pg.cur].json);pgRender();pgSave(true);
+  pgSyncCur();pgStart(pg.list[pg.cur].json);pgRender();pgSave(true);canvas.renderAll();
   toast('✅ Diseño mejorado listo.'+(other?' El anterior sigue en 📄 Diseños abiertos.':'')+' Compara teléfonos y precios antes de publicar.',9000);
  }
  async function create(){
   if(/\[ilegible\]/i.test(get('mjTexts').value)){get('mjTexts').focus();return toast('Hay partes marcadas como [ilegible]. Escríbelas o borra ese renglón.',7000)}
   const n=+get('mjN').value,quality=get('mjQ').value,model=settings.model,src=await loadImg(file),size=apiSize(model,src.naturalWidth,src.naturalHeight,quality);
-  const prompts=Array.from({length:n},(_,i)=>promptFor(i,n)),original=file,ref=styleOf(),fresh=get('mjLevel').value!=='keep';
+  const TOPE=60,prompts=Array.from({length:TOPE},(_,i)=>promptFor(i,n)),otros=Array.from({length:TOPE},(_,i)=>promptFor(i,2)),volver=recuerda(),original=file,titulo=get('mjTexts').value.split('\n').map(x=>x.trim()).find(Boolean)?.slice(0,60),ref=styleOf(),fresh=get('mjLevel').value!=='keep';
   let images=[dataURLtoBlob(file)];
   if(ref)try{images=images.concat(await Promise.all(ref.imgs.slice(0,2).map(async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.blob()})))}catch(e){return toast('No se pudo cargar el flyer de estilo. Revisa tu internet o elige otro.',7000)}
-  const session=sesionIA.start();running=true;paint();dlg.close();busy('Mejorando tu diseño… (30 s a 2 min)');
-  const job=async(i,s=session)=>{await s?.ready();return aiEdit({prompt:prompts[i],model,images,mask:null,size,quality,fresh,histLabel:'Diseño mejorado',histPrompt:prompts[i]})};
-  try{
-   const rs=await runPool(n,job,(d,t)=>{if(!session.signal.aborted&&t>1)busy(`Mejorando tu diseño… ${d} de ${t} listas`)});
-   if(session.signal.aborted)return;await session.ready();
+  dlg.close();
+  const job=async(i,s)=>{await s?.ready();const p=(i<n?prompts:otros)[i%TOPE];return aiEdit({prompt:p,model,images,mask:null,size,quality,fresh,histLabel:'Diseño mejorado',histPrompt:p,ses:s})};
+  const nombre='Mejorar · '+(titulo||'mi flyer'),corre=(desde,n)=>async({ses,lote})=>{
+   const rs=await lote(n,i=>job(desde+i,ses));if(ses.signal.aborted)return;
    const items=[],failed=[];
-   for(const [i,r] of rs.entries())if(r.status==='fulfilled')items.push({...await sized(r.value),i,k:i});else failed.push('Versión '+(i+1)+' · '+aiErrorMsg(r.reason));
-   if(!items.length)throw rs[0].reason;busy();
-   if(n===1)return await open(items[0]);
-   pickResult(items.map(x=>x.url),(u,it)=>open(it),{items,failed,toPages:()=>genToPages(items),retry:async it=>{if(!confirm('¿Crear otra versión? Tiene costo adicional.'))return;busy('Repitiendo esta versión…');try{const s=await sized(await job(it.k,null));it.w=s.w;it.h=s.h;return s.url}finally{busy()}}});
-   get('pickNote').textContent='Compara teléfonos, precios y direcciones con tu original antes de publicar.';
-   const o=document.createElement('div'),im=new Image(),l=document.createElement('span');o.className='mjBefore';im.src=original;im.alt='Tu flyer original';l.textContent='Tu original';o.append(im,l);get('pickGrid').prepend(o);
-  }catch(e){if(!session.signal.aborted)alertErr(e)}finally{busy();running=false;session.end();paint()}
+   for(const [i,r] of rs.entries())if(r.status==='fulfilled')items.push({...await sized(r.value),i,k:desde+i});else failed.push('Versión '+(i+1)+' · '+aiErrorMsg(r.reason));
+   if(!items.length)throw rs[0].reason;
+   const urls=items.map(x=>x.url);mrResultado.termino(urls);
+   const abre=async()=>{
+    if(n===1){if(await open(items[0])===false)return false;mrResultado.abierto(urls[0],'Diseño mejorado');return}
+    pickResult(urls,(u,it)=>open(it),{fondo:true,otra,items,failed,toPages:()=>genToPages(items),retry:async it=>{if(!confirm('¿Crear otra versión? Tiene costo adicional.'))return;busy('Repitiendo esta versión…');try{const s=await sized(await job(it.k));it.w=s.w;it.h=s.h;return s.url}finally{busy()}}});
+    get('pickNote').textContent='Compara teléfonos, precios y direcciones con tu original antes de publicar.';
+    const o=document.createElement('div'),im=new Image(),l=document.createElement('span');o.className='mjBefore';im.src=original;im.alt='Tu flyer original';l.textContent='Tu original';o.append(im,l);get('pickGrid').prepend(o);
+   };
+   return {urls,nota:'aprox. '+usd(ses.gasto)+' USD'+(failed.length?' · '+failed.length+(failed.length>1?' fallaron':' falló'):''),abre};
+  };
+  let hechas=n;const otra={cada:costoImagen(quality,src.naturalWidth,src.naturalHeight,images.length),mas:m=>{const d=hechas;hechas+=m;mrCola.mete({titulo:'Más · '+nombre,total:m,corre:corre(d,m),otra})},corrige:volver};
+  mrCola.mete({titulo:nombre,total:n,corre:corre(0,n),otra});
+ }
+ // Corregir: el flyer, sus textos y lo elegido vuelven como estaban.
+ function recuerda(){
+  const v=['mjLevel','mjN','mjQ','mjTheme','mjPal','mjSty','mjNote','mjTexts'].map(id=>[id,get(id).value]),f=file,p=plan.slice(),s=flyer,tips=get('mjPlan').textContent;
+  return async()=>{await get('aDesign').onclick();await new Promise(r=>setTimeout(r));if(!dlg.open)return;
+   file=f;read=true;plan=p.slice();flyer=s;for(const [id,x] of v)get(id).value=x;get('mjPlan').textContent=tips;
+   const img=new Image();img.src=f;img.alt='Flyer que se va a mejorar';get('mjPick').replaceChildren(img,'Cambiar flyer');tab(1);toast('Aquí está tu pedido. Corrige lo que quieras y vuelve a crear.',6000)};
  }
  get('mjGo').onclick=()=>{if(running||!file||needKey())return;return read?create():scan()};
  paint();

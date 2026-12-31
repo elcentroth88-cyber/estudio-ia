@@ -13,7 +13,11 @@ const sesionIA=(()=>{
       setTimeout(()=>toast(interrupted,15000),1200);
     }
   }catch{}
-  function start(){
+  /* en la PC el trabajo sigue aunque cambies de pestaña; el teléfono sí corta la conexión, así que ahí espera a que vuelvas */
+  const telefono=/iP(hone|ad|od)|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let vivas=0;
+  const marca=n=>{vivas+=n;try{vivas?sessionStorage.setItem(key,'1'):sessionStorage.removeItem(key)}catch{}};
+  function start(fondo){
     const controller=new AbortController(),signal=controller.signal;
     let lock;
     async function wake(){
@@ -27,7 +31,7 @@ const sesionIA=(()=>{
     }
     function ready(){
       if(signal.aborted)return Promise.reject(cancelled());
-      if(!document.hidden)return Promise.resolve();
+      if(!document.hidden||fondo&&!telefono)return Promise.resolve();
       return new Promise((resolve,reject)=>{
         function check(){
           if(document.hidden&&!signal.aborted)return;
@@ -43,22 +47,26 @@ const sesionIA=(()=>{
     function end(){
       if(signal.aborted)return;
       controller.abort();
+      aborts.forEach(c=>{try{c.abort('user')}catch{}});aborts.clear();
       document.removeEventListener('visibilitychange',wake);
       lock?.release().catch(()=>{});
-      note.hidden=true;
-      current=null;
-      try{sessionStorage.removeItem(key)}catch{}
+      if(!fondo){note.hidden=true;current=null}
+      marca(-1);
     }
-    current={ready,end,signal};
-    try{sessionStorage.setItem(key,'1')}catch{}
+    const aborts=new Set(),ses={ready,end,signal,aborts,fondo,gasto:0,timer:(fn,ms)=>reloj(fn,ms,telefono)};
+    marca(1);
+    if(!fondo){
+    current=ses;
     note.hidden=false;
     note.textContent='Mantén la app abierta. Si cambias de aplicación, vuelve para autorizar las propuestas. El teléfono puede interrumpir la conexión.';
+    }
     document.addEventListener('visibilitychange',wake);
     wake();
-    return current;
+    return ses;
   }
-  function timer(fn,ms){
-    if(!current){const id=setTimeout(fn,ms);return ()=>clearTimeout(id)}
+  const timer=(fn,ms)=>reloj(fn,ms,!!current);
+  function reloj(fn,ms,pausa){
+    if(!pausa){const id=setTimeout(fn,ms);return ()=>clearTimeout(id)}
     let id,since;
     function change(){
       if(id!==undefined){
@@ -72,6 +80,6 @@ const sesionIA=(()=>{
     change();
     return ()=>{clearTimeout(id);document.removeEventListener('visibilitychange',change)};
   }
-  return {start,timer,get active(){return current}};
+  return {start:()=>start(false),fondo:()=>start(true),timer,get active(){return current}};
 })();
 window.mrSession=sesionIA;

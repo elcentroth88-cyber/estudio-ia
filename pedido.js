@@ -445,6 +445,21 @@
  get('pdListo').onclick=()=>{const b=get('pdListoBox');b.hidden=!b.hidden;get('pdListo').setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden)get('pdListoT').focus()};
  addEventListener('load',()=>get('pdText').after(get('pdListoAviso')));/* pegado a su cuadro, antes de la voz y las opciones */
  get('pdListoGo').onclick=()=>ponListo(get('pdListoT').value);get('pdListoSi').onclick=()=>ponListo(get('pdText').value);
+ // Corregir un pedido ya hecho: vuelve a abrirse con su texto, sus fotos y todo lo que se eligió.
+ function recuerda(){
+  const ids=['pdText','pdTitle','pdLines','pdN','pdClient','pdUse','pdData','pdRoom','pdRefLike','pdRefUse'],v=ids.map(id=>[id,get(id).value]),de={photos:photos.slice(),backs:backs.slice(),refs:refs.slice(),plan:plan&&plan.map(x=>({...x,pics:x.pics.map(p=>({...p}))})),txts:txts&&txts.map(x=>({...x})),bankPick:bankPick&&new Set(bankPick)};
+  const pick=style,mia=txtMine,letra=store.get('pdLetra','')||'',datos=mrAcomodos.cfg(),q=get('daFinal').value,size=get('pdSize').value,[w,h]=[W,H];
+  return async()=>{
+   if(running)return toast('Espera a que termine el pedido anterior.');
+   const cli=v.find(x=>x[0]==='pdClient')[1];store.set('genClient',cli);get('genClient').value=cli;await get('aDesign').onclick();await new Promise(r=>setTimeout(r));if(!dlg.open)return;
+   pdTab(0);fillClients(cli);store.set('pdLetra',letra);mrAcomodos.guarda(datos);await bankLoad();
+   photos=de.photos.slice();backs=de.backs.slice();refs=de.refs.slice();plan=de.plan&&de.plan.map(x=>({...x,pics:x.pics.map(p=>({...p}))}));txts=de.txts&&de.txts.map(x=>({...x}));txtMine=mia;bankPick=de.bankPick&&new Set(de.bankPick);style=pick;
+   manual=new Set(['pdN','pdClient','pdTitle','pdSize','pdUse','pdLines','pdData']);
+   const pon=()=>{for(const [id,x] of v)get(id).value=x};pon();
+   const s=get('pdSize'),k=size==='cur'&&(W!==w||H!==h)?w+'x'+h:size;if(mrMedidas.lee(k))mrMedidas.opcion(s,k);else s.value=k;/* «el de mi diseño» era otro lienzo */
+   get('daFinal').value=q;get('daFinal').onchange();thumbs();sync();pon();if(plan)planPaint();if(txts)txtPaint();pdStyles();letras();paint();growAll();body.scrollTop=0;
+   toast('Aquí está tu pedido. Corrige lo que quieras y vuelve a crear.',6000)};
+ }
  // Usa el generador completo con valores propios y devuelve después los ajustes avanzados como estaban.
  function setFiles(input,files){const dt=new DataTransfer();files.forEach(f=>dt.items.add(f));input.files=dt.files}
  get('pdGo').onclick=async()=>{
@@ -454,7 +469,7 @@
   if(writes())return propose();/* nada se escribe en la imagen sin que la persona lo haya visto */
   if(txts&&txts.some(x=>rowTexts(x).length)){const k=txts.findIndex(x=>!rowTexts(x).length);if(k>=0){toast('Escribe el texto del diseño '+(k+1)+', o toca «Sin letras» para que ninguno lleve.',7000);return get('pdTxtList').children[k].querySelector('.pdTxtT').focus()}}
   if(plan){const k=plan.findIndex(x=>!x.title);if(k>=0){toast('Escribe el título de la idea '+(k+1)+' o quítala.');return get('pdIdeaList').children[k].querySelector('.pdIdeaT').focus()}}
-  const mine=plan&&plan.map(x=>({...x}));running=true;get('pdGo').disabled=true;let files=mine?await planFiles().catch(()=>null):null,photos=mine?files&&[]:await realPhotos().catch(()=>null);running=false;get('pdGo').disabled=false;if(!photos)return;const n=mine?mine.length:+get('pdN').value,written=mine?null:Array.from({length:n},(_,i)=>txts?rowTexts(txts[i]):typed()).filter(l=>l.length),client=get('pdClient').value;
+  const volver=recuerda(),mine=plan&&plan.map(x=>({...x}));running=true;get('pdGo').disabled=true;let files=mine?await planFiles().catch(()=>null):null,photos=mine?files&&[]:await realPhotos().catch(()=>null);running=false;get('pdGo').disabled=false;if(!photos)return;const n=mine?mine.length:+get('pdN').value,written=mine?null:Array.from({length:n},(_,i)=>txts?rowTexts(txts[i]):typed()).filter(l=>l.length),client=get('pdClient').value;
   const b=brandById(client),noData=!!b&&!dataRows(b).length,pick=get('pdData').value,dataMode=pick==='space'?'space':noData?'none':b?pick:'ai';
   const each=photos.length>1&&get('pdUse').value==='each',size=get('pdSize').value;
   const wash=mrEntender.wantsClean(text),mute=!mine&&!written.length;
@@ -499,14 +514,13 @@
     else if(noData)window.mrSinDatos=true;else window.mrDatos={room:async()=>.04,bake:async u=>u,add:async()=>{}};
    }
    if(dataMode==='ai'&&mrAcomodos.datos(b)){const c=mrAcomodos.cfg(),p=mrAcomodos.lugar(c.pos,...medida(size));get('genPrompt').value+=mrAcomodos.dice(c.tipo,p);logoLejos(p);window.mrRevisa=mrAcomodos.repaso(b)}
-   window.mrLetra=mrLetras.pide(store.get('pdLetra',''),dataMode==='ai');{const f=mrLetras.foto(store.get('pdLetra',''));if(f)setFiles(get('daType'),[f])}
+   window.mrVolver=volver;window.mrLetra=mrLetras.pide(store.get('pdLetra',''),dataMode==='ai');{const f=mrLetras.foto(store.get('pdLetra',''));if(f)setFiles(get('daType'),[f])}
    genPhrFiles=[];genPhrMap=[];window.mrPhotoEach=each;window.mrCollage=!mine&&photos.length>1&&get('pdUse').value==='collage';
    if(written?.length)window.mrTextos=written.map(x=>x.slice(1));
    if(mine)window.mrIdeas=mine.map((x,i)=>({...x,files:files[i]}));
    await get('genGo').onclick.call(get('genGo'));
-   if(window.mrRevisa&&!dlg.open&&!get('dlgPick').open)toast('⚠️ La IA dibujó tus datos. Compáralos antes de publicar: '+window.mrRevisa,12000);
   }catch(e){alertErr(e)}finally{
-   window.mrPhotoEach=window.mrCollage=false;window.mrDatos=null;window.mrLetra=null;window.mrRevisa='';window.mrIdeas=null;window.mrTextos=null;window.mrSinDatos=false;
+   window.mrPhotoEach=window.mrCollage=false;window.mrDatos=null;window.mrLetra=null;window.mrRevisa='';window.mrIdeas=null;window.mrTextos=null;window.mrSinDatos=false;window.mrVolver=null;
    for(const [k,v] of hooks)window[k]=v;
    for(const [e,v] of saved){if(e.type==='file')setFiles(e,v);else if(/checkbox|radio/.test(e.type))e.checked=v;else e.value=v}
    store.set('genDTipo',letter);genClientLines=lines;[genPhrFiles,genPhrMap]=pairs;genLogoOwn=false;

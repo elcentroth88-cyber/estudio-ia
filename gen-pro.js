@@ -225,7 +225,7 @@ proBox.querySelector('#gpIdeasMore').onclick = async function () {
   finally { b.disabled = false; b.textContent = old; }
 };
 proPaint();
-window.genProStyle = proStyle; window.genProComp = () => !!(proSel.comp || []).length;
+window.genProSel = { get: proGet, set: proSet }; window.genProStyle = proStyle; window.genProComp = () => !!(proSel.comp || []).length;
 
 /* 2 · Contenido */
 put(1, head('② ¿Qué diseños quieres?', 'Describe la idea, elige cómo quieres las propuestas y agrega tus fotos.'), P.enhance, P.quick, P.prompt, seaBox, proBox, P.gvTitle, P.gvCards, P.gvMore, P.gvSel, P.phr);
