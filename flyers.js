@@ -4,14 +4,14 @@
   panel.id='mrFlyers';
   panel.innerHTML=`<div class="mrTitle"><strong>Flyers de estilo</strong><span><button type="button" id="mrDel">Borrar de mis flyers</button> <button type="button" id="mrNone">Quitar selección</button></span></div>
     <p>Elige un acabado. La composición se adapta a tu campaña.</p>
+    <button type="button" id="mrAdd">＋ Subir una imagen que me guste</button>
+    <h4>Mis imágenes guardadas</h4>
+    <div class="mrGrid" id="mrSaved"></div>
     <h4>El Pastorcito</h4>
     <div class="mrGrid" id="mrPastorcito"></div>
     <h4>Generales</h4>
     <div class="mrGrid" id="mrIncluded"></div>
-    <h4>Mis flyers · Este dispositivo</h4>
-    <div class="mrGrid" id="mrSaved"></div>
-    <button type="button" id="mrAdd">＋ Guardar nuevos flyers</button>
-    <input type="file" accept="image/*" multiple hidden id="mrFiles">`;
+`;
   const box=get('genStyBox');
   (box.closest('.gpStep')?.firstElementChild || box).after(panel);
   const select=get('genStySel');
@@ -40,7 +40,7 @@
   window.renderFlyerGallery=()=>{
     window.pdStyles?.();
     if(previous!==genStyles){
-      cards(get('mrSaved'),genStyles);
+      cards(get('mrSaved'),mrMios.estilos());
       previous=genStyles;
     }
     for(const btn of panel.querySelectorAll('[data-style-id]')){
@@ -50,26 +50,7 @@
     get('mrDel').hidden=!select.value||!!genStyCur()?.builtin;
     get('genStyDel').disabled=!!genStyCur()?.builtin;
   };
-  const input=get('mrFiles');
-  get('mrAdd').onclick=()=>input.click();
-  input.onchange=async()=>{
-    const files=Array.from(input.files);
-    input.value='';
-    try{
-      busy('Guardando flyers…');
-      const added=[];
-      for(const file of files){
-        const src=await fileToDataURL(file,1024);
-        if(genStyles.concat(added).some(x=>x.imgs.length===1&&x.imgs[0]===src))continue;
-        added.push({id:'flyer-'+Date.now()+'-'+added.length,name:file.name.replace(/\.[^.]+$/,''),imgs:[src],t:Date.now()});
-      }
-      const next=genStyles.concat(added);
-      await idb.set('genStyles',next);
-      genStyles=next;
-      genStyRender();
-      toast('Flyers nuevos guardados aquí · '+added.length);
-    }catch(e){alertErr(e)}finally{busy()}
-  };
+  get('mrAdd').onclick=()=>mrMios.sube(false,choose);
   window.renderFlyerGallery();
   const sheet=new Image();
   sheet.onload=()=>{

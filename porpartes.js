@@ -12,11 +12,12 @@
   <label>Calidad de la IA<select id="ppQ"><option value="medium">Media · recomendada</option><option value="high">Alta · cuesta más</option></select></label>`
  +card('fondo',0,`<label>¿Qué imagen quieres de fondo?<textarea id="ppScene" rows="3" maxlength="900" placeholder="Ej. tacos al pastor en una mesa de madera, trompo con fuego atrás"></textarea></label>
   <label>Dejar espacio libre<select id="ppRoom"><option value="both">Arriba y abajo (título y datos)</option><option value="top">Solo arriba</option><option value="bottom">Solo abajo</option><option value="center">Al centro, para mis fotos</option></select></label>
+  <p class="pdHead">¿Qué estilo imitar?</p><div id="ppStyles" role="group" aria-label="Qué estilo imitar en el fondo"></div>
   <div class="ppRow"><button type="button" class="pri" id="ppBgAi"></button><button type="button" id="ppBgOwn">Usar mi foto · gratis</button></div><input type="file" id="ppBgFile" accept="image/*" hidden>`)
  +card('foto',1,`<p class="mjTip">Agrega tus fotos reales. Mejorar con IA sirve para comida y productos; si salen personas, usa Arreglar luz, porque la IA puede cambiarles la cara. Quita el fondo al final.</p><div id="ppPhotos"></div>
   <div class="ppRow"><button type="button" id="ppAdd">＋ Agregar fotos</button></div><input type="file" id="ppFiles" accept="image/*" multiple hidden>`)
  +card('titulo',2,`<label>Texto del título<input id="ppTitle" maxlength="60" placeholder="Ej. 2x1 en tacos"></label>
-  <label>Estilo<select id="ppLet"></select></label>
+  <label>Estilo<select id="ppLet"></select></label><button type="button" id="ppLetMio">＋ Subir una letra que me guste</button>
   <div class="ppRow"><button type="button" class="pri" id="ppTitleAi"></button><button type="button" id="ppTitleFree">Con tipografía · gratis</button></div>`)
  +card('dato',3,`<label id="ppCliRow">Cliente<select id="ppCli"></select></label><div id="ppData"></div>
   <label id="ppLookRow">Estilo<select id="ppLook"></select></label>
@@ -28,10 +29,11 @@
  let on=false,running=false;const parts=k=>canvas.getObjects().filter(o=>o.mrPart===k&&!o.temp);
  const photosOf=()=>canvas.getObjects().filter(o=>isImg(o)&&!o.temp&&!o.placeholder&&!['fondo','titulo','logo'].includes(o.mrPart)&&!/^(Diseño IA|Letras IA)/.test(o.name||''));
  const price=m=>IMG_PRICE[get('ppQ').value];
+ let sty='';const styOf=()=>sty&&mrStyleList().find(x=>x.id===sty)||null;
  const has=k=>k==='foto'?photosOf().length>0:parts(k).length>0;
  function paint(){
-  get('ppBgAi').textContent='✨ '+(parts('fondo').length?'Cambiar fondo':'Crear fondo')+' con '+engineName()+' · $'+price(settings.model).toFixed(2);
-  get('ppTitleAi').textContent='✨ '+(parts('titulo').length?'Cambiar título':'Crear título')+' con '+engineName()+' · $'+price(transpModel()).toFixed(2);
+  get('ppBgAi').textContent='✨ '+(parts('fondo').length?'Cambiar fondo':'Crear fondo')+' con '+engineName()+' · $'+(styOf()?costoImagen(get('ppQ').value,W,H,Math.min(2,styOf().imgs.length)):price(settings.model)).toFixed(2);
+  get('ppTitleAi').textContent='✨ '+(parts('titulo').length?'Cambiar título':'Crear título')+' con '+engineName()+' · $'+(mrMios.por(get('ppLet').value)?costoImagen(get('ppQ').value,1024,1024,1):price(transpModel())).toFixed(2);
   get('ppBgAi').disabled=running||!get('ppScene').value.trim();get('ppTitleAi').disabled=get('ppTitleFree').disabled=running||!get('ppTitle').value.trim();
   for(const [k] of STEPS){const ok=has(k);pane.querySelector('#pp-'+k+' h3 i').textContent=ok?'✓ Listo':'';bar.querySelector('[data-k='+k+']').classList.toggle('ok',ok)}
   get('ppNow').textContent='Todo se agrega al diseño que tienes abierto ('+W+' × '+H+'). Puedes hacer los pasos en el orden que quieras y repetir solo uno. Precios aproximados.';
@@ -60,8 +62,10 @@
   const room={both:'Deja el 28% superior y el 24% inferior del encuadre tranquilos, con poco detalle y tono parejo, para poner después un título y datos encima. El sujeto principal va en la franja central.',top:'Deja el 32% superior tranquilo, con poco detalle, para poner después un título.',bottom:'Deja el 32% inferior tranquilo, con poco detalle, para poner después datos.',center:'Deja la zona central despejada y bien iluminada, como una superficie o escenario vacío, para poner después fotos de productos. Los detalles van en las orillas.'}[get('ppRoom').value];
   const b=brandById(get('ppCli').value),cols=(b&&b.colors||[]).filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,3);
   const prompt=`Imagen profesional a lienzo completo para usarse como FONDO de un diseño, formato ${W>H*1.1?'horizontal':H>W*1.1?'vertical':'cuadrado'}. Escena: ${scene}.\n${room}\nLuz natural cuidada, texturas reales, profundidad y acabado de agencia, sin aspecto artificial.${cols.length?' Si la escena no pide otros colores, usa como acentos: '+cols.join(', ')+'.':''}\nREGLA FINAL: es solo la imagen. No dibujes palabras, letras, números, logotipos, precios, botones, marcos ni recuadros vacíos, aunque la escena los mencione.`;
-  const q=get('ppQ').value,model=settings.model;
-  safe(work('Creando el fondo con IA… (30 s a 2 min)',async ok=>{const url=await aiGenerate({prompt,model,size:apiSize(model,W,H,q),quality:q,histLabel:'Fondo por partes',histPrompt:scene});if(!ok())return;await setBg(url);done('fondo','Fondo IA','Fondo listo.')}))};
+  const q=get('ppQ').value,model=settings.model,ref=styOf();
+  const conRef=ref?prompt+'\nLas imágenes adjuntas son solo REFERENCIA DE ESTILO: imita su paleta de colores, materiales, texturas, luz y ambiente. No copies sus letras, logotipos, datos, personas, comida ni productos.':prompt;
+  safe(work('Creando el fondo con IA… (30 s a 2 min)',async ok=>{const url=await pideFondo({prompt:conRef,model,size:apiSize(model,W,H,q),quality:q,histLabel:'Fondo por partes',histPrompt:scene},ref);if(!ok())return;await setBg(url);done('fondo','Fondo IA','Fondo listo.')}))};
+ async function pideFondo(a,ref){if(!ref)return aiGenerate(a);const images=await Promise.all(ref.imgs.slice(0,2).map(async u=>(await fetch(u)).blob()));return aiEdit({...a,images,mask:null,fresh:true,sized:[W,H]})}
  get('ppBgOwn').onclick=()=>get('ppBgFile').click();
  const read=async f=>{try{const u=await fileToDataURL(f,2400);await loadImg(u);return u}catch{toast('No se pudo abrir '+f.name+'. Guárdala como JPG o PNG y vuelve a subirla.',9000);return null}};
  get('ppBgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=await read(f);if(!u)return;try{await setBg(u);dlg.close();done('fondo','Fondo','Tu foto quedó de fondo.')}catch(x){alertErr(x)}};
@@ -85,7 +89,8 @@
    if(!canvas.getObjects().includes(o))throw Error('La foto ya no está en el diseño. La versión mejorada quedó en Mis imágenes con IA.');await replaceImageSrc(o,url,'cover');done('foto','Foto mejorada','Foto mejorada. Compárala con la original: con Deshacer regresa.')}))}
 
  /* 3 · título */
- get('ppLet').innerHTML=LETTER_STYLES.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('');
+ const letras=v=>{const s=get('ppLet'),was=v||s.value;s.replaceChildren(...mrMios.letras().map(x=>new Option('💾 '+x.name,x.id)),...LETTER_STYLES.map(x=>new Option(x[1],x[0])));s.value=was;if(!s.value)s.value='oro';paint()};
+ get('ppLet').onchange=()=>paint();get('ppLetMio').onclick=()=>mrMios.sube(true,letras);
  const place=(o,max)=>{const s=Math.min(W*.86/o.width,H*max/o.height);o.set({scaleX:s,scaleY:s});o.setPositionByOrigin(new fabric.Point(W/2,H*.045+o.height*s/2),'center','center');o.setCoords()};
  /* el título deja su lugar al logo, sin importar cuál se puso primero */
  function clearLogo(){const t=parts('titulo')[0],g=parts('logo')[0];if(!t||!g)return;const a=t.getBoundingRect(true,true),b=g.getBoundingRect(true,true);if(a.left+a.width<b.left||a.left>b.left+b.width||a.top+a.height<b.top||a.top>b.top+b.height)return;
@@ -125,7 +130,7 @@
  get('ppLook').value=store.get('ppLook','band')||'band';if(!get('ppLook').value)get('ppLook').value='band';
  let help=null;
  async function fill(){const sel=get('ppCli'),want=sel.value||store.get('genClient','');sel.replaceChildren(new Option('Elige un cliente',''),...brands.map(b=>new Option(b.name||'Cliente',b.id)));sel.value=brands.some(b=>b.id===want)?want:brands.length===1?brands[0].id:'';
-  help=help||window.clientHelp?.(get('ppCliRow'),id=>{safe(fill()).then(()=>{get('ppCli').value=id;data();paint()})});help?.();data();photos();paint()}
+  help=help||window.clientHelp?.(get('ppCliRow'),id=>{safe(fill()).then(()=>{get('ppCli').value=id;data();paint()})});help?.();data();photos();letras();mrStyleRow(get('ppStyles'),sty,id=>{sty=id;paint()})}
  function data(){const b=brandById(get('ppCli').value),wrap=get('ppData');wrap.replaceChildren();get('ppDataGo').disabled=!b;get('ppLookRow').hidden=!b;if(!b)return;
   const rows=dcStickers.clientTags(b).map(([i,n,t])=>({i,n,t,on:i!=='phone'}));if(b.logo)rows.unshift({logo:true,n:'Logo',t:'Logo de '+b.name,on:true});
   if(!rows.length){wrap.textContent='Este cliente no tiene datos guardados. Agrégalos en Marca.';get('ppDataGo').disabled=true;return}

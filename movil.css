@@ -216,10 +216,10 @@ body.mob #tools button{min-height:max-content;height:auto}
 #toast[popover]{inset:auto auto 24px 50%;margin:0;width:max-content;max-width:min(86vw,520px);color:var(--txt);overflow:visible}
 
 #pdLetHead,#pdStyHead{margin:18px 0 8px!important}
-:is(#pdStyles,#mjStyles){display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
-:is(#pdStyles,#mjStyles) button{flex:0 0 96px;display:flex;flex-direction:column;align-items:center;gap:5px;height:auto;min-height:44px;padding:4px 4px 7px;border:2px solid transparent;border-radius:10px;font-size:12px;line-height:1.25;white-space:normal;scroll-snap-align:start}
-:is(#pdStyles,#mjStyles) :is(img,span){width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:6px}:is(#pdStyles,#mjStyles) span{display:grid;place-items:center;font-size:26px;background:#ffffff0d}
-:is(#pdStyles,#mjStyles) button[aria-pressed=true]{border-color:#ffd343;color:#ffd343;background:#ffd34314}
+:is(#pdStyles,#mjStyles,#ppStyles,#btStyles){display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+:is(#pdStyles,#mjStyles,#ppStyles,#btStyles) button{flex:0 0 96px;display:flex;flex-direction:column;align-items:center;gap:5px;height:auto;min-height:44px;padding:4px 4px 7px;border:2px solid transparent;border-radius:10px;font-size:12px;line-height:1.25;white-space:normal;scroll-snap-align:start}
+:is(#pdStyles,#mjStyles,#ppStyles,#btStyles) :is(img,span){width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:6px}:is(#pdStyles,#mjStyles,#ppStyles,#btStyles) span{display:grid;place-items:center;font-size:26px;background:#ffffff0d}
+:is(#pdStyles,#mjStyles,#ppStyles,#btStyles) button[aria-pressed=true]{border-color:#ffd343;color:#ffd343;background:#ffd34314}
 
 .clientHelp{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.clientHelp[hidden],.clientHelp [hidden]{display:none}
 .clientHelp button{flex:1 1 150px;min-height:44px;white-space:normal}.clientHelp small{flex:1 1 100%;color:#c2c6cf;font-size:12.5px;line-height:1.45}
@@ -491,7 +491,7 @@ body:not(.mob) .txHoja.txHoja .txSeg button{padding:0 2px;gap:4px;font-size:15px
 .idWhen{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:14px;line-height:1.4;color:#c2c6cf}.idWhen b{color:#ffd343}
 .idCard h4{margin:8px 0 4px;font-size:20px;line-height:1.25;color:var(--txt);overflow-wrap:anywhere}.idCard p{margin:8px 0 0;font-size:15.5px;line-height:1.5;color:#dfe2e8;overflow-wrap:anywhere}
 .idCard .idSub{margin-top:2px;font-size:16.5px;color:var(--txt)}.idCard .idFoto{font-size:14px;color:#c2c6cf}.idCard .idUsed{font-size:14px;color:#7fe0a5}
-.idBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.idBtns button{flex:1 1 140px;font-size:15px}
+.idBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.idBtns button{flex:1 1 90px;font-size:15px}
 #dlgIdeas .idPick{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0 -8px;font-size:14px;color:#c2c6cf}.idPick input{width:22px;height:22px;flex:none;margin:0}
 #idMore,#idRedo{width:100%;margin-top:14px}#dlgIdeas #idNoteBox{margin:22px 0 0}#idRedo{margin-top:10px}#idGo{width:100%;min-height:50px;font-size:16px}
 /* paneles de la semana dentro de la pantalla del teléfono */
@@ -647,3 +647,10 @@ body.mob #dlgGen .opFila{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:
 #mrPedido #pdListo{width:100%;min-height:48px;margin:10px 0 0;border:1px solid #ffd34366;color:#ffd343;font-weight:600;white-space:normal}#pdListoBox,#pdListoAviso{margin:10px 0 0;padding:14px;border:1px solid #ffd34355;border-radius:14px;background:#ffffff08}#pdListoBox[hidden],#pdListoAviso[hidden]{display:none}#pdListoAviso p{margin:0 0 10px;font-size:15px}
 #pdListoBox label{margin:0}#pdListoT{font-size:16px;line-height:1.45}#mrPedido :is(#pdListoGo,#pdListoSi){width:100%;min-height:48px;margin-top:10px;white-space:normal}
 #mrPedido>label[for=pdText]{display:block;margin-top:18px}
+/* Subir una imagen que me guste: casilla ＋ y barra de la imagen guardada */
+.mrFila .mrMas span{border:2px dashed #ffd343aa;box-sizing:border-box;color:#ffd343;background:#ffd3430d}.mrFila .mrMas,.mrFila .mrMas small{color:#ffd343}.mrFila .mrMas small{font-size:12px;line-height:1.25;text-align:center}
+@media(max-width:560px){#dlgBatch .db>div{grid-template-columns:minmax(0,1fr)!important}}
+.mrMioBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font-size:13px;color:#c2c6cf}.mrMioBar[hidden],[hidden]+.mrMioBar{display:none}.mrMioBar span{flex:1 1 90px;min-width:0;overflow-wrap:anywhere}.mrMioBar button{min-height:44px;height:auto;flex:0 0 auto}
+#pdRefSave,#ppLetMio{width:100%;min-height:44px;margin:10px 0 0}#ppLetMio{margin:0 0 12px;color:#ffd343}
+#letStyles .letMia{display:inline-flex;align-items:center;gap:6px}#letStyles .letMia img{width:44px;height:28px;object-fit:cover;border-radius:4px}
+#btStyles{margin:6px 0 0}#dlgBatch .db>div>div{min-width:0}

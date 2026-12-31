@@ -56,7 +56,7 @@
    <div class="pdRefBtns"><button type="button" id="pdAddRef">＋ Subir</button><button type="button" id="pdAddRefDv">📁 De mi Drive</button></div>
    <div id="pdRefThumbs" class="pdThumbs"></div>
    <div id="pdRefOps" hidden><label>¿Qué tanto se deben parecer?<select id="pdRefLike"><option value="style">Mismo estilo, acomodo nuevo</option><option value="layout">Muy parecidos, mismo acomodo</option></select></label>
-   <label id="pdRefUseBox">Cómo usar tus referencias<select id="pdRefUse"><option value="each">Una distinta en cada propuesta</option><option value="mix">Mezclar todas en cada propuesta</option></select></label></div></div>
+   <label id="pdRefUseBox">Cómo usar tus referencias<select id="pdRefUse"><option value="each">Una distinta en cada propuesta</option><option value="mix">Mezclar todas en cada propuesta</option></select></label><button type="button" id="pdRefSave">💾 Guardar para otra vez</button></div></div>
   <button type="button" id="pdListo" aria-expanded="false" aria-controls="pdListoBox">📋 Ya tengo el texto, solo pegarlo</button>
   <div id="pdListoBox" hidden><label>Pega aquí todo tu texto<textarea id="pdListoT" rows="6" maxlength="2000" placeholder="El primer renglón será el título. Lo demás sale tal como lo pegues."></textarea></label><button type="button" class="pri" id="pdListoGo">Acomodar mi texto en el diseño</button></div>
   <label for="pdText" class="pdHead">Escribe qué quieres</label>
@@ -196,7 +196,7 @@
  function porDiseno(q,fotos,uso=get('pdUse').value){
   const m=medida(get('pdSize').value),sty=refs.length?(refCada()?1:refs.length):(mrStyleList().find(x=>x.id===style)?.imgs?.length||0);
   const f=plan?plan.reduce((s,x)=>s+x.pics.length,0)/plan.length:fotos.length>1?(uso==='collage'?0:uso==='each'?1:fotos.length):fotos.length;
-  return costoImagen(q,m[0],m[1],f+sty+(backs.length?1:0))+COSTO_ANALISIS}
+  return costoImagen(q,m[0],m[1],f+sty+(backs.length?1:0)+(mrLetras.foto(store.get('pdLetra',''))?1:0))+COSTO_ANALISIS}
  // Textos propuestos por la IA: quedan en una lista que la persona corrige; no se crea nada todavía.
  async function propose(){
   const text=orden();if(running||!text||needKey())return;
@@ -229,19 +229,21 @@
  get('pdTxtNone').onclick=()=>{for(const x of txts)x.title=x.lines='';txtMine=true;txtPaint();paint()};
  // Mismos estilos de la galería: los del cliente, los guardados en este equipo y los generales.
  (window.mrPrecios=window.mrPrecios||[]).push(()=>paint());
- window.mrStyleList=()=>[...mrFlyers.filter(x=>x.flyer),...genStyles,...mrFlyers.filter(x=>!x.flyer)];
+ window.mrStyleList=()=>[...mrMios.estilos(),...mrFlyers.filter(x=>x.flyer),...mrFlyers.filter(x=>!x.flyer)];
  window.mrStyleRow=(wrap,cur,pick)=>{
   const list=mrStyleList();if(!list.some(x=>x.id===cur))pick(cur='');
+  const elige=id=>{pick(id);mrStyleRow(wrap,id,pick)};wrap.classList.add('mrFila');wrap.mrRepinta=()=>mrStyleRow(wrap,cur,pick);
   wrap.replaceChildren(...[{id:'',name:'Libre'},...list].map(x=>{
    const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(x.id===cur));
    if(x.id){const img=new Image();img.alt='';img.loading='lazy';img.src=x.mini||x.imgs[0];b.append(img)}else{const s=document.createElement('span');s.textContent='✨';b.append(s)}
    b.append(x.name.replace('Pastorcito · ',''));
-   b.onclick=()=>{pick(x.id);for(const o of wrap.children)o.setAttribute('aria-pressed',String(o===b))};
+   b.onclick=()=>{cur=x.id;pick(x.id);for(const o of wrap.children)o.setAttribute('aria-pressed',String(o===b));mrMios.barra(wrap,cur)};
    return b;
   }));
+  wrap.firstChild.after(mrMios.mas('Subir una que me guste',()=>mrMios.sube(false,elige)));mrMios.barra(wrap,cur);
  };
- const letras=()=>mrLetras.fila(get('pdLetras'),store.get('pdLetra','')||'',get('pdTitle')?.value||'',id=>store.set('pdLetra',id)).catch(e=>console.error(e));
- window.pdStyles=()=>mrStyleRow(get('pdStyles'),style,id=>{style=id});
+ const letras=()=>mrLetras.fila(get('pdLetras'),store.get('pdLetra','')||'',get('pdTitle')?.value||'',id=>{store.set('pdLetra',id);paint()}).catch(e=>console.error(e));
+ window.pdStyles=()=>mrStyleRow(get('pdStyles'),style,id=>{style=id;if(dlg.open)paint()});
  // Fotos ya guardadas en el Banco de platillos: se eligen solas según lo que escribes.
  let bank=[],bankPick=null;/* null = automático; Set = lo que tocó la persona */
  const files=new Map(),stem=w=>w.replace(/(?:es|s|e)$/,''),SKIP=/^(de|del|al|a|la|las|el|los|con|en|y|para|por|un|una|fotos?|platillos?|orden|ordenes)$/;
@@ -360,6 +362,7 @@
  get('pdAddBg').onclick=()=>get('pdBgFiles').click();
  get('pdAddDv').onclick=()=>traeDrive(photos,'Fotos principales').catch(alertErr);
  get('pdAddBgDv').onclick=()=>traeDrive(backs,'Fotos de fondo',true).catch(alertErr);
+ get('pdRefSave').onclick=()=>mrMios.agrega(refs.slice()).then(()=>toast('Guardada. La encuentras en «¿Qué estilo imitar?».',6000)).catch(alertErr);
  get('pdAddRef').onclick=()=>get('pdRefFiles').click();
  get('pdAddRefDv').onclick=()=>traeDrive(refs,'Diseños de referencia').catch(alertErr);
  get('pdRefFiles').onchange=e=>add(e.target,refs);
@@ -495,7 +498,7 @@
     else if(noData)window.mrSinDatos=true;else window.mrDatos={room:async()=>.04,bake:async u=>u,add:async()=>{}};
    }
    if(dataMode==='ai'&&mrAcomodos.datos(b)){const c=mrAcomodos.cfg(),p=mrAcomodos.lugar(c.pos,...medida(size));get('genPrompt').value+=mrAcomodos.dice(c.tipo,p);logoLejos(p);window.mrRevisa=mrAcomodos.repaso(b)}
-   window.mrLetra=mrLetras.pide(store.get('pdLetra',''),dataMode==='ai');
+   window.mrLetra=mrLetras.pide(store.get('pdLetra',''),dataMode==='ai');{const f=mrLetras.foto(store.get('pdLetra',''));if(f)setFiles(get('daType'),[f])}
    genPhrFiles=[];genPhrMap=[];window.mrPhotoEach=each;window.mrCollage=!mine&&photos.length>1&&get('pdUse').value==='collage';
    if(written?.length)window.mrTextos=written.map(x=>x.slice(1));
    if(mine)window.mrIdeas=mine.map((x,i)=>({...x,files:files[i]}));
