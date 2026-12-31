@@ -57,8 +57,11 @@
    <div id="pdRefThumbs" class="pdThumbs"></div>
    <div id="pdRefOps" hidden><label>¿Qué tanto se deben parecer?<select id="pdRefLike"><option value="style">Mismo estilo, acomodo nuevo</option><option value="layout">Muy parecidos, mismo acomodo</option></select></label>
    <label id="pdRefUseBox">Cómo usar tus referencias<select id="pdRefUse"><option value="each">Una distinta en cada propuesta</option><option value="mix">Mezclar todas en cada propuesta</option></select></label></div></div>
+  <button type="button" id="pdListo" aria-expanded="false" aria-controls="pdListoBox">📋 Ya tengo el texto, solo pegarlo</button>
+  <div id="pdListoBox" hidden><label>Pega aquí todo tu texto<textarea id="pdListoT" rows="6" maxlength="2000" placeholder="El primer renglón será el título. Lo demás sale tal como lo pegues."></textarea></label><button type="button" class="pri" id="pdListoGo">Acomodar mi texto en el diseño</button></div>
   <label for="pdText" class="pdHead">Escribe qué quieres</label>
   <textarea id="pdText" rows="3" maxlength="1500" placeholder="Ej. Flyer de choriqueso para antojar. O toca las opciones de abajo."></textarea>
+  <div id="pdListoAviso" hidden><p>Parece un texto ya listo. ¿Lo pongo tal cual en el diseño?</p><button type="button" class="pri" id="pdListoSi">✅ Sí, usar este texto tal cual</button></div>
   <button type="button" id="pdDiarias">💡 Ideas diarias para un cliente</button>
   <details id="pdEjemplos"><summary>Ver ejemplos de pedidos</summary><div class="pdChips" id="pdIdeas"><button type="button">Hazme 3 diseños al 2x1 en tacos al pastor</button><button type="button">Hazme un mensaje navideño con mi foto de fondo y quítale las marcas de agua</button><button type="button">Hazme una invitación de XV años elegante con flores</button><button type="button">Hazme 10 flyers con títulos virales y las fotos de mi Drive</button><button type="button">Dame 3 propuestas de diseños con las siguientes fotos</button></div></details>
   <div class="pdPics"><div role="group" aria-labelledby="pdPicA"><b id="pdPicA">Fotos principales</b><button type="button" id="pdAdd">＋ Subir</button><button type="button" id="pdAddDv">📁 De mi Drive</button><div id="pdThumbs" class="pdThumbs"></div></div>
@@ -71,7 +74,7 @@
    <label>Propuestas<select id="pdN"></select></label>
    <label>Cliente<select id="pdClient"></select></label>
    <label class="pdWide">Título que saldrá en el diseño<input id="pdTitle" maxlength="80"></label>
-   <label class="pdWide" id="pdLinesBox">Otros textos, uno por renglón<textarea id="pdLines" rows="2" maxlength="700" placeholder="Opcional. Solo sale lo que escribas aquí"></textarea></label>
+   <label class="pdWide" id="pdLinesBox">Otros textos, uno por renglón<textarea id="pdLines" rows="2" maxlength="2000" placeholder="Opcional. Solo sale lo que escribas aquí"></textarea></label>
    <button type="button" class="pdWide" id="pdPropose">✍️ Que la IA me proponga textos</button>
    <label class="pdWide" id="pdUseBox" hidden>Cómo usar tus fotos<select id="pdUse"><option value="each">Una foto distinta en cada diseño</option><option value="all">Todas las fotos en cada diseño</option><option value="collage">Collage con todas las fotos</option></select></label>
    <label class="pdWide" id="pdDataBox">Teléfonos, direcciones y horario<select id="pdData"></select></label>
@@ -148,7 +151,7 @@
   if(!manual.has('pdUse'))get('pdUse').value=o.collage?'collage':o.all?'all':o.each||usePhotos().length===+get('pdN').value?'each':'all';
   paint(o);
  }
- function paint(o=readOrder(get('pdText').value)){
+ function paint(o=readOrder(get('pdText').value)){get('pdListoAviso').hidden=split(get('pdText').value).length<4;
   opciones?.pinta();filaMedidas?.();grow(get('pdText'));bankPaint();const b=brandById(get('pdClient').value),hasData=!!b&&dataRows(b).length>0;dataOpts(hasData);get('pdRoomBox').hidden=get('pdData').value!=='space'||mrAcomodos.lado(mrAcomodos.cfg().pos);lookPaint(b);
   const photos=usePhotos();const n=+get('pdN').value,each=photos.length>1&&get('pdUse').value==='each',said0=typed();
   const ideas=freeOrder(o);get('pdTxt').hidden=!txts;get('pdPlan').hidden=!plan;get('pdUseBox').hidden=photos.length<2||!!plan||ideas;
@@ -214,7 +217,7 @@
   get('pdTxtList').replaceChildren(...(txts||[]).map((x,i)=>{
    const row=el('div'),head=el('b'),lt=el('label'),t=el('textarea'),ll=el('label'),l=el('textarea');row.className='pdTxtRow';head.textContent='Diseño '+(i+1);
    t.rows=1;t.maxLength=90;t.value=x.title;t.className='pdTxtT';lt.append('Título',t);t.oninput=()=>{x.title=line(t);txtMine=true;paint()};
-   l.rows=1;l.maxLength=700;l.value=x.lines;l.placeholder='Sin más textos';ll.append('Otros textos, uno por renglón',l);l.oninput=()=>{x.lines=l.value;grow(l);txtMine=true;chips();paint()};
+   l.rows=1;l.maxLength=2000;l.value=x.lines;l.placeholder='Sin más textos';ll.append('Otros textos, uno por renglón',l);l.oninput=()=>{x.lines=l.value;grow(l);txtMine=true;chips();paint()};
    const ch=el('div');ch.className='pdTxtSay';
    const chips=()=>{const left=say.filter(p=>!rowTexts(x).includes(p));ch.replaceChildren(...left.map(p=>{const c=el('button');c.type='button';c.textContent='＋ '+p;c.setAttribute('aria-label','Agregar al diseño '+(i+1)+': '+p);c.onclick=()=>{x.lines=[...split(x.lines),p].join('\n');l.value=x.lines;grow(l);txtMine=true;chips();paint()};return c}));if(left.length)ch.prepend(Object.assign(el('small'),{textContent:'Frases de tu cliente. Toca para agregar:'}))};
    chips();row.append(head,lt,ll,ch);return row}));
@@ -423,8 +426,21 @@
   pdTab(0);plan=txts=null;txtMine=false;fillClients(client);const n=refs.length?get('pdN').value:'1';
   /* lo que describe el prompt no cambia solo la cantidad, el tamaño ni el título */manual=new Set(['pdClient','pdN','pdSize','pdTitle','pdLines']);
   get('pdN').value=n;get('pdText').value=prompt;get('pdTitle').value=textos[0]||'';get('pdLines').value=textos.slice(1).join('\n');
-  await bankLoad();sync();for(const id of ['pdText','pdLines'])grow(get(id));get('pdText').scrollIntoView({block:'center'});return true;
+  await bankLoad();sync();sinDobleHorario(textos);for(const id of ['pdText','pdLines'])grow(get(id));get('pdText').scrollIntoView({block:'center'});return true;
  };
+ // Texto ya listo: el primer renglón es el título y lo demás va igual. La descripción solo pide el ambiente; la persona puede completarla.
+ const AMBIENTE='Un diseño con el ambiente, los colores y las imágenes que pide el tema de estos textos. El título va grande y lo demás ordenado por importancia y fácil de leer.';
+ window.mrTextoListo={es:t=>split(t).length>=4,ambiente:AMBIENTE,renglones:split};
+ // Si el texto ya trae horario, los datos guardados del cliente no ponen otro encima.
+ function sinDobleHorario(textos){if(!/\bhorarios?\b|\d\s*[ap]\.?\s*m\b|\d\s*(?:hrs?|horas)\b/i.test(textos.join(' '))||!['app','ai'].includes(get('pdData').value))return;
+  if(!brandById(get('pdClient').value)?.hours)return;get('pdData').value='space';paint();toast('Tu texto ya trae horario: dejé libre el espacio de los datos para que no salga también el de siempre. Puedes cambiarlo en «Teléfonos, direcciones y horario».',9000)}
+ function ponListo(t){const l=split(t);if(!l.length)return toast('Pega primero tu texto.');const c=clientIn(t);if(c){get('pdClient').value=c.id;manual.add('pdClient')}
+  if(split(get('pdText').value).join()===l.join()||!get('pdText').value.trim())get('pdText').value=AMBIENTE;
+  plan=txts=null;txtMine=false;get('pdTitle').value=l[0];get('pdLines').value=l.slice(1).join('\n');for(const id of ['pdTitle','pdLines','pdN','pdSize'])manual.add(id);
+  get('pdListoBox').hidden=true;get('pdListo').setAttribute('aria-expanded','false');get('pdListoT').value='';sync();sinDobleHorario(l);grow(get('pdText'));grow(get('pdLines'));get('pdTitle').closest('label').scrollIntoView({block:'start',behavior:'smooth'})}
+ get('pdListo').onclick=()=>{const b=get('pdListoBox');b.hidden=!b.hidden;get('pdListo').setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden)get('pdListoT').focus()};
+ addEventListener('load',()=>get('pdText').after(get('pdListoAviso')));/* pegado a su cuadro, antes de la voz y las opciones */
+ get('pdListoGo').onclick=()=>ponListo(get('pdListoT').value);get('pdListoSi').onclick=()=>ponListo(get('pdText').value);
  // Usa el generador completo con valores propios y devuelve después los ajustes avanzados como estaban.
  function setFiles(input,files){const dt=new DataTransfer();files.forEach(f=>dt.items.add(f));input.files=dt.files}
  get('pdGo').onclick=async()=>{

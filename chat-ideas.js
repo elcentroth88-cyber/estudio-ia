@@ -8,7 +8,7 @@
   <div class="db"><div id="ciList" aria-live="polite"></div></div>
   <div id="ciFoot"><div id="ciSel" hidden><button type="button" id="ciCopy"></button><button type="button" id="ciProm"></button><button type="button" class="pri" id="ciGo"></button></div>
   <div id="ciTips"></div>
-  <form id="ciForm"><textarea id="ciIn" rows="1" maxlength="1000" enterkeyhint="send" aria-label="Pide ideas a la IA" placeholder="Pide frases, títulos o ideas…"></textarea><button class="pri" id="ciSend" aria-label="Enviar">➤</button></form></div>`;
+  <form id="ciForm"><textarea id="ciIn" rows="1" maxlength="2000" enterkeyhint="send" aria-label="Pide ideas a la IA" placeholder="Pide frases, títulos o ideas…"></textarea><button class="pri" id="ciSend" aria-label="Enviar">➤</button></form></div>`;
  document.body.append(dlg);dlg.querySelector('[data-x]').onclick=()=>dlg.close();
 
  const MAX=12,KEEP=24;/* mensajes que se recuerdan en este equipo */
@@ -50,10 +50,13 @@
   const proms=(Array.isArray(j.prompts)?j.prompts:[]).slice(0,ideas.length||MAX).map((x,i)=>({h:ideas[i]?ideas[i].h||ideas[i].t:sinNum(x?.titulo),l:[].concat(x?.textos??[]).map(sinNum).filter(Boolean).slice(0,6),p:largo(x?.prompt,1500)})).filter(x=>x.p);
   if(!proms.length&&(ideas.length||!clean(j.intro,900)))throw Error('La IA no devolvió el prompt. Intenta otra vez.');
   return {ideas:[],intro:clean(j.intro,900),end:'',proms,client}}
+ /* "corrige este texto: …" sí va con la IA */const pideAlgo=t=>pidePrompt(t)||/^\s*[¿¡]?(?:p[aá]sa|da(?:me)?\b|haz|hac|escrib|mejora|corrig|corrij|resum|acort|cambi|conviert|convert|traduc|revis|orden|reescrib|quiero|necesito|puedes|podr[ií]as|ideas|frases|t[ií]tulos)/i.test(t);
  const pidePrompt=t=>/\bprom(?:p?t|p)s?\b/i.test(t);
 
  async function send(text,elegidas){
-  text=text.trim();if(running||!text||needKey())return;const t=++turno,past=msgs.slice(-8),client=elegidas?picked.get(elegidas[0])||'':clienteDe(text),marcadas=new Map(picked);
+  text=text.trim();if(running||!text)return;
+  if(!elegidas&&mrTextoListo.es(text)&&!pideAlgo(text)){/* pegó un texto terminado: no hace falta la IA */const l=mrTextoListo.renglones(text);msgs.push({me:text},{ideas:[],listo:{h:l[0],l:l.slice(1),p:mrTextoListo.ambiente},client:clienteDe(text)});get('ciIn').value='';grow();picked.clear();save();paint(true);return}
+  if(needKey())return;const t=++turno,past=msgs.slice(-8),client=elegidas?picked.get(elegidas[0])||'':clienteDe(text),marcadas=new Map(picked);
   running=true;msgs.push({me:text});if(!elegidas){get('ciIn').value='';grow()}pensando=elegidas||pidePrompt(text)?'📝 Escribiendo el prompt…':'✨ Pensando ideas…';picked.clear();paint(true);
   try{const m=elegidas||pidePrompt(text)?await aPrompt(text,elegidas||[],past,client):await ask(text,past,client);if(t!==turno)return;msgs.push(m);save();running=false;paint();
    const all=get('ciList').querySelectorAll('.ciMe');all[all.length-1]?.scrollIntoView({block:'start',behavior:'smooth'})}
@@ -66,6 +69,7 @@
  let rows=[],altos=[];const marks=()=>rows.forEach(([x,b])=>b.setAttribute('aria-pressed',String(picked.has(x))));
  function answer(m){const c=el('div','ciAi');if(m.intro)c.append(el('p','',m.intro));
   if(m.ideas.length){const ol=el('ol');for(const x of m.ideas){const li=el('li'),b=btn('','',()=>toggle(x,m,b));if(x.e)b.append(el('span','ciE',x.e));b.append(el('span','',x.t));rows.push([x,b]);li.append(b);ol.append(li)}c.append(ol)}
+  if(m.listo){const d=el('section','ciProm'),fila=el('div','ciPromB');fila.append(btn('✨ Hacer diseño con este texto','pri',()=>usar(m.listo,m).catch(alertErr)));d.append(el('b','','📋 Tu texto ya está listo'),el('p','ciPromT','Lo pongo tal cual en el diseño: '+(1+m.listo.l.length)+' renglones, con «'+m.listo.h+'» como título. Si prefieres que lo cambie, escríbeme cómo.'),fila);c.append(d)}
   for(const x of m.proms||[]){const d=el('section','ciProm'),t=el('textarea'),fila=el('div','ciPromB');t.value=x.p;t.maxLength=1500;t.setAttribute('aria-label','Prompt'+(x.h?' de '+x.h:''));
    const alto=()=>{t.style.height='auto';if(t.scrollHeight)t.style.height=t.scrollHeight+2+'px'};t.oninput=()=>{x.p=t.value;alto()};t.onchange=save;altos.push(alto);
    fila.append(btn('📋 Copiar prompt','',async()=>toast(await copyText(x.p.trim())?'Prompt copiado.':'No se pudo copiar.')),btn('✨ Usar en mi diseño','pri',()=>usar(x,m).catch(alertErr)));

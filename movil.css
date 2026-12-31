@@ -642,4 +642,8 @@ body.mob #dlgGen .opFila{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:
 
 #dlImp{margin:10px 0 0;font-size:14px}#dlImp p{margin:0 0 8px}#dlImp button{min-height:44px}
 .ciProm{margin-top:10px;padding:14px;border:1px solid #ffd34355;border-radius:14px;background:#ffffff08}.ciProm .ciPromT{margin:6px 0 0!important;font-size:14px;color:#c2c6cf}
-#dlgChatIdeas .ciProm textarea{display:block;width:100%;margin:10px 0;padding:12px;box-sizing:border-box;font-size:16px;line-height:1.5;resize:none;overflow:hidden}.ciPromB{display:flex;flex-wrap:wrap;gap:8px}.ciPromB button{flex:1 1 150px;font-size:15px}
+#dlgChatIdeas .ciProm textarea{display:block;width:100%;margin:10px 0;padding:12px;box-sizing:border-box;font-size:16px;line-height:1.5;resize:none;overflow:hidden}.ciPromB{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}.ciPromB button{flex:1 1 150px;font-size:15px}
+/* Texto ya listo para pegar */
+#mrPedido #pdListo{width:100%;min-height:48px;margin:10px 0 0;border:1px solid #ffd34366;color:#ffd343;font-weight:600;white-space:normal}#pdListoBox,#pdListoAviso{margin:10px 0 0;padding:14px;border:1px solid #ffd34355;border-radius:14px;background:#ffffff08}#pdListoBox[hidden],#pdListoAviso[hidden]{display:none}#pdListoAviso p{margin:0 0 10px;font-size:15px}
+#pdListoBox label{margin:0}#pdListoT{font-size:16px;line-height:1.45}#mrPedido :is(#pdListoGo,#pdListoSi){width:100%;min-height:48px;margin-top:10px;white-space:normal}
+#mrPedido>label[for=pdText]{display:block;margin-top:18px}
