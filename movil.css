@@ -470,6 +470,7 @@ body:not(.mob) .txHoja.txHoja .txSeg button{padding:0 2px;gap:4px;font-size:15px
 #mrPedido .pdPics b{display:block;font-size:14px;margin:0 0 7px}#mrPedido .pdPics>div>button+button{margin-top:8px}
 #dlgElige{width:min(760px,96vw)}#dlgElige[open]{display:flex;flex-direction:column;height:min(92dvh,900px);max-height:92dvh}#dlgElige :is(.dh,.df){flex:none}#dlgElige .db{flex:1;min-height:0;overflow:auto;max-height:none}
 #dlgElige .deTop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}#dlgElige .deTop label{margin:0;min-width:0}#dlgElige :is(input,select){width:100%;box-sizing:border-box;min-height:46px;font-size:16px}
+#deAzar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:12px}#deAzar b{font-size:15px}#deAzar .cn{flex:0 0 150px}#dlgElige #deAzar .cn input{width:0;min-height:44px}#deDado{flex:1 1 150px;min-height:46px;margin:0}
 #deMsg{margin:10px 0;font-size:14px;line-height:1.45}#deMsg:empty{margin:5px 0}#deMsg.bad{color:#ffcd58}
 #deLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 #deLista button{position:relative;display:block;height:auto;min-width:0;padding:0 0 6px;overflow:hidden;border:2px solid transparent;border-radius:10px;text-align:center}
