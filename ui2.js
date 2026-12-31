@@ -383,9 +383,10 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     /* la opacidad queda a la vista arriba del panel, sin entrar a Efectos */
     var opIn = pr.querySelector(':scope>label>[data-p=opacity]'), opac = opIn && opIn.parentElement;
     if (opac) { opac.className = 'opFija'; var opOut = document.createElement('output'), opVe = function () { opOut.textContent = opIn.value + '%'; }; opac.appendChild(opOut); opIn.addEventListener('input', opVe); opVe(); }
+    var pieza = pr.querySelector(':scope>.pzProp'); /* botones de la pieza de datos: siempre a la vista */
     var groups = {}, prevHeading = null;
     kids.forEach(function (el) {
-      if (el === head || el === opac) return;
+      if (el === head || el === opac || el === pieza) return;
       if (el.tagName === 'HR') { (groups.pos = groups.pos || []).push(el); el.style.display = 'none'; return; }
       var sc = secOf(el);
       var isHeading = el.classList.contains('muted') && el.tagName === 'DIV';
@@ -403,6 +404,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     var root = document.createElement('div'); root.className = 'u2secRoot';
     if (head) root.appendChild(head);
     if (opac) root.appendChild(opac);
+    if (pieza) root.appendChild(pieza);
     var menu = document.createElement('div'); menu.className = 'u2secMenu';
     var view = document.createElement('div'); view.className = 'u2secView';
     var back = document.createElement('button'); back.type = 'button'; back.className = 'u2back';
@@ -480,13 +482,15 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     var phone = document.body.classList.contains('mob'), dup = B('copy', 'Duplicar', 'Duplicar', function () { act('dup'); }), del = B('trash-2', 'Eliminar', 'Eliminar (Supr)', function () { act('delete'); }, 'u2del');
     var lock = B(o.lockedLayer ? 'lock-open' : 'lock', o.lockedLayer ? 'Desbloquear' : phone ? 'Bloquear' : '', o.lockedLayer ? 'Desbloquear' : 'Bloquear', function () { act('lock'); }), common = phone ? [lock] : [null, dup, lock, del];
     if (!phone && isImg(o)) dup.label = ''; /* la barra de fotos es la más larga */
-    if (o.type === 'activeSelection') return [B('group', 'Agrupar', 'Agrupar (Ctrl+G)', function () { act('group'); })].concat(phone ? [] : [B('blend', 'Opacidad', 'Opacidad de todo lo elegido', function () { window.mrOpacidad && mrOpacidad.abrir(); }), null, dup, del]);
+    var pz = window.mrSueltas ? mrSueltas.barra(o, B) : [];
+    if (o.type === 'activeSelection') return pz.concat([B('group', 'Agrupar', 'Agrupar (Ctrl+G)', function () { act('group'); })]).concat(phone ? [] : [B('blend', 'Opacidad', 'Opacidad de todo lo elegido', function () { window.mrOpacidad && mrOpacidad.abrir(); }), null, dup, del]);
     /* letras o íconos que quedaron estirados de un solo lado */
     if (window.estirada && (estirada(o) || volteada(o))) list.push(B('scaling', volteada(o) ? 'Enderezar' : 'Quitar estirado', 'Regresar letras e íconos a su forma normal', function () { quitarEstirado(o); ctxBuild(); }, 'u2acc'));
+    if (!isText(o)) list = list.concat(pz);
     var SEC = function (icon, label, k, title) { return B(icon, label, title || label, function () { openSec(k); }); };
     if (window.mrFranja && mrFranja.de(o) && !isText(o)) list.push(B('palette', 'Color del degradado', 'Cambiar el degradado que va detrás de los datos', function () { mrFranja.abre(); }, 'u2acc'));
     if (o.mrFranja) { list.push(SEC('blend', 'Efectos', 'fx')); }
-    else if (o.type === 'group') { if (o.mrTabla) list.push(B('pencil', 'Cambiar tabla', 'Cambiar productos y precios', function () { mrTablas.abrir(o); })); if (o.mrPieza) list.push(B('pencil', 'Cambiar datos', 'Cambiar los datos o la plantilla', function () { mrPiezas.abre('suelta', o).catch(alertErr); }, 'u2acc')); if (o.mrWa) list.push(B('pencil', 'Cambiar botón', 'Cambiar número, texto o estilo', function () { mrWhats.abre(o).catch(alertErr); }, 'u2acc')); if (o.mrQr) list.push(B('pencil', 'Cambiar QR', 'Cambiar a dónde lleva este código', function () { mrExtras.qr(); })); list.push(B('ungroup', 'Desagrupar', 'Desagrupar (Ctrl+Shift+G)', function () { act('ungroup'); })); list.push(SEC('blend', 'Efectos', 'fx')); }
+    else if (o.type === 'group') { if (o.mrTabla) list.push(B('pencil', 'Cambiar tabla', 'Cambiar productos y precios', function () { mrTablas.abrir(o); })); if (o.mrWa) list.push(B('pencil', 'Cambiar botón', 'Cambiar número, texto o estilo', function () { mrWhats.abre(o).catch(alertErr); }, 'u2acc')); if (o.mrQr) list.push(B('pencil', 'Cambiar QR', 'Cambiar a dónde lleva este código', function () { mrExtras.qr(); })); list.push(B('ungroup', 'Desagrupar', 'Desagrupar (Ctrl+Shift+G)', function () { act('ungroup'); })); list.push(SEC('blend', 'Efectos', 'fx')); }
     else if (typeof isImg === 'function' && isImg(o)) {
       list.push(SEC('sliders-horizontal', phone ? 'Luz y color' : 'Editar', 'edit', 'Luz, color y retoque'));
       list.push(B('blend', 'Desenfocar', 'Desenfocar esta foto o la de fondo', function () { window.desenfoque && desenfoque.abrir(o); }));
@@ -524,6 +528,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
       list.push(SEC('palette', 'Color', 'color', 'Color y contorno'));
       list.push(SEC('blend', 'Efectos', 'fx'));
     }
+    if (isText(o)) list = list.concat(pz);
     if (!isImg(o)) list.push(SEC('layers', 'Posición', 'pos', 'Giro, alinear, orden'));
     list.push(SEC('clapperboard', phone ? 'Animar' : '', 'anim', 'Animar'));
     return list.concat(common);

@@ -679,3 +679,11 @@ body.mob #dlgGen .opFila{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:
 @media(prefers-reduced-motion:reduce){#mrCola .mcGira{animation-duration:4s}}
 #pickOtra{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px}#pickOtra[hidden]{display:none}
 #pickOtra .cn{flex:0 0 150px}#pickOtra button{min-height:44px}#pickOtra>button{padding:0 16px}
+
+/* Datos por partes: colores, sombra y trazo */
+.pzProp{display:grid;gap:6px;margin:8px 0 12px}.pzProp button{width:100%;min-height:38px;white-space:normal}
+.txHoja.txHoja .frDos>div[hidden],.txHoja.txHoja .frDos[hidden]{display:none}
+.txHoja.txHoja .pzNivel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:3px;border-radius:12px;background:var(--bg)}.txHoja.txHoja .pzNivel button{min-width:0;padding:0 2px;font-size:13px}
+.txHoja.txHoja .pzUno{grid-template-columns:1fr}.pzHoja .frQuita{white-space:normal}
+/* en la PC se abre sobre Propiedades para no tapar los datos, que casi siempre van abajo */
+body:not(.mob) .txHoja.txHoja.pzHoja{right:14px;bottom:14px}body:not(.mob) .txHoja.pzHoja .txCuerpo{max-height:min(520px,70vh)}
