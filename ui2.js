@@ -169,22 +169,27 @@ body:not(.mob) #u2Ctx button{padding-inline:7px}body:not(.mob) #u2Ctx .u2only{pa
 #u2PalList .u2none{padding:22px;text-align:center;color:var(--muted)}
 #u2PalFoot{display:flex;gap:14px;padding:8px 14px;border-top:1px solid #ffffff10;color:var(--muted);font-size:11px}
 /* secciones del panel (como Canva) */
-#props .u2secMenu{display:flex;flex-direction:column;gap:6px;margin-top:4px}
-#props .u2secBtn{display:flex!important;align-items:center;gap:12px;width:100%;text-align:left;background:#ffffff05!important;border:1px solid #ffffff0d!important;border-radius:12px!important;padding:10px 12px!important;color:var(--txt)!important;white-space:normal}
-#props .u2secBtn:hover{background:#ffffff0c!important;border-color:#ffffff1c!important}
-#props .u2secBtn .u2si{display:flex;width:36px;height:36px;border-radius:10px;align-items:center;justify-content:center;background:#ffd23f14;color:var(--acc);flex-shrink:0}
-#props .u2secBtn.ia .u2si{background:#8b5cf61f;color:#c4b5fd}
+#props .u2colTop{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+#props .u2colTop h3{margin:0;flex:1;min-width:0}
+#props .u2colTop button{font-size:11.5px;padding:5px 10px!important;background:none!important;color:var(--muted)!important;white-space:nowrap}
+#props .u2colTop button:hover{color:var(--acc)!important}
+#props .u2sec{border-top:1px solid var(--line)}
+#props .u2sec:last-child{border-bottom:1px solid var(--line)}
+#props .u2secBtn{display:flex!important;align-items:center;gap:10px;width:100%;min-height:42px;text-align:left;background:var(--panel)!important;border:0!important;border-radius:0!important;padding:8px 2px!important;color:var(--txt)!important;white-space:normal}
+#props .u2secBtn:hover{background:var(--panel2)!important}
+#props .u2sec.show>.u2secBtn{position:sticky;top:-12px;z-index:3}
+#props .u2secBtn .u2si{display:flex;width:24px;align-items:center;justify-content:center;color:var(--muted);flex-shrink:0}
+#props .u2sec.show>.u2secBtn .u2si{color:var(--acc)}
+#props .u2secBtn.ia .u2si,#props .u2sec.show>.u2secBtn.ia .u2si{color:#c4b5fd}
 #props .u2secBtn b{display:block;font-size:13px;font-weight:600}
-#props .u2secBtn small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px;line-height:1.3}
-#props .u2secBtn .u2chev{margin-left:auto;color:var(--muted)}
-#props .u2back{display:flex!important;align-items:center;gap:8px;width:100%;background:none!important;border:0!important;padding:4px 2px 10px!important;color:var(--txt)!important;font-size:14px;font-weight:700;border-bottom:1px solid var(--line)!important;border-radius:0!important;margin-bottom:10px;text-align:left}
-#props .u2back .u2svg{color:var(--muted)}
-#props .u2back:hover .u2svg{color:var(--acc)}
-#props .u2sec{display:none}
-#props .u2sec.show{display:block}
-#props .u2secNav{display:flex;gap:4px;overflow-x:auto;margin:-2px 0 10px;padding-bottom:4px}
-#props .u2secNav button{flex:0 0 auto;font-size:11.5px;padding:5px 10px!important;border-radius:20px!important;background:#ffffff08!important;border:1px solid #ffffff10!important;color:var(--muted)!important}
-#props .u2secNav button.on{background:#ffd23f1f!important;color:var(--acc)!important;border-color:#ffd23f55!important}
+#props .u2secBtn small{display:block;color:var(--muted);font-size:11px;margin-top:1px;line-height:1.3}
+#props .u2sec.show>.u2secBtn small{display:none}
+#props .u2secBtn .u2chev{display:flex;margin-left:auto;color:var(--muted);transform:rotate(-90deg);transition:transform .15s}
+#props .u2sec.show>.u2secBtn .u2chev{transform:none}
+#props .u2secBody{display:none;padding:4px 2px 12px}
+#props .u2sec.show>.u2secBody{display:block}
+body.mob #props .u2secBtn{min-height:50px}
+body.mob #props .u2colTop button{min-height:44px}
 /* páginas en tira delgada */
 body.ui2:not(.mob) #pages{display:flex;align-items:center;border-radius:12px!important}
 body.ui2:not(.mob) #pages .pgH{flex:0 0 auto;flex-direction:column;align-items:flex-start;gap:0;padding:4px 6px 4px 10px;border-right:1px solid #ffffff10}
@@ -342,7 +347,8 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
   /* ================= secciones del panel ================= */
   var SECS = {
     edit: ['Ajustar foto', 'sliders-horizontal', 'Luz, color, Revelado y retoque'],
-    text: ['Texto y fuente', 'type', 'Escribir, fuente, cursiva, curva'],
+    text: ['Texto', 'pencil', 'Escribir y cambiar las palabras'],
+    font: ['Fuente', 'type', 'Letra, tamaño, alinear, interlineado, curva'],
     styles: ['Estilos de texto', 'heading', 'Dorado 3D, blanco 3D, rojo borde…'],
     color: ['Color y contorno', 'palette', 'Relleno, degradado, borde'],
     tools: ['Herramientas', 'wand-sparkles', 'Quitar fondo, borrador, IA, vectorizar', 'ia'],
@@ -353,7 +359,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     serie: ['Diseños en serie', 'layout-grid', 'Campo para llenar desde Excel'],
     more: ['Más opciones', 'sliders-horizontal', 'Otros ajustes de este elemento']
   };
-  var SEC_ORDER = ['edit', 'text', 'styles', 'color', 'tools', 'crop', 'fx', 'anim', 'pos', 'serie', 'more'];
+  var SEC_ORDER = ['edit', 'text', 'font', 'styles', 'color', 'tools', 'crop', 'fx', 'anim', 'pos', 'serie', 'more'];
   var SEC_RULES = [
     [/nombre de la capa|^\s*↻? ?giro|alinear al lienzo|^orden$|al frente|duplicar.*eliminar|bloquear/, 'pos'],
     [/para disenos en serie/, 'serie'],
@@ -364,9 +370,19 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     [/ajustar al lienzo|^recortar|voltear horizontal|cambiar imagen|poner imagen/, 'crop'],
     [/color y luz|ajustes pro|revelado|retoque|editar la imagen|auto mejorar/, 'edit'],
     [/separar en capas|vectorizar|editar con ia|quitar fondo|borrador|corregir zona|mejorar resolucion|solo textos editables/, 'tools'],
-    [/^texto|^fuente|cursiva|^curva/, 'text']
+    [/^fuente|cursiva|^curva/, 'font'],
+    [/^texto/, 'text']
   ];
-  var curSec = null, secObj = null, secBusy = false;
+  /* Todo en una sola columna: cada sección se abre ahí mismo, puede haber varias abiertas,
+     y el equipo recuerda cuáles dejó abiertas para textos, fotos, grupos y formas. */
+  var SEC_OPEN = { text: ['text', 'font', 'color'], img: ['edit'], group: ['more'], shape: ['color'] };
+  var pendingSec = null, secBusy = false;
+  function secKind(o) { return isText(o) ? 'text' : o.type === 'group' ? 'group' : isImg(o) ? 'img' : 'shape'; }
+  function secOpen(kind) { var v = lsGet('dc.u2col', {})[kind]; return Array.isArray(v) ? v : SEC_OPEN[kind]; }
+  function secSave(kind, k, abre) {
+    var all = lsGet('dc.u2col', {}), l = secOpen(kind).filter(function (x) { return x !== k; });
+    if (abre) l.push(k); all[kind] = l; lsSet('dc.u2col', all);
+  }
   function secOf(el) {
     if (el.classList.contains('rotBox')) return 'pos';
     var t = norm(clean(el.textContent)).trim();
@@ -377,7 +393,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     var pr = byId('props'), c = cv(); if (!on || !pr || secBusy) return;
     if (pr.querySelector(':scope>.u2secRoot')) return;
     var o = c && c.getActiveObject();
-    if (!o || o.type === 'activeSelection') { secObj = null; return; }
+    if (!o || o.type === 'activeSelection') return;
     var kids = Array.prototype.slice.call(pr.children); if (kids.length < 6) return;
     var head = kids[0].tagName === 'H3' ? kids[0] : null;
     /* la opacidad queda a la vista arriba del panel, sin entrar a Efectos */
@@ -396,54 +412,50 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     });
     var ids = SEC_ORDER.filter(function (k) { return groups[k] && groups[k].some(function (e) { return e.style.display !== 'none'; }); });
     if (ids.length < 3) return;
+    var kind = secKind(o);
+    if (kind === 'group' && ids.indexOf('more') > 0) { ids.splice(ids.indexOf('more'), 1); ids.unshift('more'); }
     secBusy = true;
-    if (secObj !== o) { curSec = pendingSec && ids.indexOf(pendingSec) >= 0 ? pendingSec : (curSec && ids.indexOf(curSec) >= 0 && secObj && secObj.type === o.type ? curSec : null); secObj = o; }
-    pendingSec = null;
-    if (curSec && ids.indexOf(curSec) < 0) curSec = null;
-    var root = document.createElement('div'); root.className = 'u2secRoot';
-    if (head) root.appendChild(head);
+    var ir = pendingSec && ids.indexOf(pendingSec) >= 0 ? pendingSec : null; pendingSec = null;
+    if (ir) secSave(kind, ir, true);
+    var abiertas = secOpen(kind), root = document.createElement('div'); root.className = 'u2secRoot'; root.dataset.kind = kind;
+    var top = document.createElement('div'); top.className = 'u2colTop';
+    if (head) top.appendChild(head);
+    var todo = document.createElement('button'); todo.type = 'button'; todo.className = 'u2todo'; top.appendChild(todo);
+    root.appendChild(top);
     if (opac) root.appendChild(opac);
-    var menu = document.createElement('div'); menu.className = 'u2secMenu';
-    var view = document.createElement('div'); view.className = 'u2secView';
-    var back = document.createElement('button'); back.type = 'button'; back.className = 'u2back';
-    var nav = document.createElement('div'); nav.className = 'u2secNav';
-    view.appendChild(back); view.appendChild(nav);
     ids.forEach(function (k) {
-      var m = SECS[k];
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'u2secBtn' + (m[3] ? ' ' + m[3] : ''); b.dataset.sec = k;
-      b.innerHTML = '<span class="u2si">' + ic(m[1], 18) + '</span><span><b>' + m[0] + '</b><small>' + m[2] + '</small></span><span class="u2chev">' + ic('chevron-down', 16).replace('<svg', '<svg style="transform:rotate(-90deg)"') + '</span>';
-      b.onclick = function () { showSec(k); };
-      menu.appendChild(b);
-      var n = document.createElement('button'); n.type = 'button'; n.textContent = m[0]; n.dataset.sec = k; n.onclick = function () { showSec(k); }; nav.appendChild(n);
-      var sec = document.createElement('div'); sec.className = 'u2sec'; sec.dataset.sec = k;
-      groups[k].forEach(function (e) { sec.appendChild(e); });
-      view.appendChild(sec);
+      var m = SECS[k], sec = document.createElement('div'); sec.className = 'u2sec'; sec.dataset.sec = k;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'u2secBtn' + (m[3] ? ' ' + m[3] : ''); b.id = 'u2h-' + k; b.setAttribute('aria-controls', 'u2b-' + k);
+      b.innerHTML = '<span class="u2si">' + ic(m[1], 18) + '</span><span><b>' + m[0] + '</b><small>' + m[2] + '</small></span><span class="u2chev">' + ic('chevron-down', 16) + '</span>';
+      var body = document.createElement('div'); body.className = 'u2secBody'; body.id = 'u2b-' + k; body.setAttribute('role', 'region'); body.setAttribute('aria-labelledby', b.id);
+      groups[k].forEach(function (e) { body.appendChild(e); });
+      b.onclick = function () {
+        var abre = !sec.classList.contains('show'), fija = b.getBoundingClientRect().top - sec.getBoundingClientRect().top > 1;
+        secShow(sec, abre); secSave(kind, k, abre); secTodo(root);
+        if (!abre && fija) secScroll(sec); /* cerró desde el título fijo: no perder el lugar */
+      };
+      sec.appendChild(b); sec.appendChild(body); root.appendChild(sec);
+      secShow(sec, abiertas.indexOf(k) >= 0);
     });
-    back.onclick = function () { showSec(null); };
-    root.appendChild(menu); root.appendChild(view);
-    /* lo que no se movió (por si acaso) también va a "Más" */
+    todo.onclick = function () {
+      var abre = !root.querySelector('.u2sec.show');
+      root.querySelectorAll('.u2sec').forEach(function (x) { secShow(x, abre); secSave(kind, x.dataset.sec, abre); });
+      secTodo(root); pr.scrollTop = 0;
+    };
+    secTodo(root);
     pr.appendChild(root);
-    showSec(curSec, true);
+    if (ir) secScroll(root.querySelector('.u2sec[data-sec="' + ir + '"]'));
     secBusy = false;
   }
-  var pendingSec = null;
-  function showSec(k, keepScroll) {
-    var pr = byId('props'); if (!pr) return; var root = pr.querySelector('.u2secRoot');
-    curSec = k;
-    if (!root) return;
-    var menu = root.querySelector('.u2secMenu'), view = root.querySelector('.u2secView');
-    menu.style.display = k ? 'none' : ''; view.style.display = k ? '' : 'none';
-    root.querySelectorAll('.u2sec').forEach(function (s) { s.classList.toggle('show', s.dataset.sec === k); });
-    root.querySelectorAll('.u2secNav button').forEach(function (b) { b.classList.toggle('on', b.dataset.sec === k); });
-    if (k) root.querySelector('.u2back').innerHTML = ic('chevron-down', 18).replace('<svg', '<svg style="transform:rotate(90deg)"') + '<span>' + SECS[k][0] + '</span>';
-    if (!keepScroll) pr.scrollTop = 0;
-  }
+  function secShow(sec, abre) { sec.classList.toggle('show', abre); sec.firstChild.setAttribute('aria-expanded', abre ? 'true' : 'false'); }
+  function secTodo(root) { root.querySelector('.u2todo').textContent = root.querySelector('.u2sec.show') ? 'Cerrar todo' : 'Abrir todo'; }
+  function secScroll(sec) { var pr = byId('props'); pr.scrollTop += sec.getBoundingClientRect().top - pr.getBoundingClientRect().top; }
   function openSec(k) {
     if(document.body.classList.contains('mob')&&typeof mobSide==='function')mobSide('props');
     setTab('props');
-    var pr = byId('props'), root = pr && pr.querySelector('.u2secRoot');
-    if (root && root.querySelector('.u2sec[data-sec="' + k + '"]')) showSec(k);
-    else { pendingSec = k; curSec = k; }
+    var pr = byId('props'), root = pr && pr.querySelector('.u2secRoot'), sec = root && root.querySelector('.u2sec[data-sec="' + k + '"]');
+    if (!sec) { pendingSec = k; return; }
+    secShow(sec, true); secSave(root.dataset.kind, k, true); secTodo(root); secScroll(sec);
   }
   var FS_DEFAULT_CLOSED = /diseños en serie|sombra|trazo y efectos|efectos de foto|recortar|ajustar al lienzo/i;
   function fsProcess() {
@@ -514,7 +526,7 @@ body.ui2:not(.mob) #pgList .pgT,body.ui2:not(.mob) #pgList .pgAdd{zoom:.66}
     } else if (typeof isText === 'function' && isText(o)) {
       list.push(B('pencil', 'Editar texto', 'Escribir en el texto', function () { try { o.enterEditing && o.enterEditing(); o.selectAll && o.selectAll(); c.requestRenderAll(); } catch (e) {} }));
       if (!phone && window.formatoTexto) list.push(B('sliders-horizontal', 'Formato', 'Alinear, interlineado y más', function () { formatoTexto.abrir(); }));
-      list.push(SEC('type', 'Fuente', 'text', 'Texto y fuente'));
+      list.push(SEC('type', 'Fuente', 'font', 'Fuente, tamaño y alineación'));
       list.push(SEC('heading', 'Estilos', 'styles', 'Estilos de texto'));
       list.push(SEC('palette', 'Color', 'color', 'Color y contorno'));
       if (window.mrFranja && mrFranja.de(o)) list.push(B('palette', 'Color del degradado', 'Cambiar el degradado que va detrás de los datos', function () { mrFranja.abre(); }, 'u2acc'));
