@@ -25,12 +25,12 @@
  const quita=(t,f)=>junta(t.replace(new RegExp(frase(f).source+'\\s*[.;]?','i'),'$1 '));
  const agrega=(t,f)=>{t=t.trim();return (t?t+(/[.;:!?…]$/.test(t)?' ':'. '):'')+f+'.'};
  const TODAS=GRUPOS.flatMap(g=>g.o.map(o=>o[1]));
- const LEAD='^(\\s*(?:(?:por favor|quiero|necesito|hazme|haz|dame|crea|créame|un|una|unos|unas|\\d{1,2}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\\s+)*)';
+ const LEAD='^(\\s*(?:(?:por favor|quiero|necesito|hazme|haz|dame|crea|créame|un|una|unos|unas|\\d{1,2}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|treinta)\\s+)*)';
  // La pieza solo se busca al inicio: "la historia de mi abuela" no es una Historia de Instagram.
  function pieza(t){for(const p of [...PIEZAS,DISENO]){const m=new RegExp(LEAD+'('+p[4]+')(?=[\\s.,;:]|$)','i').exec(t);if(m)return {p,lead:m[1],resto:t.slice(m[0].length)}}return null}
  function ponPieza(t,p){
   const a=pieza(t);if(!a)return t.trim()?p[1]+(/^(?:de|del|para|con|en)\s/i.test(t.trim())?' ':'. ')+t.trim():p[1]+'.';
-  const n=/(\d{1,2}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\s+$/i.exec(a.lead),varios=n&&n[1]!=='1',lead=a.lead.replace(/\buna?(\s+)$/i,(m,s)=>(m[0]==='U'?p[3][0].toUpperCase()+p[3].slice(1):p[3])+s);
+  const n=/(\d{1,2}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|treinta)\s+$/i.exec(a.lead),varios=n&&n[1]!=='1',lead=a.lead.replace(/\buna?(\s+)$/i,(m,s)=>(m[0]==='U'?p[3][0].toUpperCase()+p[3].slice(1):p[3])+s);
   const w=varios?p[2]:p[1];return lead+(lead.trim()?w.toLowerCase():w)+a.resto;
  }
  function quitaPieza(t){const a=pieza(t);if(!a)return t;return /^\s*[.;]?\s*$/.test(a.resto)?'':/^\s*\./.test(a.resto)&&!a.lead.trim()?junta(a.resto):ponPieza(t,DISENO)}

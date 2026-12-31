@@ -320,10 +320,10 @@ function summary() {
   const extra = $('#daMode').value==='classic'&&!fixed ? '' : $('#daReview').checked ? 'El análisis y la revisión con IA se cobran aparte.' : 'El análisis con IA se cobra aparte.';
   const warn = [];
   if(v==='phrases'&&pl.length&&n>pl.length)warn.push('Se repetirán las frases en orden para completar las propuestas.');
-  if(v==='phrases'&&n<pl.length)warn.push('Solo se usarán las primeras '+n+' frases. Ajusta Propuestas para incluirlas todas.');
+  if(v==='phrases'&&n<pl.length)warn.push('Solo se usarán las primeras '+n+' frases. Aumenta las propuestas para incluirlas todas.');
   $('#genCost').parentElement.hidden=true;
   if (v === 'phrases' && !pl.length) warn.push('Escribe tus frases en el paso ②.');
-  if (pair && nPairs < Math.min(pl.length, 12)) warn.push(`${Math.min(pl.length, 12) - nPairs} frase(s) no tienen foto propia: usarán las fotos generales.`);
+  if (pair && nPairs < Math.min(pl.length, 30)) warn.push(`${Math.min(pl.length, 30) - nPairs} frase(s) no tienen foto propia: usarán las fotos generales.`);
   if (!$('#genPrompt').value.trim()) warn.push('Falta describir el diseño en el paso ②.');
   try { const rn = typeof genRefCount === 'function' ? genRefCount() : 0; if (rn > 1 && ($('#genRefMode') || {}).value === 'each' && n < rn) warn.push(`Tienes ${rn} referencias pero pides ${n} propuesta${n > 1 ? 's' : ''}: solo se usarán las primeras ${n}. Pulsa “Hacer una propuesta por cada referencia” en el paso ③.`); } catch (e) {}
   if (cl && !(typeof genLogo !== 'undefined' && genLogo)) warn.push(cl.logo ? 'No se pondrá logo (lo quitaste o está desmarcado “logo” en ⚙ Qué datos poner).' : 'Este cliente no tiene logo guardado: súbelo en el paso ③ (Logo fijo) o en Clientes y marcas, si no, saldrá sin logo.');
@@ -341,7 +341,7 @@ dlg.querySelectorAll('[data-gv]').forEach(b => b.addEventListener('click', () =>
 /* ---------------- preferencias por cliente ---------------- */
 function prefKeys() { return { genQ: $('#genQ').value, genN: $('#genN').value, logoPos: $('#genLogoPos').value, logoSize: $('#genLogoSize').value, logoBadge: $('#genLogoBadge').checked, sty: $('#genStySel') ? $('#genStySel').value : '', sizes: [...document.querySelectorAll('#gpSizes [data-gsz]')].filter(c => c.checked).map(c => c.dataset.gsz), gvar: $('#genVar').value, mode: (document.querySelector('input[name=genMode]:checked') || {}).value, tipo: store.get('genDTipo', 'auto'), pro: proGet() }; }
 window.genProSaveClientPrefs = () => { const id = $('#genClient').value; if (!id) return; const k = prefKeys(); if (k.pro && k.pro.sel) ['tem', 'ado', 'col'].forEach(x => delete k.pro.sel[x]); lsSet('genPrefs:' + id, k); };
-function setSel(id, v) { const e = document.getElementById(id); if (e && v != null && [...(e.options || [])].some(o => o.value === String(v))) { e.value = String(v); e.dispatchEvent(new Event('change')); } }
+function setSel(id, v) { const e = document.getElementById(id); if (e && v != null && (!e.options || [...e.options].some(o => o.value === String(v)))) { e.value = String(v); e.dispatchEvent(new Event('change')); } }
 function applyClientPrefs() {
   const id = $('#genClient').value; if (!id) return; const p = lsGet('genPrefs:' + id, null); if (!p) return;
   if (!$('#daFinal').value) setSel('genQ', p.genQ); setSel('genLogoPos', p.logoPos); if (p.logoSize) { $('#genLogoSize').value = p.logoSize; $('#genLogoSize').dispatchEvent(new Event('input')); }

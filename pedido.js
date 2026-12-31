@@ -2,7 +2,7 @@
 (()=>{
  const get=id=>document.getElementById(id);
  const dlg=get('dlgGen'),body=dlg.querySelector('.db'),foot=dlg.querySelector('.df');
- const NUM={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12};
+ const NUM={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,quince:15,veinte:20,treinta:30};
  const GENERIC=/^(el|la|los|las|de|del|y|taqueria|restaurante|cafeteria|tacos|tortas|pizzeria|cocina|tienda|negocio)$/;
  const plain=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const THING='(?:diseños?|disenos?|propuestas?|flyers?|opciones|opci[oó]n|versiones|versi[oó]n|publicaciones|publicaci[oó]n|posts?|carteles|cartel|anuncios?|historias?|reels?|collages?)';
@@ -35,7 +35,7 @@
  function readOrder(text){
   const t=plain(text),m=new RegExp('(?:^|[^a-z0-9])'+QTY+'\\s+'+THING+'(?![a-z])').exec(t);
   const asked=m?(NUM[m[1]]||+m[1]):0,client=clientIn(text),solo=mrOpciones.sinPieza(mrOpciones.limpio(text));
-  return {asked,n:Math.max(1,Math.min(12,asked||3)),client,title:titleOf(solo,client),
+  return {asked,n:Math.max(1,Math.min(mrCuantas.MAX,asked||3)),client,title:titleOf(solo,client),
    size:/\b(historias?|reels?)\b/.test(t)?'story':/\bcuadrad[oa]s?\b/.test(t)?'sq':'',
    each:/\buna? (?:foto|imagen) (?:por|en|para) cada\b|\bcada foto\b/.test(t),
    collage:/\bcollages?\b/.test(t),
@@ -71,8 +71,7 @@
   <div id="pdBankSave" hidden><input id="pdDish" maxlength="40" aria-label="Nombre de la foto" placeholder="Nombre, ej. Parque Juárez o Tacos al pastor"><button type="button" id="pdKeep">Guardar para otra vez</button></div></div>
   <input type="file" id="pdFiles" accept="image/*" multiple hidden><input type="file" id="pdBgFiles" accept="image/*" multiple hidden><input type="file" id="pdRefFiles" accept="image/*" multiple hidden>
   <div class="pdGrid">
-   <label>Propuestas<select id="pdN"></select></label>
-   <label>Cliente<select id="pdClient"></select></label>
+   <label class="pdWide">Cliente<select id="pdClient"></select></label>
    <label class="pdWide">Título que saldrá en el diseño<input id="pdTitle" maxlength="80"></label>
    <label class="pdWide" id="pdLinesBox">Otros textos, uno por renglón<textarea id="pdLines" rows="2" maxlength="2000" placeholder="Opcional. Solo sale lo que escribas aquí"></textarea></label>
    <button type="button" class="pdWide" id="pdPropose">✍️ Que la IA me proponga textos</button>
@@ -91,6 +90,7 @@
   <div class="pdPlanBtns"><button type="button" id="pdMore">🔄 Otras ideas</button><button type="button" id="pdNoPlan">Quitar ideas</button></div></div>
   <div id="pdTxt" hidden><h4 class="pdHead">Textos de tus diseños</h4><p class="pdBankHead">Esto es lo que saldrá escrito, tal cual. Corrige, borra o agrega. Todavía no se crea ninguna imagen.</p><div id="pdTxtList"></div>
   <div class="pdPlanBtns"><button type="button" id="pdTxtMore">🔄 Otros textos</button><button type="button" id="pdTxtNone">Sin letras</button><button type="button" id="pdTxtOff">Quitar esta lista</button></div></div>
+  <div id="pdCuantas" role="group" aria-label="Cuántas propuestas"><b>¿Cuántas propuestas quieres?</b><input type="number" id="pdN" value="3" aria-label="Cuántas propuestas"><small id="pdCuesta" role="status"></small></div>
   <div class="mrSaldo" id="pdCalidad" role="group" aria-label="Calidad"><span>Calidad</span><button type="button" data-q="low"><b>Baja</b><small></small></button><button type="button" data-q="medium"><b>Media</b><small></small></button><button type="button" data-q="high"><b>Alta</b><small></small></button></div>
   <p class="pdBankHead" id="pdAhorro" hidden></p>
   <p id="pdInfo" role="status"></p>
@@ -100,7 +100,7 @@
  const back=document.createElement('button');
  back.type='button';back.id='pdBack';back.textContent='‹ Volver al pedido rápido';
  body.prepend(box,back);
- for(let i=1;i<=12;i++)get('pdN').add(new Option(i,i));
+ mrCuantas.pon(get('pdN'));
 
  let filaMedidas=null;/* repinta la fila «¿De qué medida?» */
  let opciones=null;/* botones para armar el pedido */
@@ -147,7 +147,7 @@
   if(!manual.has('pdClient'))get('pdClient').value=o.client?o.client.id:base;
   if(!manual.has('pdTitle'))get('pdTitle').value=ownTitle(o);
   if(!manual.has('pdSize'))get('pdSize').value=o.size||'cur';
-  if(txts){const n=+get('pdN').value;if(txts.length!==n){while(txts.length<n)txts.push({...txts[txts.length-1]});txts.length=n;txtPaint()}}
+  if(txts){const n=+get('pdN').value;if(txts.length!==n){/* lo que se quita se guarda: al volver a subir el número regresa con sus correcciones */const resto=txts.resto||(txts.resto=[]);if(txts.length>n)resto.unshift(...txts.splice(n));while(txts.length<n)txts.push(resto.shift()||{...txts[txts.length-1]});txtPaint()}}
   if(!manual.has('pdUse'))get('pdUse').value=o.collage?'collage':o.all?'all':o.each||usePhotos().length===+get('pdN').value?'each':'all';
   paint(o);
  }
@@ -155,12 +155,12 @@
   opciones?.pinta();filaMedidas?.();grow(get('pdText'));bankPaint();const b=brandById(get('pdClient').value),hasData=!!b&&dataRows(b).length>0;dataOpts(hasData);get('pdRoomBox').hidden=get('pdData').value!=='space'||mrAcomodos.lado(mrAcomodos.cfg().pos);lookPaint(b);
   const photos=usePhotos();const n=+get('pdN').value,each=photos.length>1&&get('pdUse').value==='each',said0=typed();
   const ideas=freeOrder(o);get('pdTxt').hidden=!txts;get('pdPlan').hidden=!plan;get('pdUseBox').hidden=photos.length<2||!!plan||ideas;
-  for(const id of ['pdN','pdTitle'])get(id).closest('label').hidden=!!plan||id==='pdTitle'&&(ideas||!!txts);get('pdLinesBox').hidden=!!plan||ideas||!!txts;get('pdPropose').hidden=!!plan||ideas||!!txts||!orden();get('pdPropose').disabled=get('pdTxtMore').disabled=running;if(plan||ideas)get('pdBank').hidden=true;
+  get('pdCuantas').hidden=!!plan;get('pdTitle').closest('label').hidden=!!plan||ideas||!!txts;get('pdLinesBox').hidden=!!plan||ideas||!!txts;get('pdPropose').hidden=!!plan||ideas||!!txts||!orden();get('pdPropose').disabled=get('pdTxtMore').disabled=running;if(plan||ideas)get('pdBank').hidden=true;
   get('pdThink').hidden=!!plan||!!txts||ideas||!get('pdText').value.trim();get('pdThink').disabled=running;
   get('pdTitle').placeholder=writes()?'Vacío: la IA propone y tú revisas':'Opcional';
   get('pdRefOps').hidden=!refs.length;get('pdRefUseBox').hidden=refs.length<2;get('pdStyHead').hidden=get('pdStyles').hidden=refs.length>0;/* la referencia manda sobre la galería de estilos */
   const notes=[],wash=mrEntender.wantsClean(get('pdText').value)?mrEntender.pending([...photos.filter(f=>f instanceof File),...backs.slice(0,n)]):0;
-  if(o.asked>12)notes.push('El máximo es 12 por pedido.');
+  if(o.asked>mrCuantas.MAX)notes.push('El máximo es '+mrCuantas.MAX+' por pedido.');
   if(each&&photos.length>n)notes.push('Solo se usarán las primeras '+n+' fotos. Aumenta las propuestas para usarlas todas.');
   if(each&&photos.length<n)notes.push('Hay menos fotos que propuestas: se repetirán en orden.');
   if(plan||ideas)notes.splice(0);
@@ -186,6 +186,7 @@
   if(get('daFinal').value==='max'){get('daFinal').value='high';get('daFinal').onchange()}
   const q=window.daQuality?.()||'medium',cuesta=c=>porDiseno(c,photos);
   for(const x of get('pdCalidad').querySelectorAll('button')){x.setAttribute('aria-pressed',String(x.dataset.q===q));x.querySelector('small').textContent='$'+cuesta(x.dataset.q).toFixed(2)+' c/u'}
+  get('pdCuesta').textContent=(n>1?'Todas: ':'')+'aprox. $'+(n*cuesta(q)).toFixed(2);
   const juntas=!ideas&&!plan&&photos.length>2&&get('pdUse').value==='all'&&!altImg();get('pdAhorro').hidden=!juntas;
   if(juntas)get('pdAhorro').textContent='💡 Mandar '+photos.length+' fotos a la IA sube el costo. Con «Collage con todas las fotos» cada diseño baja a unos $'+porDiseno(q,photos,'collage').toFixed(2)+', porque la app acomoda las fotos.';
   const nn=plan?plan.length:n;get('pdGo').textContent=ideas&&!plan?'💡 Proponer '+n+' idea'+(n>1?'s':'')+' · cobro mínimo':'✨ Crear '+nn+' diseño'+(nn>1?'s':'')+' con '+engineName()+' · aprox. $'+(nn*cuesta(q)+(ideas&&!plan?0:wash)*costoImagen('medium',W,H,1)).toFixed(2);

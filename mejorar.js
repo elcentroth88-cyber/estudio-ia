@@ -9,8 +9,8 @@
   <button type="button" id="mjPick">＋ Subir flyer</button><input type="file" id="mjFile" accept="image/*" hidden>
   <div class="pdGrid">
    <label class="pdWide">Qué tanto cambiarlo<select id="mjLevel"><option value="redo">Rediseñarlo: propuestas distintas</option><option value="keep">Solo retocarlo: queda casi igual</option></select></label>
-   <label>Propuestas<select id="mjN"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
-   <label>Calidad<select id="mjQ"><option value="medium">Media</option><option value="high">Alta · letra chica más nítida</option></select></label>
+   <label class="pdWide">¿Cuántas propuestas?<input type="number" id="mjN" value="2"></label>
+   <label class="pdWide">Calidad<select id="mjQ"><option value="medium">Media</option><option value="high">Alta · letra chica más nítida</option></select></label>
    <label class="pdWide">Tema o temporada<select id="mjTheme"></select></label>
    <label class="pdWide">Colores<select id="mjPal"></select></label>
    <label class="pdWide">Estilo del diseño<select id="mjSty"></select></label>
@@ -22,7 +22,7 @@
    <textarea id="mjTexts" rows="8"></textarea><p class="mjTip" id="mjPlan"></p></div>
   <p class="mjTip" id="mjInfo" role="status"></p>
   <button type="button" class="pri" id="mjGo"></button>`;
- box.prepend(tabs,pane);
+ box.prepend(tabs,pane);mrCuantas.pon(get('mjN'));
  let file=null,read=null,plan=[],running=false,flyer='';
  // Las mismas listas de los otros paneles: temporadas, paletas, estilos y flyers.
  const {seasons,palettes}=window.mrTemas,opts=(id,first,list)=>get(id).replaceChildren(new Option(first,''),...list.map(([v,t])=>new Option(t,v)));
@@ -75,7 +75,7 @@
    'Los datos de contacto deben quedar nítidos, alineados, con buen contraste y tamaño legible en un teléfono.',
    plan.length?'Problemas por resolver: '+plan.join('; ')+'.':'',
    note?'Pedido del cliente, tiene prioridad: '+note:'',
-   n>1||!keep?'Dirección de esta versión: '+(keep?['limpia y elegante, con más aire','más impacto en el título y el producto','más profundidad, luz cálida y detalle','más contraste y color'][i]:(looks?COMP:REDO)[i%4])+'.':'',
+   n>1||!keep?'Dirección de esta versión: '+(keep?['limpia y elegante, con más aire','más impacto en el título y el producto','más profundidad, luz cálida y detalle','más contraste y color'][i%4]:(looks?COMP:REDO)[i%4])+'.':'',
    'Haz un solo diseño a lienzo completo, sin bordes, maquetas ni comparación de antes y después.'].filter(Boolean).join('\n');
  }
  // El tamaño sale de la imagen que regresó, para no recortar nada.

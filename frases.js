@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const ta = document.getElementById('genPhrLines'); if (!ta) return;
-const MAX = 12;
+const MAX = 30;
 const st = document.createElement('style');
 st.textContent = `#genPhrLines{display:none!important}
 #frCards{display:flex;flex-direction:column;gap:8px;margin-top:6px}

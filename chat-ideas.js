@@ -11,7 +11,7 @@
   <form id="ciForm"><textarea id="ciIn" rows="1" maxlength="2000" enterkeyhint="send" aria-label="Pide ideas a la IA" placeholder="Pide frases, títulos o ideas…"></textarea><button class="pri" id="ciSend" aria-label="Enviar">➤</button></form></div>`;
  document.body.append(dlg);dlg.querySelector('[data-x]').onclick=()=>dlg.close();
 
- const MAX=12,KEEP=24;/* mensajes que se recuerdan en este equipo */
+ const MAX=mrCuantas.MAX,KEEP=24;/* mensajes que se recuerdan en este equipo */
  let msgs=store.get('chatIdeas',[])||[],running=false,turno=0,pensando='';const picked=new Map();/* idea → cliente de su respuesta */
  if(!Array.isArray(msgs))msgs=[];
  const save=()=>{msgs=msgs.slice(-KEEP);store.set('chatIdeas',msgs)};

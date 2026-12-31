@@ -16,7 +16,7 @@
   <div class="df" id="idFoot" hidden><button type="button" class="pri" id="idGo"></button></div>`;
  document.body.append(dlg);dlg.querySelector('[data-x]').onclick=()=>dlg.close();
 
- const MAX=12,pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+ const MAX=mrCuantas.MAX,pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
  const day=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},plus=(s,n)=>{const d=day(s);d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
  const long=s=>{const t=day(s).toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'}).replace(',','');return t[0].toUpperCase()+t.slice(1)};
  // Fechas fijas: las pone la app para que la IA no las invente ni las cambie de día.

@@ -154,6 +154,7 @@ async function send(over) {
   if (S.W !== W || S.H !== H) { stop(); return T('Cambió el tamaño del diseño. Marca el área otra vez'); }
   const img = target(); if (!img) return T('Lo marcado no cae sobre ninguna imagen'); if (needKey()) return;
   const shapes = S.shapes.slice(), n = +q('#aibN').value || 1, qual = q('#aibQ').value;
+  if (!mrCuantas.permiso(n, qual, img.width, img.height, 1 + refs.length)) return;
   aibState(true, n > 1 ? `⏳ ${n} propuestas del área…` : '⏳ Cambiando el área…'); busy(`Cambiando solo el área marcada${n > 1 ? ` (${n} propuestas)` : ''}… (30 s a 2 min)`);
   try {
     const { ok } = await edit({ img, shapes, txt, pics, sty, n, qual, full: true });
