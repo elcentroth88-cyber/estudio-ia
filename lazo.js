@@ -212,7 +212,7 @@ const pos = e => { const r = over.getBoundingClientRect(); return { x: Math.max(
 const isSub = e => S.op === 'sub' || e.altKey;
 function closePoly(e) { const pts = S.pts; S.pts = null; S.hover = null; if (pts) fillPoly(pts, S.sub || (e && isSub(e))); paint(); }
 over.addEventListener('pointerdown', e => {
-  if (!S || S.busy || e.button !== 0) return; e.preventDefault(); const p = pos(e);
+  if (!S || S.busy || e.button !== 0 || !e.isPrimary) return; e.preventDefault(); const p = pos(e);
   if (S.tool === 'wand') return wand(p, isSub(e));
   if (S.tool === 'poly') { if (!S.pts) { S.pts = [p]; S.sub = isSub(e); } else if (S.pts.length > 2 && Math.hypot(p.x - S.pts[0].x, p.y - S.pts[0].y) * S.k < 9) return closePoly(e); else S.pts.push(p); return paint(); }
   if (S.tool === 'mag') { if (!S.mag) { magStart(p, isSub(e)); S.mag.press = p; } else if (S.pts.length > 8 && Math.hypot(p.x - S.pts[0].x, p.y - S.pts[0].y) * S.k < 11) return magClose(e); else { magMove(p); magFix(); } over.setPointerCapture(e.pointerId); return paint(); }
@@ -220,12 +220,13 @@ over.addEventListener('pointerdown', e => {
   if (S.tool === 'obj' || S.tool === 'letters') S.drag = { box: true, a: p, b: p, sub: isSub(e) }; else { S.pts = [p]; S.drag = { sub: isSub(e) }; }
 });
 over.addEventListener('pointermove', e => {
-  if (!S) return; const p = pos(e);
+  if (!S || !e.isPrimary) return; const p = pos(e);
   if (S.tool === 'poly') { if (S.pts) { S.hover = p; paint(); } return; }
   if (S.tool === 'mag') { if (S.mag) magMove(p); return; }
   if (!S.drag) return; if (S.drag.box) S.drag.b = p; else { const l = S.pts[S.pts.length - 1]; if (Math.hypot(p.x - l.x, p.y - l.y) * S.k > 2) S.pts.push(p); } paint();
 });
 over.addEventListener('pointerup', e => {
+  if (!e.isPrimary) return;
   if (S && S.mag && S.mag.press) { const a = S.mag.press, p = pos(e); S.mag.press = null; if (S.mag.anc.length > 1 || Math.hypot(p.x - a.x, p.y - a.y) * S.k > 40) return magClose(e); }
   if (!S || !S.drag) return; const d = S.drag; S.drag = null;
   if (d.box) { paint(); if (S.tool === 'letters') lettersBox(d.a, d.b, d.sub); else objectBox(d.a, d.b, d.sub); } else { let pts = S.pts; S.pts = null; if (q('#lzStick').checked && pts.length > 5) { const xs = pts.map(p => p.x), ys = pts.map(p => p.y), sz = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)); if (sz * S.k > 14) pts = imanLib.ajustar(mapa(), pts, Math.min(radio(), sz / 3)); } fillPoly(pts, d.sub); paint(); }

@@ -92,8 +92,8 @@ row.onclick = e => {
   paint(); ui();
 };
 const pt = e => { const r = S.ov.getBoundingClientRect(); return { x: Math.max(0, Math.min(W, (e.clientX - r.left) / r.width * W)), y: Math.max(0, Math.min(H, (e.clientY - r.top) / r.height * H)) }; };
-function down(e) { if (e.button || aib.busy) return; e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); try { S.ov.setPointerCapture(e.pointerId); } catch (_) {} const p = pt(e); S.p0 = p; S.cur = mode === 'r' ? { t: 'r', x: p.x, y: p.y, w: 0, h: 0 } : mode === 'l' ? { t: 'l', p: [p] } : { t: 'b', p: [p], s: +q('#arSize').value * W / 1080 }; paint(); }
-function move(e) { if (!S || !S.cur) return; const p = pt(e), c = S.cur; if (c.t === 'r') { c.x = Math.min(p.x, S.p0.x); c.y = Math.min(p.y, S.p0.y); c.w = Math.abs(p.x - S.p0.x); c.h = Math.abs(p.y - S.p0.y); } else c.p.push(p); paint(); }
+function down(e) { if (e.button || aib.busy) return; if (!e.isPrimary) { S.cur = null; paint(); return; } e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); try { S.ov.setPointerCapture(e.pointerId); } catch (_) {} const p = pt(e); S.p0 = p; S.cur = mode === 'r' ? { t: 'r', x: p.x, y: p.y, w: 0, h: 0 } : mode === 'l' ? { t: 'l', p: [p] } : { t: 'b', p: [p], s: +q('#arSize').value * W / 1080 }; paint(); }
+function move(e) { if (!S || !S.cur || !e.isPrimary) return; const p = pt(e), c = S.cur; if (c.t === 'r') { c.x = Math.min(p.x, S.p0.x); c.y = Math.min(p.y, S.p0.y); c.w = Math.abs(p.x - S.p0.x); c.h = Math.abs(p.y - S.p0.y); } else c.p.push(p); paint(); }
 function up() {
   if (!S || !S.cur) return; const c = S.cur, m = W * .012; S.cur = null; let ok = true;
   if (c.t === 'r') ok = c.w > m && c.h > m; else if (c.t === 'l') { const X = c.p.map(p => p.x), Y = c.p.map(p => p.y); ok = c.p.length > 4 && Math.max(...X) - Math.min(...X) > m && Math.max(...Y) - Math.min(...Y) > m; }
