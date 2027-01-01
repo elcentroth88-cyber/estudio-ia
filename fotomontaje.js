@@ -1,5 +1,5 @@
 // Fotomontaje: una foto del lugar y otra de personas, producto u objeto, y salen varias opciones para elegir.
-// «Con IA» las une como una sola foto. «Gratis, por piezas» recorta aquí mismo y deja cada pieza suelta en el lienzo, sin cambiar las caras.
+// «Fotos reales» recorta aquí mismo y deja cada pieza suelta en el lienzo, sin cambiar las caras. «Redibujar con IA» hace una sola foto nueva: permite otra pose, pero no conserva los rostros.
 (()=>{
  const get=id=>document.getElementById(id),MAXP=4,LADO=2000;
  const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;if(t==='button')e.type='button';return e};
@@ -15,7 +15,7 @@
  dlg.innerHTML=`<div class="dh"><h2>🧑‍🤝‍🧑 Fotomontaje</h2><button type="button" id="fmX" aria-label="Cerrar">✕</button></div>
  <div class="db"><div id="fmFotos"><section><h3>1. El lugar o fondo</h3><div class="fmCaja" id="fmLugar"></div></section><section><h3>2. Personas o producto</h3><div class="fmCaja" id="fmGente"></div></section></div>
   <button type="button" id="fmCambia" hidden>⇄ Están al revés: cambiarlas de lugar</button>
-  <h3 id="fmComoT">¿Cómo lo hacemos?</h3><div class="fmDos" role="group" aria-labelledby="fmComoT"><button type="button" data-modo="ia"><b>✨ Con IA</b><small>Cambia poses y luz para que parezca una sola foto</small></button><button type="button" data-modo="libre"><b>✂ Gratis, por piezas</b><small>Recorta y acomoda sin cambiar caras. Luego mueves cada pieza</small></button></div>
+  <h3 id="fmComoT">¿Cómo lo hacemos?</h3><div class="fmDos" role="group" aria-labelledby="fmComoT"><button type="button" data-modo="libre"><b>👤 Fotos reales · gratis</b><small>Mismos rostros y mismo letrero. Recorta y acomoda; la pose no cambia</small></button><button type="button" data-modo="ia"><b>✨ Redibujar con IA</b><small>Cambia la pose, pero también cambia rostros y letreros</small></button></div>
   <div id="fmPide"><h3><label for="fmTexto">¿Qué hacen o dónde van?</label></h3><textarea id="fmTexto" rows="3" maxlength="1200" placeholder="Ej. Que las personas estén recibiendo en la entrada del negocio"></textarea><div class="fmFila" id="fmIdeas"></div></div>
   <h3 id="fmTamT">Tamaño</h3><div class="fmFila" id="fmTam" role="group" aria-labelledby="fmTamT"></div>
   <div id="fmOpc"><label>¿Cuántas opciones?<input id="fmN" type="number" value="4"></label><label>Calidad<select id="fmQ"><option value="low">Borrador</option><option value="medium" selected>Normal</option><option value="high">Alta</option></select></label></div>
@@ -26,7 +26,7 @@
  mrCuantas.pon(get('fmN'));
 
  /* ---------- estado ---------- */
- let lugar=null,gente=[],modo='ia',tam='orig',destino='lugar',abriendo=0;
+ let lugar=null,gente=[],modo='libre',tam='orig',destino='lugar',abriendo=0;
  const msg=(t,mal)=>{get('fmMsg').textContent=t||'';get('fmMsg').classList.toggle('bad',!!mal)};
  function medida(l=lugar,t=tam){if(t!=='orig'){const m=t.split('x').map(Number);return [m[0],m[1]]}if(!l)return [1080,1080];const k=Math.min(1,LADO/Math.max(l.w,l.h));return [Math.round(l.w*k),Math.round(l.h*k)]}
  async function agrega(files,a){
@@ -41,7 +41,7 @@
   c.classList.toggle('una',fotos.length===1);c.replaceChildren(...out)}
  const costo=()=>{const [w,h]=medida();return costoImagen(get('fmQ').value,w,h,1+Math.max(1,gente.length))};
  function pie(){const n=+get('fmN').value,ia=modo==='ia';get('fmGo').disabled=!lugar||!gente.length||abriendo>0;
-  get('fmGo').textContent=ia?'Crear '+n+(n===1?' montaje':' montajes')+' · aprox. $'+(n*costo()).toFixed(2):'Armar opciones gratis'}
+  get('fmGo').textContent=ia?'Crear '+n+(n===1?' montaje':' montajes')+' · aprox. $'+(n*costo()).toFixed(2):'Armar 6 opciones gratis'}
  function pinta(){const ia=modo==='ia';caja('lugar',lugar?[lugar]:[],!lugar);caja('gente',gente,gente.length<MAXP);
   get('fmCambia').hidden=!(lugar&&gente.length===1);
   for(const b of dlg.querySelectorAll('[data-modo]'))b.setAttribute('aria-pressed',String(b.dataset.modo===modo));
@@ -49,7 +49,7 @@
   const t=get('fmTexto').value;get('fmIdeas').replaceChildren(...IDEAS.map(([n,f])=>{const on=t.includes(f),b=boton(n,()=>{const c=get('fmTexto');let v=c.value;for(const i of IDEAS)v=v.replace(i[1]+'.','').replace(i[1],'');v=v.replace(/\s{2,}/g,' ').trim();c.value=on?v:(f+'. '+v).trim();pinta()});b.setAttribute('aria-pressed',String(on));return b}));
   const otros=mrMedidas.botones(m=>{const k=Math.min(1,LADO/Math.max(m.w,m.h));tam=Math.round(m.w*k)+'x'+Math.round(m.h*k);pinta()},()=>tam==='orig'?'':tam),propia=!TAM.some(x=>x[0]===tam);
   get('fmTam').replaceChildren(...TAM.map(([k,n])=>{const b=boton(n,()=>{tam=k;pinta()});b.setAttribute('aria-pressed',String(tam===k));return b}),...(propia?[(()=>{const b=boton(tam.replace('x',' × '),()=>{});b.setAttribute('aria-pressed','true');return b})()]:[]),otros[1]);
-  get('fmNota').textContent=ia?'La IA vuelve a dibujar la escena: antes de publicar revisa caras, manos y letreros. Usa fotos de personas que te dieron permiso.':'Salen '+ACOMODOS.length+' acomodos para elegir. Funciona mejor con fotos donde se vea completo lo que vas a recortar.';pie()}
+  get('fmNota').textContent=ia?'⚠️ La IA vuelve a dibujar a las personas: los rostros no quedan iguales. Si te importa que se reconozcan, elige «Fotos reales». Usa fotos de personas que te dieron permiso.':'Salen '+ACOMODOS.length+' acomodos para elegir. Funciona mejor con fotos donde se vea completo lo que vas a recortar.';pie()}
 
  /* ---------- con IA: se va a la cola y se puede seguir trabajando ---------- */
  function escribe(pedido,n,i){const ult=n+1;return `FOTOMONTAJE FOTOGRÁFICO REALISTA. La imagen 1 es EL LUGAR. ${n===1?'La imagen 2 muestra':'Las imágenes 2 a '+ult+' muestran'} A LAS PERSONAS, EL PRODUCTO O EL OBJETO que debe aparecer en ese lugar.

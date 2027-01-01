@@ -5,13 +5,18 @@
  // Dirección para cada propuesta; el acomodo de las fotos también cambia.
  const VARIA=['título inclinado hacia arriba con mucha fuerza, y franjas y trazos diagonales de color que cruzan el fondo','título en arco o en curva, con ondas, círculos y destellos en movimiento','título tipo pincel en varios tamaños, con pinceladas, salpicaduras y papel rasgado','título en escalera sobre formas geométricas de color encimadas'];
  /* logo: posición del logo o '' · extra(i): foto propia de esa propuesta, si la tiene */
- function crear({files,logo='',extra=()=>null}){
-  const cargadas=new Map(),carga=f=>{if(!cargadas.has(f))cargadas.set(f,(async()=>{const u=await fileToDataURL(f,1800),im=await loadImg(u);return {u,ar:im.naturalWidth/im.naturalHeight}})());return cargadas.get(f)};
-  const suyas=i=>{const e=extra(i);return e?[e,...files.filter(f=>f!==e)]:files};
+ function crear({files,logo='',cada=false,extra=()=>null}){
+  const cargadas=new Map(),carga=f=>{if(!cargadas.has(f))cargadas.set(f,(async()=>{const u=await fileToDataURL(f,1800),im=await loadImg(u),d={u,ar:im.naturalWidth/im.naturalHeight};forma.set(f,d.ar);return d})());return cargadas.get(f)},forma=new Map();
+  const suyas=i=>{const e=extra(i);return e?cada?[e]:[e,...files.filter(f=>f!==e)]:cada?[files[i%files.length]]:files};
+  const listo=()=>Promise.all(files.map(carga));
   // Reparte el lienzo: textos, fotos y, si se pidió, la franja de datos. "letras" = cuántas letras lleva, para darles lugar.
-  function plan(w,h,{room=0,pos='abajo',letras=0}={}){
+  function plan(w,h,{room=0,pos='abajo',letras=0,i=0}={}){
    const lat=mrAcomodos.lado(pos),fw=lat?w*(1-room):w,fh=lat?h:h*(1-room),fx=pos==='izquierda'?w-fw:0,fy=pos==='arriba'?h-fh:0;
-   const pila=fw/fh<=1.2,t=pila?lim(.3+letras/1600,.32,.6):lim(.4+letras/3000,.42,.54);
+   const parte=p=>p?lim(.3+letras/1600,.32,.6):lim(.4+letras/3000,.42,.54);
+   let pila=fw/fh<=1.2;const sola=suyas(i);
+   /* con una sola foto se elige el acomodo que menos la recorta, para no dejar gente fuera */
+   if(sola.length===1&&pila&&fw/fh>=.65&&forma.has(sola[0])){const a=forma.get(sola[0]),pierde=p=>{const r=p?fw/(fh*(1-parte(1))):fw*(1-parte(0))/fh;return 1-Math.min(a/r,r/a)};if(pierde(0)+.1<pierde(1))pila=false}
+   const t=parte(pila);
    const lugar=pila?(room&&!lat?pos:logo[0]==='b'?'arriba':'abajo'):logo[1]==='r'?'izquierda':'derecha';
    const largo=(pila?fh:fw)*(1-t),rect=pila?[fx,lugar==='abajo'?fy+fh-largo:fy,fw,largo]:[lugar==='derecha'?fx+fw-largo:fx,fy,largo,fh];
    const junto=!room||lugar===pos,W1=Math.round(junto?w:fw),H1=Math.round(junto?h:fh),r1=junto?1-(1-room)*t:1-t;
@@ -55,7 +60,13 @@
    try{c.add(new fabric.Image(im,{left:0,top:0}),...await objetos(i,w,h,p));c.renderAll();return c.toDataURL({format:'png'})}finally{c.dispose()}}
   const add=async(i,p)=>{canvas.add(...await objetos(i,W,H,p));canvas.requestRenderAll()};
   const dice=lugar=>' Esta imagen es solo la parte de los textos de un collage: un fondo decorativo acorde al tema y composición dinámica, con energía y movimiento: nada de bloques rectos ni acomodo de plantilla. Lleva el título y todos los textos, grandes, completos, legibles y con margen de 7% en las cuatro orillas. Hacia la orilla '+({abajo:'inferior',arriba:'superior',izquierda:'izquierda',derecha:'derecha'})[lugar]+' el fondo se va fundiendo en un degradado suave y oscuro, sin raya ni corte, porque ahí continúan las fotos. Las fotos reales del cliente se colocan después, fuera de esta imagen: aunque la descripción o la dirección de arte las mencionen, no dibujes fotografías, marcos, recuadros vacíos, collages, comida ni personas.';
-  return {plan,build,bake,add,dice,varia:i=>VARIA[i%VARIA.length],cuantas:files.length};
+  return {plan,build,bake,add,dice,listo,varia:i=>VARIA[i%VARIA.length],cuantas:cada?1:files.length};
  }
- window.mrCollageFotos={crear};
+ // Lista de «cómo usar tus fotos»: deja claro cuándo la IA vuelve a dibujar la foto y cuándo sale la real.
+ function opciones(sel,n){const k=n>1?'varias':'una';if(sel.dataset.n===k)return;sel.dataset.n=k;const v=sel.value,g=(t,l)=>{const o=document.createElement('optgroup');o.label=t;o.append(...l.map(([a,b])=>new Option(b,a)));return o};
+  sel.replaceChildren(g('La IA las redibuja: puede cambiar rostros',n>1?[['all','Todas las fotos en cada diseño'],['each','Una foto distinta en cada diseño']]:[['all','La IA integra mi foto a la escena']]),
+   g('Foto real: rostros iguales',n>1?[['collage','Collage con todas las fotos, sin cambiarlas'],['cada','Una foto distinta en cada diseño, sin cambiarla']]:[['collage','Poner mi foto tal cual, sin cambiarla']]));
+  sel.value=n<2?(v==='collage'||v==='cada'?'collage':'all'):v||'all'}
+ const real=v=>v==='collage'||v==='cada';
+ window.mrCollageFotos={crear,opciones,real};
 })();

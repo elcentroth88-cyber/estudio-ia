@@ -16,7 +16,7 @@
 
  const uso=document.createElement('label');uso.id='gnUseBox';uso.hidden=true;uso.innerHTML='Cómo usar tus fotos principales<select id="gnUse"><option value="all">Todas las fotos en cada diseño</option><option value="each">Una foto distinta en cada diseño</option><option value="collage">Collage con todas las fotos</option></select>';
  get('genRefs').closest('label').after(uso);
- function usoVer(){uso.hidden=get('genRefs').files.length<2}
+ function usoVer(){const n=get('genRefs').files.length;uso.hidden=!n;mrCollageFotos.opciones(get('gnUse'),n)}
  const parecido=document.createElement('label');parecido.id='gnLikeBox';parecido.hidden=true;parecido.innerHTML='¿Qué tanto se deben parecer a tus referencias?<select id="genRefLike"><option value="style">Mismo estilo, acomodo nuevo</option><option value="layout">Muy parecidos, mismo acomodo</option></select>';
  get('genStyle').closest('label').after(parecido);parecido.after(get('genRefModeBox'));/* se había quedado fuera de los pasos y no se veía */get('genStyle').addEventListener('change',()=>parecerVer());
  function parecerVer(){parecido.hidden=!get('genStyle').files.length}
@@ -111,7 +111,7 @@
    if(d==='app'||d==='space'||dibuja){const [a,z]=logo;if(pos==='abajo'&&a==='b')lp.value='t'+z;else if(pos==='arriba'&&a==='t')lp.value='b'+z;else if(pos==='izquierda'&&z!=='r')lp.value=a+'r';else if(pos==='derecha'&&z!=='l')lp.value=a+'l'}
    window.mrLetra=capas()?null:mrLetras.pide(store.get('gnLetra','')||'',dibuja);
    if(window.mrLetra){const f=mrLetras.foto(store.get('gnLetra',''));if(f&&get('daMode').value==='classic'){window.mrLetra=null;toast('En modo «Rápido» no se usa la imagen de tu letra. Elige otro modo para imitarla.',8000)}else if(f){tipo=[...get('daType').files];ponFotos(get('daType'),[f])}}
-   window.mrPhotoEach=!uso.hidden&&get('gnUse').value==='each';window.mrCollage=!uso.hidden&&get('gnUse').value==='collage';
+   window.mrPhotoEach=!uso.hidden&&get('gnUse').value==='each';window.mrCollage=!uso.hidden&&mrCollageFotos.real(get('gnUse').value)&&get('gnUse').value;
    await sigue.call(this,e);
   }catch(err){alertErr(err)}finally{
    corre=false;if(tipo)ponFotos(get('daType'),tipo);lp.value=logo;window.genProSaveClientPrefs=guarda;window.mrDatos=null;window.mrLetra=null;window.mrRevisa='';window.mrDice='';window.mrPhotoEach=window.mrCollage=false;window.mrVolver=null;

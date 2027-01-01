@@ -45,15 +45,16 @@
 
  /* barra de resultado */
  const bar=document.createElement('div');bar.id='mrDone';bar.hidden=true;bar.setAttribute('role','status');
- bar.innerHTML='<b>✅ Listo</b><button type="button" data-a="copy">✍ Crear copy</button><button type="button" data-a="img">⬇ Descargar</button><button type="button" data-a="all">⬇ Todo</button><button type="button" data-a="x" aria-label="Cerrar">✕</button>';
+ bar.innerHTML='<b>✅ Listo</b><button type="button" data-a="copy">✍ Crear copy</button><button type="button" data-a="dis" hidden>✨ Hacer diseño</button><button type="button" data-a="img">⬇ Descargar</button><button type="button" data-a="all">⬇ Todo</button><button type="button" data-a="x" aria-label="Cerrar">✕</button>';
  document.body.append(bar);let cur=null;
  const hasCopy=()=>!!(pageCopy&&pageCopy.texts&&pageCopy.texts.some(Boolean));
- function label(){bar.querySelector('[data-a=copy]').textContent=hasCopy()?'✍ Ver copy':'✍ Crear copy';bar.querySelector('[data-a=all]').hidden=!hasCopy();}
+ function label(){bar.querySelector('[data-a=copy]').textContent=hasCopy()?'✍ Ver copy':'✍ Crear copy';bar.querySelector('[data-a=all]').hidden=!hasCopy();const m=canvas.getObjects().some(o=>/^(Fotomontaje|Recorte \d+)$/.test(o.name||''));bar.querySelector('[data-a=dis]').hidden=!m;bar.querySelector('[data-a=img]').hidden=m&&phone();/* en el teléfono no caben todos; descargar también está arriba */}
  const client=()=>cur&&/mejorado/.test(cur.label)?((window.mrClienteDe&&mrClienteDe(get('mjTexts')?.value||''))||{}).id||'':cur&&cur.full?store.get('genClient',''):undefined;
  const copy=run=>mrCopiar({run:run&&!hasCopy(),client:client()});
  bar.onclick=async e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;try{
    if(a==='x'){bar.hidden=true;return}
    if(a==='copy')return copy(true);
+   if(a==='dis'){bar.hidden=true;return await mrDisenoConFoto(await canvasFile())}
    await give([await canvasFile()],a==='all'&&hasCopy()?pageCopy.texts.find(Boolean):'')}catch(err){alertErr(err)}};
  const parts=()=>{const b=get('ppBar');return b&&!b.hidden};
  setInterval(()=>{

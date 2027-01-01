@@ -141,6 +141,8 @@
   if(app||d==='space')mrAcomodos.botones(get('pdPos'),c.pos,pos=>{mrAcomodos.guarda({pos});paint()});
   const key=app?JSON.stringify([b?.id,b?.phone,b?.address,b?.hours,b?.branches,b?.colors,c.pos,c.franja,size]):'';if(key===lookKey)return;lookKey=key;if(app)mrAcomodos.galeria(get('pdLook'),{b,...c,w:size[0],h:size[1],pick:tipo=>mrAcomodos.guarda({tipo})}).catch(e=>console.error(e))}
  get('pdData').onchange=()=>store.set(dataKey(dataHas),get('pdData').value);get('pdRoom').onchange=()=>store.set('pdRoom',get('pdRoom').value);
+ // Si el pedido habla de su gente, la foto sale real desde el principio: la IA no conserva los rostros.
+ const GENTE=/\b(rostros?|mi familia|(la|nuestra) familia de|(mi|nuestro|el) equipo|empleados|trabajadores|nuestro personal)\b/;
  function sync(){
   const o=readOrder(get('pdText').value);
   if(!manual.has('pdN'))get('pdN').value=String(o.asked||!refs.length?o.n:Math.max(3,refs.length));
@@ -148,13 +150,14 @@
   if(!manual.has('pdTitle'))get('pdTitle').value=ownTitle(o);
   if(!manual.has('pdSize'))get('pdSize').value=o.size||'cur';
   if(txts){const n=+get('pdN').value;if(txts.length!==n){/* lo que se quita se guarda: al volver a subir el número regresa con sus correcciones */const resto=txts.resto||(txts.resto=[]);if(txts.length>n)resto.unshift(...txts.splice(n));while(txts.length<n)txts.push(resto.shift()||{...txts[txts.length-1]});txtPaint()}}
-  if(!manual.has('pdUse'))get('pdUse').value=o.collage?'collage':o.all?'all':o.each||usePhotos().length===+get('pdN').value?'each':'all';
+  const nf=usePhotos().length||backs.length,gente=GENTE.test(plain(['pdText','pdTitle','pdLines'].map(id=>get(id).value).join(' ')));mrCollageFotos.opciones(get('pdUse'),nf);
+  if(!manual.has('pdUse'))get('pdUse').value=nf<2?(gente?'collage':'all'):gente?(o.each?'cada':'collage'):o.collage?'collage':o.all?'all':o.each||usePhotos().length===+get('pdN').value?'each':'all';
   paint(o);
  }
  function paint(o=readOrder(get('pdText').value)){get('pdListoAviso').hidden=split(get('pdText').value).length<4;
   opciones?.pinta();filaMedidas?.();grow(get('pdText'));bankPaint();const b=brandById(get('pdClient').value),hasData=!!b&&dataRows(b).length>0;dataOpts(hasData);get('pdRoomBox').hidden=get('pdData').value!=='space'||mrAcomodos.lado(mrAcomodos.cfg().pos);lookPaint(b);
   const photos=usePhotos();const n=+get('pdN').value,each=photos.length>1&&get('pdUse').value==='each',said0=typed();
-  const ideas=freeOrder(o);get('pdTxt').hidden=!txts;get('pdPlan').hidden=!plan;get('pdUseBox').hidden=photos.length<2||!!plan||ideas;
+  const ideas=freeOrder(o);get('pdTxt').hidden=!txts;get('pdPlan').hidden=!plan;mrCollageFotos.opciones(get('pdUse'),photos.length||backs.length);get('pdUseBox').hidden=!(photos.length||backs.length)||!!plan||ideas;
   get('pdCuantas').hidden=!!plan;get('pdTitle').closest('label').hidden=!!plan||ideas||!!txts;get('pdLinesBox').hidden=!!plan||ideas||!!txts;get('pdPropose').hidden=!!plan||ideas||!!txts||!orden();get('pdPropose').disabled=get('pdTxtMore').disabled=running;if(plan||ideas)get('pdBank').hidden=true;
   get('pdThink').hidden=!!plan||!!txts||ideas||!get('pdText').value.trim();get('pdThink').disabled=running;
   get('pdTitle').placeholder=writes()?'Vacío: la IA propone y tú revisas':'Opcional';
@@ -178,8 +181,8 @@
   else if(/\b(fotos?|imagen(es)?) de fondo\b/.test(said)&&!backs.length)notes.push('Si estas fotos son para el fondo, súbelas en “Fotos de fondo”.');
   if(backs.length>n)notes.push('Solo se usarán los primeros '+n+' fondos. Aumenta las propuestas para usarlos todos.');
   if(backs.length>1&&backs.length<n)notes.push('Hay menos fondos que propuestas: se repetirán en orden.');
-  if(photos.length>1&&!plan&&get('pdUse').value==='collage')notes.push('La app acomoda tus '+photos.length+' fotos reales fundidas con degradados, sin marcos. La IA hace el título y el fondo.');
-  else if(photos.length||backs.length)notes.push('La IA integra tus fotos y crea el diseño completo.');
+  if((photos.length||backs.length)&&!plan&&mrCollageFotos.real(get('pdUse').value))notes.push('Sale tu foto real, fundida con el diseño: los rostros no cambian. La IA solo hace el título y el fondo.');
+  else if(photos.length||backs.length)notes.push('La IA vuelve a dibujar tus fotos dentro del diseño. Si salen personas, elige «'+(photos.length+backs.length>1?'Collage con todas las fotos, sin cambiarlas':'Poner mi foto tal cual, sin cambiarla')+'» para que no cambien los rostros.');
   if(wash)notes.push('Primero quitará la marca de agua de '+(wash>1?wash+' fotos':'tu foto')+', con un cobro de imagen por foto. Úsalo solo con fotos tuyas.');
   if(ideas&&!plan){notes.splice(0);notes.push('La IA propondrá '+n+' idea'+(n>1?'s':'')+' con título y foto'+(bankMine().length?' de tus platillos':'')+'. Las revisas antes de crear.');if(!bankMine().length&&!usePhotos().length)notes.push('Este cliente no tiene fotos en Drive ni guardadas: saldrían sin foto real.')}
   get('pdInfo').textContent=orden()?notes.join(' '):'';
@@ -196,8 +199,8 @@
  // Costo aproximado de un diseño: la imagen, las fotos que viajan a la IA y el análisis.
  function porDiseno(q,fotos,uso=get('pdUse').value){
   const m=medida(get('pdSize').value),sty=refs.length?(refCada()?1:refs.length):(mrStyleList().find(x=>x.id===style)?.imgs?.length||0);
-  const f=plan?plan.reduce((s,x)=>s+x.pics.length,0)/plan.length:fotos.length>1?(uso==='collage'?0:uso==='each'?1:fotos.length):fotos.length;
-  return costoImagen(q,m[0],m[1],f+sty+(backs.length?1:0)+(mrLetras.foto(store.get('pdLetra',''))?1:0))+COSTO_ANALISIS}
+  const f=plan?plan.reduce((s,x)=>s+x.pics.length,0)/plan.length:mrCollageFotos.real(uso)?0:fotos.length>1&&uso==='each'?1:fotos.length;
+  return costoImagen(q,m[0],m[1],f+sty+(backs.length&&!(mrCollageFotos.real(uso)&&!fotos.length&&!plan)?1:0)+(mrLetras.foto(store.get('pdLetra',''))?1:0))+COSTO_ANALISIS}
  // Textos propuestos por la IA: quedan en una lista que la persona corrige; no se crea nada todavía.
  async function propose(){
   const text=orden();if(running||!text||needKey())return;
@@ -432,6 +435,12 @@
   get('pdN').value=n;get('pdText').value=prompt;get('pdTitle').value=textos[0]||'';get('pdLines').value=textos.slice(1).join('\n');
   await bankLoad();sync();sinDobleHorario(textos);for(const id of ['pdText','pdLines'])grow(get(id));get('pdText').scrollIntoView({block:'center'});return true;
  };
+ // Un fotomontaje ya hecho pasa a diseño con su foto real: la IA pone título y fondo, sin volver a dibujar a las personas.
+ window.mrDisenoConFoto=async file=>{
+  if(running)return toast('Espera a que termine el pedido anterior.');if(needKey())return;
+  await get('aDesign').onclick();await new Promise(r=>setTimeout(r));if(!dlg.open)return;
+  pdTab(0);plan=txts=null;txtMine=false;photos=[file];backs=[];bankPick=null;manual=new Set(['pdSize']);get('pdSize').value='cur';get('pdText').value='';thumbs();await bankLoad();
+  mrCollageFotos.opciones(get('pdUse'),1);get('pdUse').value='collage';manual.add('pdUse');sync();body.scrollTop=0;toast('Tu montaje ya está puesto como foto real. Escribe qué diseño quieres.',7000)};
  // Texto ya listo: el primer renglón es el título y lo demás va igual. La descripción solo pide el ambiente; la persona puede completarla.
  const AMBIENTE='Un diseño con el ambiente, los colores y las imágenes que pide el tema de estos textos. El título va grande y lo demás ordenado por importancia y fácil de leer.';
  window.mrTextoListo={es:t=>split(t).length>=4,ambiente:AMBIENTE,renglones:split};
@@ -482,6 +491,8 @@
     if(all.length){const fresh=await mrEntender.cleanAll(all),swap=f=>fresh[all.indexOf(f)];photos=photos.map(swap);walls=walls.map(swap);files=files&&files.map(l=>l.map(swap))}
    }catch(e){return alertErr(e)}finally{busy();running=false;paint()}
   }
+  const real=!mine&&(photos.length||walls.length)&&mrCollageFotos.real(get('pdUse').value)?photos.length||walls.length<2?get('pdUse').value:'cada':false;
+  if(real&&!photos.length){photos=walls;walls=[]}/* la foto de fondo también puede ir real */
   genSizeAdd(size);
   const saved=[...dlg.querySelectorAll('input,select,textarea')].filter(e=>!box.contains(e)).map(e=>e.type==='file'?[e,[...e.files]]:/checkbox|radio/.test(e.type)?[e,e.checked]:[e,e.value]);
   const hooks=['genProStyle','genProPalette','genProSaveClientPrefs'].map(k=>[k,window[k]]);
@@ -515,7 +526,7 @@
    }
    if(dataMode==='ai'&&mrAcomodos.datos(b)){const c=mrAcomodos.cfg(),p=mrAcomodos.lugar(c.pos,...medida(size));get('genPrompt').value+=mrAcomodos.dice(c.tipo,p);logoLejos(p);window.mrRevisa=mrAcomodos.repaso(b)}
    window.mrVolver=volver;window.mrLetra=mrLetras.pide(store.get('pdLetra',''),dataMode==='ai');{const f=mrLetras.foto(store.get('pdLetra',''));if(f)setFiles(get('daType'),[f])}
-   genPhrFiles=[];genPhrMap=[];window.mrPhotoEach=each;window.mrCollage=!mine&&photos.length>1&&get('pdUse').value==='collage';
+   genPhrFiles=[];genPhrMap=[];window.mrPhotoEach=each;window.mrCollage=real;
    if(written?.length)window.mrTextos=written.map(x=>x.slice(1));
    if(mine)window.mrIdeas=mine.map((x,i)=>({...x,files:files[i]}));
    await get('genGo').onclick.call(get('genGo'));
