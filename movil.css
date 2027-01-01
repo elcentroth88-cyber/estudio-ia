@@ -687,3 +687,21 @@ body.mob #dlgGen .opFila{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:
 .txHoja.txHoja .pzUno{grid-template-columns:1fr}.pzHoja .frQuita{white-space:normal}
 /* en la PC se abre sobre Propiedades para no tapar los datos, que casi siempre van abajo */
 body:not(.mob) .txHoja.txHoja.pzHoja{right:14px;bottom:14px}body:not(.mob) .txHoja.pzHoja .txCuerpo{max-height:min(520px,70vh)}
+
+/* 🧑‍🤝‍🧑 Fotomontaje */
+#dlgMonta{width:min(760px,96vw)}#dlgMonta[open]{display:flex;flex-direction:column;max-height:92dvh;overflow:hidden}#dlgMonta [hidden]{display:none!important}
+#dlgMonta>:is(.dh,.df){flex:none}#dlgMonta .db{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}#dlgMonta h3{margin:16px 0 8px;font-size:14px;font-weight:600;color:var(--txt)}#dlgMonta h3 label{margin:0;font:inherit;color:inherit}
+#dlgMonta button{min-height:44px;font-size:14px}#dlgMonta [aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+#fmFotos{display:grid;grid-template-columns:1fr 1fr;gap:12px}#fmFotos section{display:flex;flex-direction:column;min-width:0}#fmFotos h3{margin-top:0}
+.fmCaja{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch;min-height:150px;padding:8px;border:1px dashed var(--line);border-radius:12px;background:var(--bg)}
+#fmLugar{grid-template-columns:1fr}.fmFoto{position:relative;min-width:0}.fmFoto img{display:block;width:100%;height:150px;object-fit:contain;border-radius:8px;background:#0004}
+#dlgMonta .fmFoto button{position:absolute;top:4px;right:4px;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:#000b;color:#fff}
+.fmPon{display:flex;flex-direction:column;justify-content:center;gap:8px}.fmPon:only-child{grid-column:1/-1}.fmPon button{width:100%;padding:0 6px;white-space:normal}
+#fmCambia{width:100%;margin-top:10px}
+.fmDos{display:grid;grid-template-columns:1fr 1fr;gap:8px}#dlgMonta .fmDos button{display:flex;flex-direction:column;gap:3px;height:auto;padding:10px 12px;text-align:left;align-items:flex-start;white-space:normal}.fmDos small{font-size:12.5px;line-height:1.3;color:#c2c6cf;font-weight:400}
+#dlgMonta textarea{width:100%;box-sizing:border-box;font-size:16px;line-height:1.35;resize:vertical}.fmFila{display:flex;flex-wrap:wrap;gap:8px}#fmIdeas{margin-top:8px}.fmFila button{padding:0 12px}
+#fmOpc{display:flex;flex-wrap:wrap;gap:12px 20px;margin-top:16px}#fmOpc>label{flex:1 1 150px;margin:0;font-size:14px;font-weight:600;color:var(--txt)}#fmOpc :is(.cn,select){margin-top:8px}#fmOpc select{width:100%;min-height:46px;font-size:16px}
+#fmNota{margin:14px 0 0;font-size:13px;line-height:1.4}#dlgMonta .df{align-items:center}#fmMsg{flex:1;min-width:0;font-size:13px;color:#c2c6cf}#fmMsg.bad{color:#ffb4a8}
+body.mob #dlgMonta[open]{max-height:94dvh}body.mob #fmFotos{gap:8px}body.mob .fmCaja{min-height:120px;padding:6px}body.mob .fmFoto img{height:120px}body.mob #fmGente:not(.una){grid-template-columns:1fr 1fr}body.mob #fmGente.una{grid-template-columns:1fr}
+body.mob #dlgMonta .df{flex-wrap:wrap}body.mob #fmMsg{flex:1 0 100%}body.mob #fmMsg:empty{display:none}body.mob #fmGo{flex:1}
+body.mob #fmIdeas{flex-wrap:nowrap;overflow-x:auto;margin-right:-4px;padding:2px 2px 6px}body.mob #fmIdeas button{flex:none}
